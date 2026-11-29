@@ -72,6 +72,8 @@ for key, zone in zones.items():
             continue
         if "foliage" in name or ("canopy" in name and key == "hall"):
             continue
+        if key == "forest" and name in {"finish | 4c663c", "finish | 61583f"}:
+            continue
         floor, wall = split_faces(triangles[intersects(triangles, zone["bounds"])])
         floors.append(floor)
         walls.append(wall)

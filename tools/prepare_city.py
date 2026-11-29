@@ -31,12 +31,18 @@ map_lines = defaultdict(list)
 
 def material_settings(name):
     if name.startswith("architecture | "):
-        if any(k in name for k in ("timber", "teak", "soffit")):
+        if any(k in name for k in ("timber", "teak", "soffit", "walnut")):
             return "wood", .61, 0, 1.15
         if any(k in name for k in ("limestone", "plaster", "render", "basalt")):
             return "stone", .84, 0, 1.4
         if any(k in name for k in ("zinc roof", "standing-seam roof", "pool water")):
             return "smooth", None, None, .64
+        if "island meadow" in name:
+            return "turf", .94, 0, 2.9
+        if any(k in name for k in ("upholstery", "woven")):
+            return "fabric", .92, 0, .18
+        if "clay roof" in name:
+            return "stone", .70, 0, .76
         return "", None, None, 1
     if any(k in name for k in ("grass", "meadow", "sedge")):
         return "turf", .92, .02, 2.4
@@ -59,6 +65,9 @@ def normal_image(name):
     if name == "wood":
         field = .7 * np.sin(x[:, None] * 19 + .6 * np.sin(x[None, :] * 3)) + softened * .13
         strength = .27
+    elif name == "fabric":
+        field = .28 * (np.sin(x[:,None]*29) + np.sin(x[None,:]*31)) + softened*.12
+        strength = .18
     elif name == "stone":
         field = (.3 * np.sin(x[:, None] * 12) * np.cos(x[None, :] * 17)) + softened * .53
         strength = .26

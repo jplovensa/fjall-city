@@ -10,6 +10,17 @@ import { onFactorySite } from "./factory-site.js";
 import { assetRoot, makePbr } from "./render-materials.js";
 
 const CELL = 55;
+// The original sanctuary used a single faceted canopy mesh. Keep the
+// entrance, pool terrace and near pavilion camera clear when replanting.
+const sanctuaryTrees = [
+  [-181,10.50,98,5.2,0], [-177,10.81,91,6.2,0], [-172,10.40,76,6.7,0],
+  [-172,10.57,61,6.1,0], [-166,10.44,56,5.4,0], [-163,10.47,86,5.6,0],
+  [-164,10.45,95,5.3,0], [-170,10.48,101,5.6,0], [-153,10.50,63,5.9,0],
+  [-146,10.50,62,5.8,0], [-142,10.54,58,5.0,0], [-135,10.68,57,6.2,0],
+  [-136,11.02,65,5.0,0], [-128,10.63,71,6.1,0], [-128,10.50,77,5.7,0],
+  [-127,10.72,85,5.2,0], [-119,10.49,93,5.8,0], [-133,10.40,104,5.3,0],
+  [-150,10.74,102,5.4,0], [-121,10.50,67,5.9,0],
+];
 
 function rng(seed) {
   let value = seed;
@@ -70,15 +81,16 @@ function foliageCard(draw, centre, angle, pitch, width, height, normal) {
 }
 
 function leafMaterial(scene, id, texture) {
-  const leaf = makePbr(scene, id, [1.12, 1.18, .97], .82);
+  const leaf = makePbr(scene, id, [1.04, 1.07, .92], .68);
   leaf.backFaceCulling = false;
-  leaf.twoSidedLighting = false;
+  leaf.twoSidedLighting = true;
   leaf.albedoTexture = new Texture(assetRoot + "materials/" + texture + ".webp", scene);
   leaf.albedoTexture.hasAlpha = true;
   leaf.albedoTexture.anisotropicFilteringLevel = 8;
   leaf.useAlphaFromAlbedoTexture = true;
   leaf.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
   leaf.alphaCutOff = .26;
+  leaf.environmentIntensity = .72;
   return leaf;
 }
 
@@ -151,6 +163,8 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
   scanned.isPickable = false;
   scanned.setEnabled(false);
   scanned.material.backFaceCulling = false;
+  scanned.material.albedoTexture.anisotropicFilteringLevel = 8;
+  scanned.material.environmentIntensity = .67;
 
   const leafy = leafMaterial(scene, "Photographed broadleaf canopy", "foliage");
   const frond = leafMaterial(scene, "Photographed palm fronds", "palm-frond");
@@ -167,7 +181,7 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
 
   const random = rng(771);
   const grid = new Map();
-  for (const [x, y, z, height, kind] of planting) {
+  for (const [x, y, z, height, kind] of [...planting, ...sanctuaryTrees]) {
     if (onFactorySite(x, z) || blocksPlanting(x, z)) continue;
     const col = Math.floor(x / CELL), row = Math.floor(z / CELL);
     const key = [col, row, kind].join(",");
@@ -202,7 +216,7 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
     if (Math.hypot(x - lastX, z - lastZ) < 12) return;
     lastX = x;
     lastZ = z;
-    const limit = lowDetail ? 53 : 91;
+    const limit = lowDetail ? 60 : 105;
     for (const chunk of grid.values()) {
       const detail = Math.hypot(x - chunk.x, z - chunk.z) < limit ? "near" : "far";
       if (detail === chunk.detail) continue;

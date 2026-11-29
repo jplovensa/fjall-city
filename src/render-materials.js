@@ -66,12 +66,22 @@ export function refineCityMaterials(meshes, shadows) {
       shadows?.removeShadowCaster(mesh);
       continue;
     }
+    if (/^city \| (bronze|dark frame|solar anodised rails|solar cells)/.test(name)) {
+      if (!updated.has(material)) {
+        material.metallic = .63;
+        material.roughness = .38;
+        updated.add(material);
+      }
+      continue;
+    }
     if (!mesh.isVerticesDataPresent("uv") || updated.has(material)) continue;
     updated.add(material);
     let mapped;
     if (name.includes("architecture | ")) {
-      if (/timber|teak|soffit/.test(name)) mapped = ["oak", { normal: .29 }];
-      else if (/limestone|plaster|render|basalt/.test(name)) mapped = ["concrete", { normal: .28, maps: "dn" }];
+      if (/timber|teak|soffit|walnut/.test(name)) mapped = ["oak", { normal: .29 }];
+      else if (/mineral render|lime plaster/.test(name)) mapped = ["concrete", { normal: .28, maps: "n" }];
+      else if (/island meadow/.test(name)) mapped = ["meadow", { normal: .35, maps: "dn" }];
+      else if (/limestone|plaster|render|basalt|clay roof/.test(name)) mapped = ["concrete", { normal: .28, maps: "dn" }];
       else if (/zinc roof|solara standing-seam roof/.test(name)) mapped = ["roof-seam", { normal: .76, maps: "n" }];
       else if (/pool water/.test(name)) {
         material.environmentIntensity = 1.21;
@@ -83,15 +93,15 @@ export function refineCityMaterials(meshes, shadows) {
     }
     if (name.includes("road asphalt")) {
       mapped = ["asphalt", { normal: .38 }, [.75, .75, .74]];
-    } else if (/hill grass|pale grass|coastal meadow/.test(name)) {
+    } else if (/hill grass|pale grass|coastal meadow|coastal grass ribbon|dark sedge bed/.test(name)) {
       mapped = ["meadow", { repeat: .59, normal: .34 }, name.includes("pale") ? [.91, .96, .74] : [.81, .88, .73]];
     } else if (/exposed limestone|rock crevice/.test(name)) {
       mapped = ["rock", { normal: .53 }, [.95, .91, .79]];
-    } else if (/limestone paving|ivory limestone|courtyard travertine|concrete plinth|paver joint|wall finish|rammed|textured cream|canopy ivory|light sand paving/.test(name)) {
+    } else if (/limestone paving|ivory limestone|courtyard travertine|concrete plinth|paver joint|wall finish|rammed|textured cream|canopy ivory|light sand paving|stone pavers|edge stone|oxide paving|dry sand/.test(name)) {
       const wall = name.includes("wall finish");
       const original = material.albedoColor;
       const wallTint = [original.r, original.g, original.b].map((channel) => Math.min(1, .59 + channel * .51));
-      mapped = ["concrete", { normal: wall ? .23 : .30 }, wall ? wallTint : [.99, .95, .88]];
+      mapped = ["concrete", { normal: wall ? .23 : .30 }, wall || /oxide|sand/.test(name) ? wallTint : [.99, .95, .88]];
     } else if (/timber|teak|soffit|glulam/.test(name)) {
       mapped = ["oak", { repeat: .85, normal: .29 }, [.89, .76, .60]];
     }

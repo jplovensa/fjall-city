@@ -26,9 +26,12 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   const zinc = finish("Factory / warm zinc cladding", [.65, .68, .61], .49, .30);
   const black = finish("Factory / matte machine chassis", [.036, .052, .05], .65, .34);
   const green = finish("Factory / equipment enamel", [.10, .29, .24], .42, .38);
+  green.clearCoat.isEnabled = true;
+  green.clearCoat.intensity = .44;
+  green.clearCoat.roughness = .31;
   const signal = finish("Factory / safety yellow", [.96, .60, .075], .65, .03);
   const chalk = applyMaps(finish("Factory / EPS cellular faces", [.91, .95, .92], .92), "eps", { maps: "n", normal: .36 });
-  const foam = finish("Factory / block stock", [.89, .94, .90], .96);
+  const foam = applyMaps(finish("Factory / block stock", [.89, .94, .90], .96), "eps", { maps: "n", repeat: 2, normal: .24 });
   const kraft = finish("Factory / skids and spacers", [.40, .23, .10], .86);
   const glass = finish("Factory / translucent facade", [.61, .74, .77], .19, 0);
   setArchitecturalGlass(glass, [.61, .74, .77], .46);

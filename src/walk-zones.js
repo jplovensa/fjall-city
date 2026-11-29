@@ -85,6 +85,7 @@ export class WalkZone {
   constructor(city, id, buffer = null) {
     this.city = city;
     this.bounds = zones[id].bounds;
+    this.detailedWalls = zones[id].detailedWalls;
     this.factory = id === "factory";
     if (buffer) {
       const [floorCount, wallCount] = new Uint32Array(buffer, 0, 2);
@@ -106,7 +107,8 @@ export class WalkZone {
     const [x0, z0, x1, z1] = this.bounds;
     if (x < x0 + RADIUS || x > x1 - RADIUS || z < z0 + RADIUS || z > z1 - RADIUS) return null;
     const floor = this.ground(x, z, height + up);
-    if (floor === null || floor < height - down || this.city.blocksWalking(x, floor, z, RADIUS) ||
+    if (floor === null || floor < height - down ||
+        (!this.detailedWalls && this.city.blocksWalking(x, floor, z, RADIUS)) ||
         this.walls?.hits(x, -z, floor)) return null;
     return floor;
   }

@@ -27,12 +27,17 @@ PALETTES = {
         "d6d1c2": ("Shelter warm lime plaster", (.74,.67,.55)),
         "514d4a": ("Shelter standing-seam roof", (.13,.14,.141), .39, .56),
         "b5996e": ("Shelter teak deck", (.48,.30,.15)),
+        "997153": ("Shelter oiled teak furniture", (.31,.169,.085)),
+        "735439": ("Shelter end-grain teak furniture", (.24,.138,.068)),
+        "e0dad2": ("Shelter woven floor rug", (.59,.51,.42), .96),
         "7f7c79": ("Shelter limestone floor", (.62,.58,.52)),
         "000000": ("Shelter charcoal frames", (.046,.048,.045), .41, .63),
     },
     "veil": {
         "e7ddc9": ("Veil pale lime plaster", (.78,.68,.55)),
         "987b60": ("Veil smoked teak screens", (.42,.25,.123)),
+        "a38b70": ("Veil clay roof", (.47,.325,.21), .66),
+        "9b693d": ("Veil oiled teak joinery", (.42,.24,.12)),
         "d5cebd": ("Veil sand limestone", (.68,.57,.42)),
         "7f7c79": ("Veil limestone floor", (.62,.55,.44)),
         "000000": ("Veil bronze frames", (.071,.052,.035), .38, .59),
@@ -42,8 +47,11 @@ PALETTES = {
         "b1a593": ("Forest warm lime plaster", (.60,.53,.40)),
         "201413": ("Forest folded zinc roof", (.075,.083,.078), .43, .64),
         "e2c585": ("Forest teak terrace", (.49,.365,.192)),
+        "a58363": ("Forest teak furniture", (.35,.215,.12)),
         "3e3c36": ("Forest basalt floor", (.21,.218,.198)),
         "d6d1c2": ("Forest ivory mineral render", (.66,.59,.48)),
+        "6a9d37": ("Forest island meadow", (.40,.45,.29)),
+        "046580": ("Forest reflecting pool water", (.034,.193,.186), .16, 0),
     },
     "solara": {
         "f5f4ee": ("Solara shell mineral render", (.79,.73,.62)),
@@ -52,6 +60,7 @@ PALETTES = {
         "243e50": ("Solara standing-seam roof", (.095,.142,.151), .37, .59),
         "6c5b44": ("Solara dark bronze frames", (.081,.063,.041), .39, .60),
         "ece7da": ("Solara warm lime plaster", (.74,.66,.52)),
+        "5b4433": ("Solara walnut furniture", (.23,.135,.071)),
     },
     "ribbon": {
         "776d60": ("Ribbon umber timber cladding", (.33,.235,.15)),
@@ -87,6 +96,14 @@ def add_paving(obj):
     obj.data.materials.append(mortar)
     for polygon in obj.data.polygons:
         polygon.material_index = 0
+    # Leave room for position quantization in the district GLB. Keeping the
+    # grout bed below the source level prevents stones and joints intersecting.
+    inverse = matrix.inverted()
+    for vertex in obj.data.vertices:
+        point = matrix @ vertex.co
+        if point.z > top-.001:
+            point.z -= .032
+            vertex.co = inverse @ point
     vertices, faces, tones = [], [], []
     rows = math.ceil(depth / .78)
     columns = math.ceil(width / 1.23)
@@ -97,7 +114,7 @@ def add_paving(obj):
             faces.append(tuple(range(len(vertices),len(vertices)+4)))
             for u,v in [(u0+.009,v0+.009),(u1-.009,v0+.009),(u1-.009,v1-.009),(u0+.009,v1-.009)]:
                 pos = points[0] + u*a + v*b
-                vertices.append((pos.x,pos.y,top+.007))
+                vertices.append((pos.x,pos.y,top+.020))
             tones.append(rng.randrange(len(palette)))
     mesh = bpy.data.meshes.new(obj.name+" | laid stone")
     mesh.from_pydata(vertices,[],faces)
@@ -173,6 +190,36 @@ def add_roof_seams(obj, world):
         seams.matrix_parent_inverse = seams.parent.matrix_world.inverted()
 
 
+def rebuild_terrace_upholstery(obj):
+    """Replace the thin, fragmented lounger upholstery with closed cushions."""
+    placement = obj.parent
+    angle = math.radians(12)
+    weave = material("Shelter oatmeal upholstery", (.69,.58,.44), .91)
+    pillow = material("Shelter ivory upholstery", (.77,.71,.60), .94)
+    for x,y in [(-30.085,-66.16),(-24.725,-64.95)]:
+        for label, center, size, radius, finish in [
+            ("Terrace seat cushion", (x,y,8.655), (.935,1.94,.218), .061, weave),
+            ("Terrace lumbar pillow", (x-.139,y+.654,8.815), (.647,.342,.102), .047, pillow),
+        ]:
+            bpy.ops.mesh.primitive_cube_add(size=1, location=center)
+            cushion = bpy.context.object
+            cushion.name = "Shelter " + label
+            cushion.dimensions = size
+            bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+            cushion.rotation_euler.z = angle
+            cushion.data.materials.append(finish)
+            bevel = cushion.modifiers.new("Rounded upholstered seams", "BEVEL")
+            bevel.width, bevel.segments = radius, 5
+            for face in cushion.data.polygons:
+                face.use_smooth = True
+            cushion.modifiers.new("Upholstery corner normals", "WEIGHTED_NORMAL")
+            bpy.ops.object.convert(target="MESH")
+            bpy.context.view_layer.update()
+            cushion.parent = placement
+            cushion.matrix_parent_inverse = placement.matrix_world.inverted()
+    bpy.data.objects.remove(obj, do_unlink=True)
+
+
 def finish_architecture(city):
     for obj in list(bpy.context.scene.objects):
         if obj.type != "MESH":
@@ -186,6 +233,9 @@ def finish_architecture(city):
         if district == "15" and -24 < location.x < 20 and -12 < location.y < 12:
             bpy.data.objects.remove(obj, do_unlink=True)
             continue
+        if district == "08" and obj.name in {"Foliage | 37511a", "Finish | 4c663c", "Finish | 61583f"}:
+            bpy.data.objects.remove(obj, do_unlink=True)
+            continue
         if district in {"03", "07", "08", "09", "10", "13", "14"} and obj.data.users > 1:
             obj.data = obj.data.copy()
         if obj.name.startswith("Paved lot surround | "):
@@ -194,6 +244,9 @@ def finish_architecture(city):
         if district == "09":
             place = "shelter" if location.x < 0 else "veil"
         if not place:
+            continue
+        if place == "shelter" and obj.name == "Finish | cdc5b8":
+            rebuild_terrace_upholstery(obj)
             continue
         palette = PALETTES[place]
         for index, current in enumerate(obj.data.materials):

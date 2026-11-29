@@ -27,6 +27,8 @@ windows = material("Cabin glass", (.065, .11, .13), .16, .4)
 lamp = material("Daytime LEDs", (.79, .92, 1), .23, .06, 2)
 tail = material("Rear LEDs", (.9, .031, .014), .29, .02, 2.4)
 leather = material("Saddle leather", (.2, .085, .049), .62)
+dial = material("Warm instrument glass", (.19,.35,.37), .26, .11, .47)
+tread = material("Tyre shoulders", (.023,.025,.026), .75)
 
 def mesh(name, verts, faces, mat, smooth=False):
     data = bpy.data.meshes.new(name)
@@ -73,6 +75,26 @@ def empty(name, position=(0, 0, 0)):
     obj.location = position
     return obj
 
+
+def tyre_details(wheel, sign):
+    vertices, faces = [], []
+    for step in range(36):
+        for side in (-1, 1):
+            angle = math.tau*step/36 + side*.022
+            start = len(vertices)
+            for x,radius,tangent in [
+                (-.042,.348,-.017),(.042,.348,-.023),(.042,.348,.008),(-.042,.348,.015),
+                (-.042,.356,-.017),(.042,.356,-.023),(.042,.356,.008),(-.042,.356,.015),
+            ]:
+                vertices.append((side*.063+x,
+                                 math.sin(angle)*radius + math.cos(angle)*tangent,
+                                 math.cos(angle)*radius - math.sin(angle)*tangent))
+            faces.extend(tuple(start+i for i in face) for face in [
+                (0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),
+            ])
+    mesh("Moulded tyre tread", vertices, faces, tread).parent = wheel
+    cylinder("Brake rotor", (sign*.145,0,0), .205, .011, alloy, wheel)
+
 # The front points along Blender -Y, which is +Z after glTF export.
 shell = empty("Exterior")
 sections = [
@@ -112,6 +134,7 @@ for sign in (-1,1):
     for axle, y in [("Front", -1.38), ("Rear", 1.39)]:
         wheel = empty(f"Wheel {axle} {'L' if sign < 0 else 'R'}", (sign*.895,y,.36))
         cylinder("Tyre", (0,0,0), .355,.255,rubber,wheel)
+        tyre_details(wheel, sign)
         cylinder("Wheel barrel", (sign*.133,0,0), .265,.020,trim,wheel)
         cylinder("Wheel hub", (sign*.158,0,0), .083,.025,alloy,wheel)
         for i in range(8):
@@ -124,6 +147,9 @@ box("Front intake", (0,-2.239,.42), (1.19,.067,.18), trim, .025, shell)
 box("Rear diffuser", (0,2.18,.35), (1.46,.20,.145), trim, parent=shell)
 box("Cockpit dashboard", (0,-.77,.91), (1.7,.42,.20), trim)
 box("Instrument panel", (-.39,-.57,1.02), (.33,.13,.075), trim)
+for x in (-.47,-.31):
+    box("Recessed instrument lens", (x,-.500,1.027), (.126,.010,.05), dial,.005)
+box("Centre display", (.095,-.540,1.046), (.24,.025,.095), dial,.009)
 box("Centre console", (0,.08,.695), (.27,1.05,.23), leather)
 for x in (-.42,.42):
     box("Seat bolster", (x,.40,.64), (.47,.54,.18), leather, .078)

@@ -29,6 +29,8 @@ Choose **GT** for a looser rear end or **Touring** for more grip. **Free roam** 
 
 Choose **Orbit** to drag the view and scroll or pinch to zoom. Choose **Walkthrough** to walk with WASD or the on-screen direction buttons. Drag to look around and use **Reset view** to return to the current viewpoint. Escape switches back to orbit. The factory equipment, villa walls and modeled ground surfaces constrain movement. Starting a driving mode uses its own controls and navigation.
 
+Solara Tide has separate viewpoints and walkthrough starts for the family estate, the waterfront one-bedroom villas and the two-bedroom villas. Forest Sanctuary uses its detailed wall triangles for movement inside the pavilion.
+
 At the **Fjäll Group EPS Factory**, **Run the production line** follows bead receiving, pre-expansion, conditioning, block moulding, cooling and inspection, cutting, and pallet dispatch. **Watch panel assembly** follows two workers guiding a composite panel into a demonstration jig and checking the joint. Both exhibits have chapter selection, playback controls, and a timeline. The factory is a showroom concept with compressed stage timing.
 
 ## Blender pipeline
@@ -46,7 +48,7 @@ The game GLB keeps the architectural geometry and reduces the polygon count of t
 
 `tools/repair_collection.py` audits named collection meshes and removes coincident or degenerate faces before a Blender bake. Keep walk-zone geometry in sync with the repaired file. To regenerate the assembly animation, use `tools/unpack_worker.mjs` on the rigged GLB, bake the two workers and panel with `tools/build_assembly_exhibit.py`, then run `tools/optimize_assembly.mjs` on the exported GLB.
 
-The Blender bake applies `tools/finish_architecture.py` to the original district meshes. It keeps the collection footprints and material assignments for furniture, adds fitted terrace courses and raised roof seams, and assigns separate finishes to the main architectural surfaces. Six rigged courtyard guests load when a visitor approaches Fjäll Hall. Their source credits are recorded in [ASSET_CREDITS.md](ASSET_CREDITS.md).
+The Blender bake applies `tools/finish_architecture.py` to the original district meshes. It adds fitted terrace courses, raised roof seams and remodelled terrace upholstery, and assigns separate finishes to the main architectural surfaces. Six rigged courtyard guests load when a visitor approaches Fjäll Hall. Their source credits are recorded in [ASSET_CREDITS.md](ASSET_CREDITS.md).
 
 
 ## Showroom assets

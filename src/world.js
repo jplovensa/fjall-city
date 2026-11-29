@@ -201,6 +201,12 @@ export async function loadWorld(world, progress) {
   const wheels = nodes.filter((node) => /^Wheel (Front|Rear) [LR]$/.test(node.name));
   for (const wheel of wheels) wheel.rotationQuaternion = null;
   const paint = scene.getMaterialByName("Body | sandstone metallic");
+  if (paint instanceof PBRMaterial) {
+    paint.roughness = .31;
+    paint.clearCoat.isEnabled = true;
+    paint.clearCoat.intensity = .82;
+    paint.clearCoat.roughness = .135;
+  }
 
   for (const mesh of car.meshes) {
     if (!mesh.getTotalVertices()) continue;

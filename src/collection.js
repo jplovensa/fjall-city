@@ -38,15 +38,17 @@ export const collection = [
     description: "A collection of resort pavilions set into a wooded slope, with paths linking the buildings.",
     views: [
       shot("Woodland setting", [-102, 34, 137], [-113, 29, 123], [-149, 11.9, 75], .80),
-      shot("Pavilion approach", [-132, 17.2, 95], [-136, 16, 91], [-151, 12.7, 77], .86),
+      shot("Pavilion approach", [-143, 16.5, 93], [-145, 15, 90], [-151, 12.6, 77], .86),
+      shot("Inside the pavilion", [-154.5, 12.36, 78.1], [-153.8, 12.36, 78.2], [-145, 12.36, 78.9], .93),
     ],
   },
   {
     id: "solara", title: "Solara Tide", category: "Waterfront villas",
     description: "The family estate sits above a coastal neighbourhood of one- and two-bedroom villas.",
     views: [
-      shot("Family estate", [148, 25.2, -40], [141, 22.8, -44], [112, 12.1, -68], .85),
-      shot("Waterfront villas", [164, 28, -172], [152, 24, -160], [126, 8.7, -134], .90),
+      shot("Family estate", [151, 26, -38], [144, 23.3, -44], [112, 12.1, -68], .86),
+      shot("Waterfront villas", [137, 17.8, -151], [131, 15.4, -146], [116.5, 7.7, -135.4], .86),
+      shot("Two-bedroom villas", [112, 17.0, -6.4], [109, 14.9, -10], [93, 8.4, -22.5], .85),
     ],
   },
   {

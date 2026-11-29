@@ -11,15 +11,17 @@ export const visitStarts = {
   ],
   veil: [
     { zone: "veil", feet: [15, 7.22, 75.0], look: [15, 65] },
-    { zone: "veil", feet: [9, 7.22, 68], look: [16, 65] },
+    { zone: "veil", feet: [22.1, 7.15, 74.85], look: [16.4, 68.2] },
   ],
   forest: [
-    { zone: "forest", feet: [-145, 11.7, 89.5], look: [-152, 75] },
-    { zone: "forest", feet: [-144, 11.5, 81.5], look: [-151, 75] },
+    { zone: "forest", feet: [-145, 10.64, 88.5], look: [-152, 76] },
+    { zone: "forest", feet: [-141.7, 10.65, 86.5], look: [-151.9, 78.2] },
+    { zone: "forest", feet: [-154.5, 10.7, 78.1], look: [-145, 78.9] },
   ],
   solara: [
     { zone: "estate", feet: [113, 7.04, -83.0], look: [113, -66] },
     { zone: "waterfront", feet: [113, 6.12, -138], look: [119, -131] },
+    { zone: "suites", feet: [94.5, 6.26, -13.0], look: [92.5, -22.0] },
   ],
   factory: [
     { zone: "factory", feet: [146.9, 7.55, 153.15], look: [124, 155] },

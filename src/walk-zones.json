@@ -2,8 +2,9 @@
   "hall": { "bounds": [-32, -31, 40, 31], "roots": ["04 | Fjäll square and civic gardens", "16 | Fjäll Hall and curved solar courtyard"] },
   "shelter": { "bounds": [-44, 51, -13, 76], "roots": ["Shelter of Sky"] },
   "veil": { "bounds": [5.5, 55.5, 26, 79], "roots": ["Veil of Light"] },
-  "forest": { "bounds": [-189, 40, -110, 110], "roots": ["Fjall Forest Resort"] },
+  "forest": { "bounds": [-189, 40, -110, 110], "roots": ["Fjall Forest Resort"], "detailedWalls": true },
   "estate": { "bounds": [82, -89, 142, -46], "roots": ["Solara Tide | Family Estate"] },
   "waterfront": { "bounds": [80, -150, 188, -112], "roots": ["10 | Solara Tide Waterfront"] },
+  "suites": { "bounds": [78, -36, 139, -9], "roots": ["10 | Solara Tide Waterfront"] },
   "factory": { "bounds": [99.05, 146.05, 154, 183.95], "roots": [] }
 }
