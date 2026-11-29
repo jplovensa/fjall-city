@@ -383,6 +383,7 @@ function connectControls() {
 try {
   if (!("WebGL2RenderingContext" in window)) throw new Error("WebGL 2 is unavailable");
   world = makeWorld(ui.city);
+  window.addEventListener("resize", world.resize);
   const result = await Promise.all([
     loadWorld(world, (event) => {
       if (event.lengthComputable) ui.load.textContent = `Loading city geometry · ${Math.round(event.loaded / event.total * 100)}%`;
@@ -405,7 +406,6 @@ try {
     isVisiting: () => mode === "tour",
   });
   connectControls();
-  window.addEventListener("resize", () => world.engine.resize());
   await world.scene.whenReadyAsync();
   document.body.classList.add("ready");
   ui.explore.disabled = false;

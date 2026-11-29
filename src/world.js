@@ -38,7 +38,15 @@ export function makeWorld(canvas) {
   const engine = new Engine(canvas, true, { stencil: true, powerPreference: "high-performance" });
   const mobile = matchMedia("(pointer: coarse)").matches;
   const software = /swiftshader|llvmpipe|software/i.test(engine.getGlInfo().renderer);
-  engine.setHardwareScalingLevel(software ? 1.5 : Math.max(1, devicePixelRatio / (mobile ? 1 : 1.25)));
+  const maxPixelRatio = software ? 1 : mobile ? 1.5 : 2;
+  const maxRenderPixels = software ? 1920 * 1080 : mobile ? 2560 * 1080 : 2560 * 1600;
+  const resize = () => {
+    const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, maxPixelRatio, Math.sqrt(maxRenderPixels / area));
+    // Babylon divides the canvas dimensions by its hardware scaling level.
+    engine.setHardwareScalingLevel(1 / pixelRatio);
+  };
+  resize();
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
   scene.clearColor = new Color4(.72, .78, .83, 1);
@@ -126,7 +134,7 @@ export function makeWorld(canvas) {
     sun.position.set(x - direction.x * 99, y - direction.y * 99, z - direction.z * 99);
     if (cachedShadows) shadows.getShadowMap().resetRefreshCounter();
   };
-  return { engine, scene, camera, shadows, lowDetail, recenterLight };
+  return { engine, scene, camera, shadows, lowDetail, recenterLight, resize };
 }
 
 export async function loadWorld(world, progress) {
