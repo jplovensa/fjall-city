@@ -186,7 +186,7 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
       mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);
       mesh.receiveShadows = Boolean(shadows);
       mesh.isPickable = false;
-      if (detail === "near" && shadows && !lowDetail) shadows.addShadowCaster(mesh);
+      if (detail === "near" && shadows) shadows.addShadowCaster(mesh);
       mesh.setEnabled(false);
       return mesh;
     });

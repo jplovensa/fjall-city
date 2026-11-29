@@ -39,24 +39,48 @@ export function applyMaps(material, path, { maps = "dnr", repeat = 1, normal = .
   return material;
 }
 
-export function refineCityMaterials(meshes) {
+export function setArchitecturalGlass(material, tint, opacity = .42) {
+  material.albedoColor.set(...tint);
+  material.roughness = .13;
+  material.metallic = 0;
+  material.alpha = Math.min(material.alpha, opacity);
+  material.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
+  material.useAlphaFresnel = true;
+  material.useLinearAlphaFresnel = true;
+  material.backFaceCulling = false;
+  material.indexOfRefraction = 1.46;
+  material.environmentIntensity = 1.22;
+}
+
+export function refineCityMaterials(meshes, shadows) {
   const updated = new Set();
   for (const mesh of meshes) {
     const material = mesh.material;
-    if (!material || updated.has(material) || !(material instanceof PBRMaterial)) continue;
-    updated.add(material);
+    if (!(material instanceof PBRMaterial)) continue;
     const name = material.name.toLowerCase();
+    if (/^glass \||clarity glazing|low-iron glass|observation glazing/.test(name)) {
+      if (!updated.has(material)) {
+        setArchitecturalGlass(material, [.70, .82, .84], .36);
+        updated.add(material);
+      }
+      shadows?.removeShadowCaster(mesh);
+      continue;
+    }
+    if (!mesh.isVerticesDataPresent("uv") || updated.has(material)) continue;
+    updated.add(material);
     let mapped;
     if (name.includes("road asphalt")) {
-      mapped = ["asphalt", { normal: .42 }, [.67, .69, .69]];
+      mapped = ["asphalt", { normal: .38 }, [.75, .75, .74]];
     } else if (/hill grass|pale grass|coastal meadow/.test(name)) {
-      mapped = ["meadow", { repeat: .48, normal: .40 }, name.includes("pale") ? [.91, .96, .74] : [.75, .84, .66]];
+      mapped = ["meadow", { repeat: .59, normal: .34 }, name.includes("pale") ? [.91, .96, .74] : [.81, .88, .73]];
     } else if (/exposed limestone|rock crevice/.test(name)) {
-      mapped = ["rock", { normal: .59 }, [.95, .91, .79]];
+      mapped = ["rock", { normal: .53 }, [.95, .91, .79]];
     } else if (/limestone paving|ivory limestone|courtyard travertine|concrete plinth|paver joint/.test(name)) {
-      mapped = ["concrete", { normal: .32 }, [.99, .95, .88]];
+      mapped = ["concrete", { normal: .30 }, [.99, .95, .88]];
+    } else if (/timber|teak|soffit|glulam/.test(name)) {
+      mapped = ["oak", { repeat: .85, normal: .29 }, [.89, .76, .60]];
     }
-    if (!mapped || !mesh.isVerticesDataPresent("uv")) continue;
+    if (!mapped) continue;
     const [path, settings, tint] = mapped;
     material.albedoColor.set(...tint);
     material.roughness = 1;

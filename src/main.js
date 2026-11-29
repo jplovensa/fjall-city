@@ -3,6 +3,7 @@ import { makeCollectionTour } from "./collection.js";
 import { Driver, vehicles } from "./driver.js";
 import { Minimap } from "./minimap.js";
 import { CityNavigation } from "./navigation.js";
+import { makeWalkLoader } from "./walk-zones.js";
 import { SolarRun, spawn } from "./quest.js";
 import { assets, loadWorld, makeWorld } from "./world.js";
 import "@fontsource-variable/inter/wght.css";
@@ -37,6 +38,7 @@ let recovery = null;
 document.body.dataset.view = mode;
 
 function setMode(next) {
+  if (mode === "tour" && next !== "tour") collectionTour.close();
   mode = next;
   document.body.dataset.view = mode;
 }
@@ -226,7 +228,7 @@ function walk(dt) {
 }
 
 function updateCamera(dt, snap = false) {
-  const { camera, sun } = world;
+  const { camera } = world;
   const yaw = driving ? driver.yaw : walkYaw;
   facing.set(Math.sin(yaw), 0, Math.cos(yaw));
   if (driving) {
@@ -250,7 +252,7 @@ function updateCamera(dt, snap = false) {
   Vector3.LerpToRef(camera.position, cameraGoal, factor, camera.position);
   Vector3.LerpToRef(aim, target, factor, aim);
   camera.setTarget(aim);
-  sun.position.set(driver.x - 65, 83, driver.z + 35);
+  world.recenterLight(driver.x, driver.y, driver.z);
 }
 
 function updateHud() {
@@ -317,7 +319,7 @@ function frame() {
   } else if (mode === "intro") {
     collectionTour.renderIntro();
   } else if (mode === "tour") {
-    collectionTour.renderTour();
+    collectionTour.renderTour(dt);
   }
   content.updateVegetation();
   world.scene.render();
@@ -396,7 +398,12 @@ try {
   driver.place(spawn[0], -spawn[1], -2.65, navigation);
   content.place(driver);
   quest.reset(false);
-  collectionTour = makeCollectionTour(ui, world, { endIntro: showMenu });
+  collectionTour = makeCollectionTour(ui, world, {
+    endIntro: showMenu,
+    loadZone: makeWalkLoader(navigation, assets),
+    groundAt: (x, z) => navigation.walkHeight(x, z),
+    isVisiting: () => mode === "tour",
+  });
   connectControls();
   window.addEventListener("resize", () => world.engine.resize());
   await world.scene.whenReadyAsync();

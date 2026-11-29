@@ -1,4 +1,6 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { visitStarts } from "./visit-starts.js";
+import { makeVisitor } from "./visitor.js";
 
 const shot = (label, from, to, centre, fov = .82) => ({
   label, from: Vector3.FromArray(from), to: Vector3.FromArray(to),
@@ -71,17 +73,17 @@ export function makeCollectionTour(ui, world, actions) {
   const context = matchMedia("(prefers-reduced-motion: reduce)");
   let selection = collection[0];
   let view = 0;
-  let positionStart = 0;
   let currentChapter = -1;
   let clockStart;
   const total = opening.reduce((value, item) => value + item.duration, 0);
   const camera = world.camera;
+  const visitor = makeVisitor(ui, world, actions);
   const pose = (entry, t) => {
     const factor = context.matches ? 0 : t * t * (3 - 2 * t);
     camera.position.copyFrom(Vector3.Lerp(entry.from, entry.to, factor));
     camera.fov = entry.fov;
     camera.setTarget(entry.centre);
-    world.sun.position.set(entry.centre.x - 65, 83, entry.centre.z + 35);
+    world.recenterLight(entry.centre.x, entry.centre.y, entry.centre.z);
   };
   const makeButton = (label, click) => Object.assign(document.createElement("button"), { type: "button", textContent: label, onclick: click });
   const siteButtons = new Map(collection.map((place) => [place.id, makeButton(place.title, () => show(place.id))]));
@@ -93,7 +95,6 @@ export function makeCollectionTour(ui, world, actions) {
     const changedSite = selection !== next || !ui["tour-views"].childElementCount;
     selection = next;
     view = index;
-    positionStart = performance.now();
     const selected = selection.views[view];
     ui["tour-title"].textContent = selection.title;
     ui["tour-type"].textContent = selection.category;
@@ -104,14 +105,15 @@ export function makeCollectionTour(ui, world, actions) {
         makeButton(entry.label, () => show(selection.id, n))));
     }
     Array.from(ui["tour-views"].children).forEach((button, n) => button.setAttribute("aria-pressed", String(n === view)));
-    pose(selected, 0);
+    visitor.select(selected, visitStarts[selection.id][index]);
   }
 
   return {
     reducedMotion: () => context.matches,
     show,
     renderMenu() { pose(collection[0].views[0], 0); },
-    renderTour() { pose(selection.views[view], Math.min((performance.now() - positionStart) / 12000, 1)); },
+    renderTour: visitor.frame,
+    close: visitor.close,
     startIntro() {
       clockStart = performance.now();
       currentChapter = -1;

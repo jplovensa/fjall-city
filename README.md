@@ -1,6 +1,6 @@
 # Fjäll City
 
-A Babylon.js showroom for Fjäll Group’s coastal architectural collection. The opening takes visitors over the coast, Fjäll Hall and Solara Tide before revealing the EPS factory. The collection tour offers viewpoints for six destinations, including the factory exterior, production floor and GX-100 material bench. **The Solar Run** and **Free drive** are available from the opening menu.
+A Babylon.js showroom for Fjäll Group’s coastal architectural collection. The opening takes visitors over the coast, Fjäll Hall and Solara Tide before revealing the EPS factory. The collection tour offers interactive orbit and first-person walkthroughs at all six stops, including the factory exterior, production floor and GX-100 material bench. **The Solar Run** and **Free drive** are available from the opening menu.
 
 ## Play locally
 
@@ -25,6 +25,10 @@ Open the local URL printed by Vite. For a production package, run `npm run build
 
 Choose **GT** for a looser rear end or **Touring** for more grip. **Free roam** removes the timer and mission checkpoints. The driving surface follows the original asphalt geometry and the pedestrian surface includes surrounding terrain and paths. The minimap shows the route, the current marker and the EPS factory turn-off from Arrival Boulevard.
 
+## Collection controls
+
+Choose **Orbit** to drag the view and scroll or pinch to zoom. Choose **Walkthrough** to walk with WASD or the on-screen direction buttons. Drag to look around and use **Reset view** to return to the current viewpoint. Escape switches back to orbit. The factory equipment, villa walls and modeled ground surfaces constrain movement. Starting a driving mode uses its own controls and navigation.
+
 ## Blender pipeline
 
 The source used for conversion was the Fjäll City GLB export accompanying the supplied SketchUp model. The archived SketchUp companion matched the supplied file byte for byte. `tools/prepare_city.py` imports the city into Blender, joins meshes by district, adds surface detail and PBR roughness, exports navigation triangles, and optionally renders Fjäll Hall with Cycles. `tools/prepare_vehicle.py` builds the original vehicle. `tools/prepare_sky.py` generates the coastal HDR environment.
@@ -42,3 +46,6 @@ The game GLB keeps the architectural geometry and reduces the polygon count of t
 ## Showroom assets
 
 The original planting positions are extracted from the city source with `tools/extract_planting.py`. The browser uses an optimised scanned tree trunk with textured 3D leaf clusters and palm fronds. Nearby and distant vegetation variants share geometry and switch by region as the camera moves. `tools/prepare_tree.mjs` packs the scanned data. `tools/prepare_surface_maps.py` prepares the browser materials and the photographed leaf atlases. Source and licence links are in [ASSET_CREDITS.md](ASSET_CREDITS.md).
+
+
+Walkable floors and walls are baked from the original city GLB with `tools/prepare_walk_zones.py`, then loaded only when a visitor requests a walkthrough. The EPS factory uses the slabs and obstacles in `src/factory-site.js`. `tools/prepare_coastal_light.mjs` derives a reflection panorama from the licensed coastal sky. Desktop rendering uses cascaded shadows and a reduced-resolution ambient occlusion pass where supported. Mobile and software renderers use a single shadow map.

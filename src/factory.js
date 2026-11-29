@@ -11,7 +11,7 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { factory as site, factoryPaving } from "./factory-site.js";
-import { applyMaps, assetRoot, makePbr } from "./render-materials.js";
+import { applyMaps, assetRoot, makePbr, setArchitecturalGlass } from "./render-materials.js";
 
 export function buildFactory({ scene, shadows, lowDetail }) {
   const root = new TransformNode("Fjäll Group EPS factory", scene);
@@ -28,7 +28,8 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   const chalk = applyMaps(finish("Factory / EPS cellular faces", [.91, .95, .92], .92), "eps", { maps: "n", normal: .36 });
   const foam = finish("Factory / block stock", [.89, .94, .90], .96);
   const kraft = finish("Factory / skids and spacers", [.40, .23, .10], .86);
-  const glass = finish("Factory / translucent facade", [.19, .36, .40], .19, .23);
+  const glass = finish("Factory / translucent facade", [.61, .74, .77], .19, 0);
+  setArchitecturalGlass(glass, [.61, .74, .77], .46);
   const pv = finish("Factory / photovoltaic glass", [.032, .087, .12], .21, .48);
   const backplate = finish("Factory / signage backing", [.023, .053, .05], .79);
   const led = finish("Factory / linear lights", [.85, .94, 1], .28);
@@ -109,7 +110,8 @@ export function buildFactory({ scene, shadows, lowDetail }) {
     box("Concrete kickboard", concrete, 0, .59, z + side * .07, 42.2, 1.18, .27);
     for (let x = -20.8; x <= 20.8; x += .53) box("Standing seam", trim, x, 3.92, z + side * .16, .036, 5.62, .07);
     for (let x = -18.3; x < 20; x += 3.35) {
-      box("Clerestory frame", steel, x, 7.78, z, 3.30, 1.47, .25);
+      for (const y of [7.085, 8.475]) box("Clerestory rail", steel, x, y, z, 3.30, .075, .25);
+      for (const offset of [-1.61, 1.61]) box("Clerestory stile", steel, x + offset, 7.78, z, .075, 1.39, .25);
       box("Clerestory glazing", glass, x, 7.78, z + side * .14, 3.04, 1.17, .032);
       box("Window mullion", trim, x, 7.78, z + side * .16, .045, 1.17, .055);
     }

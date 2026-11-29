@@ -41,6 +41,26 @@
         <h1 id="tour-title"></h1>
         <p id="tour-copy"></p>
         <div id="tour-views" class="tour-views" aria-label="Camera viewpoints"></div>
+        <div class="visit-controls" aria-label="Explore this location">
+          <div class="visit-modes">
+            <button id="visit-orbit" type="button" aria-pressed="true">Orbit</button>
+            <button id="visit-walk" type="button" aria-pressed="false">Walkthrough</button>
+          </div>
+          <div id="visit-zoom" class="visit-zoom" aria-label="Orbit zoom">
+            <button id="visit-closer" type="button" aria-label="Zoom in">+</button>
+            <button id="visit-farther" type="button" aria-label="Zoom out">−</button>
+          </div>
+          <button id="visit-reset" type="button">Reset view</button>
+        </div>
+        <p id="visit-hint" class="visit-hint"></p>
+        <p id="visit-status" class="visit-hint" role="status" hidden></p>
+      </div>
+      <div id="walk-reticle" aria-hidden="true" hidden></div>
+      <div id="walk-dpad" class="walk-dpad" aria-label="Walk controls" hidden>
+        <button type="button" data-walk-key="KeyW" aria-label="Walk forward">▲</button>
+        <button type="button" data-walk-key="KeyA" aria-label="Step left">◀</button>
+        <button type="button" data-walk-key="KeyS" aria-label="Walk backward">▼</button>
+        <button type="button" data-walk-key="KeyD" aria-label="Step right">▶</button>
       </div>
       <nav class="panel collection-dock" aria-label="Fjäll collection">
         <p class="kicker">Explore the collection</p>

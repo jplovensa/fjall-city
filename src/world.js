@@ -12,6 +12,9 @@ import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
+import { CascadedShadowGenerator } from "@babylonjs/core/Lights/Shadows/cascadedShadowGenerator.js";
+import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
+import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -38,56 +41,91 @@ export function makeWorld(canvas) {
   engine.setHardwareScalingLevel(software ? 1.5 : Math.max(1, devicePixelRatio / (mobile ? 1 : 1.25)));
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
-  scene.clearColor = new Color4(.54, .66, .74, 1);
+  scene.clearColor = new Color4(.63, .72, .79, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogColor = new Color3(.55, .65, .68);
-  scene.fogDensity = .00118;
+  scene.fogColor = new Color3(.63, .71, .75);
+  scene.fogDensity = .00125;
   scene.skipPointerMovePicking = true;
   scene.skipPointerDownPicking = true;
   scene.skipPointerUpPicking = true;
-  scene.ambientColor = new Color3(.33, .35, .32);
+  scene.ambientColor = new Color3(.28, .31, .30);
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
   scene.imageProcessingConfiguration.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  scene.imageProcessingConfiguration.exposure = 1.06;
-  scene.imageProcessingConfiguration.contrast = 1.06;
+  scene.imageProcessingConfiguration.exposure = 1.08;
+  scene.imageProcessingConfiguration.contrast = 1.07;
 
   const camera = new FreeCamera("Camera", new Vector3(68, 24, 48), scene);
   camera.setTarget(new Vector3(-5, 7, -7));
   camera.minZ = .07;
   camera.maxZ = 5800;
   camera.fov = .89;
-  const sun = new DirectionalLight("Coastal sun", new Vector3(.61, -.74, -.32), scene);
+  const sun = new DirectionalLight("Coastal sun", new Vector3(-.51, -.76, -.40).normalize(), scene);
   sun.position = new Vector3(-105, 130, 51);
-  sun.intensity = 2.14;
-  sun.diffuse = new Color3(1, .93, .79);
-  sun.shadowMinZ = 1;
-  sun.shadowMaxZ = 265;
-  sun.shadowFrustumSize = 136;
+  sun.intensity = 2.45;
+  sun.diffuse = new Color3(1, .94, .85);
+  sun.shadowMinZ = .4;
+  sun.shadowMaxZ = 215;
+  sun.shadowFrustumSize = 115;
   const fill = new HemisphericLight("Skylight", new Vector3(0, 1, -.3), scene);
-  fill.intensity = .72;
-  fill.diffuse = new Color3(.77, .88, 1);
-  fill.groundColor = new Color3(.22, .20, .14);
+  fill.intensity = .51;
+  fill.diffuse = new Color3(.79, .89, 1);
+  fill.groundColor = new Color3(.24, .22, .17);
 
   const lowDetail = mobile || software;
-  const shadows = lowDetail ? null : new ShadowGenerator(1536, sun);
+  const desktop = !lowDetail;
+  const cachedShadows = lowDetail;
+  const cascades = desktop && CascadedShadowGenerator.IsSupported;
+  const shadows = cascades ? new CascadedShadowGenerator(1024, sun, true, camera)
+    : new ShadowGenerator(software ? 640 : mobile ? 768 : 1280, sun);
   if (shadows) {
     shadows.usePercentageCloserFiltering = true;
-    shadows.filteringQuality = ShadowGenerator.QUALITY_LOW;
-    shadows.bias = .0012;
-    shadows.normalBias = .035;
-    shadows.darkness = .25;
+    shadows.filteringQuality = desktop ? ShadowGenerator.QUALITY_MEDIUM : ShadowGenerator.QUALITY_LOW;
+    shadows.bias = .001;
+    shadows.normalBias = .024;
+    shadows.darkness = .23;
+  }
+  if (cachedShadows) shadows.getShadowMap().refreshRate = 0;
+  if (cascades) {
+    shadows.numCascades = 3;
+    shadows.shadowMaxZ = 145;
+    shadows.lambda = .64;
+    shadows.stabilizeCascades = true;
+    shadows.cascadeBlendPercentage = .13;
   }
 
-  const reflection = new HDRCubeTexture(assets + "coastal-sky.hdr", scene, 128, false, true, false, true);
+  const reflection = new HDRCubeTexture(assets + "coastal-light.hdr", scene, 128, false, true, false, true);
   scene.environmentTexture = reflection;
-  scene.environmentIntensity = .82;
+  scene.environmentIntensity = .91;
   const sky = new HDRCubeTexture(assets + "coastal-clouds.hdr", scene, lowDetail ? 128 : 256, false, false, false, false);
   const skybox = scene.createDefaultSkybox(sky, true, 4800, 0, false);
   if (skybox) {
     skybox.applyFog = false;
     skybox.material.primaryColor?.set(.92, .96, 1.0);
   }
-  return { engine, scene, camera, sun, shadows, lowDetail };
+  if (desktop && SSAO2RenderingPipeline.IsSupported) {
+    const ambientOcclusion = new SSAO2RenderingPipeline("Architectural contact shadows", scene,
+      { ssaoRatio: .5, blurRatio: .75 }, [camera]);
+    ambientOcclusion.totalStrength = .63;
+    ambientOcclusion.radius = .7;
+    ambientOcclusion.base = .24;
+    ambientOcclusion.maxZ = 88;
+    ambientOcclusion.samples = 8;
+    ambientOcclusion.expensiveBlur = false;
+    new FxaaPostProcess("Edge anti-aliasing", 1, camera);
+  }
+  let shadowCentre;
+  const recenterLight = (x, y, z) => {
+    if (cascades) return;
+    const updateDistance = software ? 16 : 9;
+    if (cachedShadows && shadowCentre &&
+        Math.hypot(x - shadowCentre.x, y - shadowCentre.y, z - shadowCentre.z) < updateDistance) return;
+    shadowCentre ??= new Vector3();
+    shadowCentre.set(x, y, z);
+    const direction = sun.direction;
+    sun.position.set(x - direction.x * 99, y - direction.y * 99, z - direction.z * 99);
+    if (cachedShadows) shadows.getShadowMap().resetRefreshCounter();
+  };
+  return { engine, scene, camera, shadows, lowDetail, recenterLight };
 }
 
 export async function loadWorld(world, progress) {
@@ -109,9 +147,12 @@ export async function loadWorld(world, progress) {
       const material = new PBRMaterial(mesh.name + " reflections", scene);
       material.albedoColor = mesh.name.includes("freshwater")
         ? new Color3(.044, .23, .20) : new Color3(.025, .16, .22);
-      material.roughness = .22;
-      material.metallic = .59;
-      material.directIntensity = .65;
+      material.roughness = mesh.name.includes("freshwater") ? .19 : .28;
+      material.metallic = 0;
+      material.indexOfRefraction = 1.333;
+      material.environmentIntensity = 1.15;
+      material.directIntensity = .62;
+      material.metallicF0Factor = 1.0;
       material.backFaceCulling = false;
       const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
       const uv = new Float32Array(positions.length / 3 * 2);
@@ -125,17 +166,19 @@ export async function loadWorld(world, progress) {
       }
       mesh.setVerticesData(VertexBuffer.UVKind, uv);
       material.bumpTexture = ripple.clone();
-      material.bumpTexture.level = .38;
+      material.bumpTexture.level = .25;
       waterMaterials.push(material);
       mesh.material = material;
     } else {
       mesh.receiveShadows = Boolean(shadows);
-      if (shadows && !/District (01|03|05|12)/.test(mesh.name)) shadows.addShadowCaster(mesh);
+      if (shadows && !/District (01|03|05|12)/.test(mesh.name) && !mesh.material?.needAlphaBlending()) {
+        shadows.addShadowCaster(mesh);
+      }
     }
     mesh.freezeWorldMatrix();
   }
 
-  refineCityMaterials(city.meshes);
+  refineCityMaterials(city.meshes, shadows);
   buildFactory(world);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();
@@ -152,7 +195,7 @@ export async function loadWorld(world, progress) {
     if (!mesh.getTotalVertices()) continue;
     mesh.isPickable = false;
     mesh.receiveShadows = Boolean(shadows);
-    shadows?.addShadowCaster(mesh);
+    if (!world.lowDetail) shadows.addShadowCaster(mesh);
   }
   const gateMaterial = new StandardMaterial("Waypoint material", scene);
   gateMaterial.disableLighting = true;

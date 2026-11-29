@@ -163,3 +163,26 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
   .collection-dock { left: 13px; right: 13px; bottom: 9px; padding: 8px 11px; }
   .site-list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+
+.visit-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; }
+.visit-modes, .visit-zoom { display: flex; gap: 4px; }
+.visit-controls button { font-size: 11px; padding: 7px 9px; min-height: 33px; }
+.visit-zoom button { min-width: 32px; font-size: 14px; line-height: 1; }
+#visit-reset { color: var(--muted); }
+.visit-hint { font-size: 11px; line-height: 1.35; color: #c1d4d0; margin-top: 8px; }
+#visit-status { color: var(--acid); }
+#walk-reticle { position: fixed; left: 50%; top: 50%; z-index: 1; width: 5px; height: 5px;
+  border: 1px solid #ffffffb0; background: #0b211c40; border-radius: 50%; pointer-events: none; }
+.walk-dpad { display: none; }
+@media (pointer: coarse) {
+  .walk-dpad {
+    display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px);
+    gap: 4px; position: fixed; bottom: max(144px, calc(env(safe-area-inset-bottom) + 132px)); left: 13px;
+  }
+  .walk-dpad button { padding: 0; font-size: 13px; touch-action: none; }
+  .walk-dpad button:first-child { grid-column: 2; }
+  .walk-dpad button:nth-child(2) { grid-column: 1; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .walk-dpad { left: auto; right: 13px; bottom: 86px; grid-template-columns: repeat(3,38px); grid-template-rows: repeat(2,38px); }
+}

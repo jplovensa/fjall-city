@@ -3,15 +3,16 @@ import { factoryTriangles, factoryObstacles } from "./factory-site.js";
 // The binary uses Blender X/Y as the ground plane and Z as elevation.
 const CELL = 12;
 
-class TriangleSurface {
-  constructor(values) {
+export class TriangleSurface {
+  constructor(values, cell = CELL) {
+    this.cell = cell;
     this.values = values;
     this.cells = new Map();
     for (let i = 0; i < values.length; i += 9) {
-      const minX = Math.floor(Math.min(values[i], values[i + 3], values[i + 6]) / CELL);
-      const maxX = Math.floor(Math.max(values[i], values[i + 3], values[i + 6]) / CELL);
-      const minY = Math.floor(Math.min(values[i + 1], values[i + 4], values[i + 7]) / CELL);
-      const maxY = Math.floor(Math.max(values[i + 1], values[i + 4], values[i + 7]) / CELL);
+      const minX = Math.floor(Math.min(values[i], values[i + 3], values[i + 6]) / cell);
+      const maxX = Math.floor(Math.max(values[i], values[i + 3], values[i + 6]) / cell);
+      const minY = Math.floor(Math.min(values[i + 1], values[i + 4], values[i + 7]) / cell);
+      const maxY = Math.floor(Math.max(values[i + 1], values[i + 4], values[i + 7]) / cell);
       for (let x = minX; x <= maxX; x++) {
         for (let y = minY; y <= maxY; y++) {
           const key = x + 65536 * y;
@@ -23,7 +24,7 @@ class TriangleSurface {
   }
 
   height(x, y, ceiling = Infinity) {
-    const candidates = this.cells.get(Math.floor(x / CELL) + 65536 * Math.floor(y / CELL));
+    const candidates = this.cells.get(Math.floor(x / this.cell) + 65536 * Math.floor(y / this.cell));
     if (!candidates) return null;
     let height = null;
     const p = this.values;

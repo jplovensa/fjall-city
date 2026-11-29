@@ -4,6 +4,7 @@
 | --- | --- |
 | Scanned coastal trunk, crown reference and photographed leaves | [Island Tree 02, Poly Haven](https://polyhaven.com/a/island_tree_02) |
 | Road finish | [Asphalt 02, Poly Haven](https://polyhaven.com/a/asphalt_02) |
+| Timber grain and roughness | [Oak Wood Planks, Poly Haven](https://polyhaven.com/a/oak_wood_planks) |
 | Concrete and paving | [Concrete Wall 008, Poly Haven](https://polyhaven.com/a/concrete_wall_008) |
 | Shore rock | [Rocky Terrain 02, Poly Haven](https://polyhaven.com/a/rocky_terrain_02) |
 | Photographic sky | [Kloofendal 38d Partly Cloudy (Pure Sky), Poly Haven](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky) |
