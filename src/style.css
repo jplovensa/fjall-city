@@ -224,3 +224,38 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
   font-size: 12px;
 }
 #villa-select:not([hidden]) + .tour-views { margin-top: 8px; }
+
+
+/* Keep the action above the assembly controls, with a clear view of the jig. */
+.factory-demo[data-kind="assembly"] {
+  top: auto;
+  bottom: min(116px, 18dvh);
+  width: min(370px, calc(100vw - 40px));
+  border-color: #cabda34a;
+  background: #101718ed;
+}
+.factory-demo[data-kind="assembly"] h2 {
+  font-size: clamp(20px, 2.6vw, 32px);
+}
+.factory-demo[data-kind="assembly"] .demo-header .kicker,
+.factory-demo[data-kind="assembly"] #demo-scrub {
+  color: #f4bb72;
+  accent-color: #f4bb72;
+}
+@media (max-width: 670px) {
+  .factory-demo[data-kind="assembly"] {
+    bottom: max(122px, calc(env(safe-area-inset-bottom) + 112px));
+    max-height: 32dvh;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .factory-demo[data-kind="assembly"] {
+    bottom: 92px;
+    width: min(280px, 38vw);
+    max-height: calc(100dvh - 137px);
+  }
+}
+body:has(.factory-demo[data-kind="assembly"]) .vignette {
+  background: radial-gradient(ellipse at 54% 45%, transparent 29%, #0813162c 68%, #050c118c 100%),
+    linear-gradient(180deg, #101a2477, transparent 23%, transparent 75%, #0c131acf);
+}

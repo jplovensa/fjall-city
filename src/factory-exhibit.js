@@ -21,9 +21,9 @@ const production = [
   ...layupViews.map(args => stage(...args)),
 ];
 const assembly = [
-  stage("Set the panel", "Two installers approach the jig. One braces the reference panel while the other reaches for the supported second panel.", 3.75, [11.60,2.54,14.55], [5.70,1.17,9.25]),
-  stage("Guide and seat", "The installers shift their stance and guide the panel along the jig until the joint seats.", 4.25, [9.21,2.02,12.03], [5.73,1.21,9.32]),
-  stage("Check the joint", "One installer checks the seam while the other steadies the panel. They release their grips and step back to reveal the joint.", 4.2, [9.36,2.17,12.01], [5.69,1.15,9.24]),
+  stage("Set the panel", "The crew approaches the track and takes the temporary handling grips.", 4.15, [9.51,1.91,14.40], [5.80,1.04,9.97]),
+  stage("Guide and seat", "One installer braces the fixed panel while the other guides the roller saddle into the joint.", 4.15, [8.12,1.57,12.38], [5.83,1.12,9.40]),
+  stage("Check the joint", "The installer checks the seam by hand. Then both workers release the grips and step clear.", 5.1, [4.06,1.64,12.27], [5.62,1.17,9.35]),
 ];
 const ease = (v) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 const blend = (a, b, t) => a + (b - a) * t;
@@ -162,6 +162,7 @@ export function makeFactoryExhibit(ui, world) {
     process.close();
     asset?.root.setEnabled(false);
     ui["factory-demo"].hidden=true;
+    delete ui["factory-demo"].dataset.kind;
   }
 
   async function open(kind) {
@@ -170,6 +171,7 @@ export function makeFactoryExhibit(ui, world) {
     demo={ kind,steps:kind==="assembly" ? assembly : production };
     time=0;
     ui["factory-demo"].hidden=false;
+    ui["factory-demo"].dataset.kind=kind;
     ui["demo-type"].textContent=kind==="assembly" ? "Panel assembly demonstration" : "GX-100 production simulation";
     ui["demo-controls"].hidden=true;
     ui["demo-steps"].replaceChildren();
@@ -218,11 +220,24 @@ export function makeFactoryExhibit(ui, world) {
     if (demo.kind==="assembly") {
       asset.draw(time);
     } else process.draw(index,t,time);
-    const motion=reducedMotion.matches ? 0 : t*.45;
+    const motion=reducedMotion.matches ? 0 : ease(t);
     const from=worldPosition(step.from), target=worldPosition(step.at);
-    world.camera.position.copyFrom(Vector3.Lerp(from,target,motion*.16));
-    world.camera.fov=.88;
-    world.camera.setTarget(target);
+    if (demo.kind==="assembly") {
+      world.camera.position.copyFrom(from);
+      world.camera.position.x+=motion*(index===2?-.38:.44);
+      world.camera.position.z-=motion*(index===0?.54:.21);
+      const portrait = matchMedia("(max-width: 670px) and (orientation: portrait)").matches;
+      if (portrait) {
+        world.camera.position.addInPlace(world.camera.position.subtract(target).scale(.48));
+        target.y -= .45;
+      }
+      world.camera.fov=portrait ? 1.18 : index===0 ? .79 : .77;
+      world.camera.setTarget(target);
+    } else {
+      world.camera.position.copyFrom(Vector3.Lerp(from,target,motion*.072));
+      world.camera.fov=.88;
+      world.camera.setTarget(target);
+    }
     world.recenterLight(target.x,target.y,target.z);
   }
 

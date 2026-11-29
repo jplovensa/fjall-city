@@ -170,7 +170,7 @@ export async function loadWorld(world, progress) {
     SceneLoader.ImportMeshAsync("", assets, "fjall-gt.glb", scene),
     SceneLoader.ImportMeshAsync("", assets, "veil-of-light.glb", scene),
     loadFurnishedSites(scene),
-    SceneLoader.ImportMeshAsync("", assets, "campus-furnishings.glb", scene),
+    SceneLoader.ImportMeshAsync("", assets, "campus-furnishings.glb?v=office-layout", scene),
   ]);
   const waterMaterials = [];
   const ripple = new Texture(assets + "water-normal.png", scene);

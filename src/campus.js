@@ -178,8 +178,11 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
     shell("office");
     box("Fjäll reception limestone feature wall",stone,0,1.61,-4.92,5.9,3.05,.18);
     box("Bronze reception wall reveal",metal,0,2.94,-4.805,5.4,.033,.03);
-    box("Reception stone logo recess",basalt,0,2.25,-4.795,3.34,.86,.044);
-    brand("Fjäll Group reception logo","fjall-group-logo.webp",0,2.26,-4.766,2.47,.627);
+    box("Floating walnut logo wall",timber,0,1.91,-4.789,4.90,2.13,.066);
+    box("Reception brass reveal",metal,0,2.25,-4.738,3.33,.83,.035);
+    box("Reception carved stone logo plaque",basalt,0,2.25,-4.713,3.25,.76,.031);
+    brand("Fjäll Group reception logo","fjall-group-logo.webp",0,2.25,-4.694,2.43,.618);
+    box("Brand wall concealed wash",lamp,0,3.00,-4.72,5.06,.026,.025);
     box("Office entrance sign casing",basalt,0,3.35,6.34,3.22,.53,.145);
     brand("Fjäll Group office entrance sign","fjall-group-logo.webp",0,3.35,6.42,1.82,.462);
     nameRail("DIRECTOR’S ROOM",-5.15,2.61,-2.56,1.41);
@@ -210,6 +213,20 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
     for(let i=0;i<8;i++) box("Walnut acoustic division",timber,4.46+i*.465,1.44,-5.60,.030,2.63,.045);
     ellipse("Conference ring light",lamp,5.96,2.86,-4.22,1.43,.49,.021,.047);
     box("Director’s room task lighting",lamp,-6.38,2.91,-4.34,2.37,.037,.043);
+    box("Open office acoustic canopy",acoustic,5.54,2.98,2.73,4.52,.117,1.58);
+    for(const z of [2.20,3.25]){
+      box("Open office brass task rail",metal,5.54,2.827,z,4.41,.062,.079);
+      box("Recessed desk luminaire",lamp,5.54,2.791,z,4.21,.016,.046);
+    }
+    box("Executive meeting display niche",basalt,6.07,1.82,-5.575,2.19,1.28,.114);
+    brand("Meeting room presentation display","greenshift-coordination.webp",6.07,1.87,-5.510,2.04,.95);
+    box("Meeting room credenza",timber,6.07,.43,-5.49,2.90,.60,.33);
+    box("Meeting credenza stone top",stone,6.07,.749,-5.49,2.96,.048,.35);
+    for(const x of [5.12,6.07,7.02]) box("Shadow-line finger pull",basalt,x,.686,-5.318,.88,.019,.021);
+    box("Reception work surface monitor foot",metal,.90,1.023,-.35,.38,.027,.275);
+    box("Reception monitor riser",metal,.90,1.132,-.41,.057,.25,.039);
+    box("Reception screen housing",basalt,.90,1.277,-.42,.545,.31,.061);
+    box("Reception rear screen inset",screens,.90,1.277,-.453,.513,.274,.006);
 
   }
 

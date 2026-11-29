@@ -19,32 +19,37 @@ const right = Math.PI/2;
 const facing = Math.PI;
 // [asset, x, z, rotation, scale, optional collision width and depth]
 // Collision is kept on the real footprint, with low rugs ignored.
+// The upholstered assets were supplied facing sideways. Aim from the measured
+// seat front instead of assuming every source model faces positive Z.
+const fronts={ sofa:-Math.PI/2, lounge:Math.PI/2, cane:0, "task-chair":0 };
+function seat(asset,x,z,towardX,towardZ,scale,footprint,style) {
+  return [asset,x,z,Math.atan2(towardX-x,towardZ-z)-fronts[asset],scale,footprint,style];
+}
+
 export const furnitureLayout = {
   office: [
-    ["sofa",5.59,1.53,-right,.88,[1.50,2.79],"teal"],
-    ["sofa",-5.96,1.66,right,.82,[1.50,2.79],"teal"],
-    ["lounge",7.32,3.89,Math.PI-.20,.94,[.79,.79]],
-    ["lounge",-4.46,3.90,Math.PI+.22,.92,[.79,.79]],
-    ["coffee",5.63,3.12,0,.58,[1.42,1.42]],
-    ["side",-5.82,3.31,0,.84,[.53,.53]],
-    ["rug",5.8,3.33,0,.83],
-    ["rug",-5.76,3.12,0,.72],
-    ["plant",-8.04,4.54,0,.94,[.50,.50]],
-    ["plant",7.98,4.77,1.22,.91,[.50,.50]],
-    ["plant",-4.58,-4.92,1.22,.78,[.48,.48]],
-    ["plant",2.60,-4.28,.22,.73,[.53,.53]],
-    ["plant",0,0,.37,.49,null,"default",1.008],
-    ["director",-6.43,-4.59,facing,.96,[2.40,.95]],
-    ["task-chair",-6.45,-5.35,0,.86,[.67,.69]],
-    ["cane",-6.99,-3.47,0,.94,[.54,.54]],
-    ["cane",-5.88,-3.47,0,.94,[.54,.54]],
-    ["meeting",5.97,-4.13,0,.98,[3.4,1.25]],
+    seat("sofa",-6.83,3.09,-5.15,3.09,.88,[1.50,2.79],"teal"),
+    seat("lounge",-4.57,2.05,-5.35,3.18,.91,[.85,.83]),
+    seat("lounge",-4.57,4.28,-5.35,3.18,.91,[.85,.83]),
+    ["coffee",-5.35,3.16,0,.58,[1.42,1.42]],
+    ["rug",-5.70,3.14,0,.82],
+    ["plant",-8.04,4.60,0,.88,[.52,.52]],
+    ["plant",7.96,4.68,1.22,.87,[.51,.51]],
+    ["plant",-4.22,-4.98,1.22,.70,[.49,.49]],
+    ["plant",2.58,-4.30,.22,.73,[.53,.53]],
+    ["plant",0,0,.37,.43,null,"default",1.008],
+    ["director",-6.45,-4.38,facing,.93,[2.42,.97]],
+    seat("task-chair",-6.45,-5.30,-6.45,-4.38,.87,[.67,.69]),
+    seat("cane",-7.06,-3.28,-7.06,-4.38,.91,[.57,.57]),
+    seat("cane",-5.84,-3.28,-5.84,-4.38,.91,[.57,.57]),
+    ["meeting",5.91,-4.06,0,.96,[3.42,1.29]],
     ...[-1.08,0,1.08].flatMap(dx=>[
-      ["cane",5.97+dx,-3.11,0,.92,[.55,.55]],
-      ["cane",5.97+dx,-5.14,facing,.92,[.55,.55]],
+      seat("cane",5.91+dx,-3.02,5.91+dx,-4.06,.90,[.57,.57]),
+      seat("cane",5.91+dx,-5.12,5.91+dx,-4.06,.90,[.57,.57]),
     ]),
-    ["study",.12,-4.03,right,1.01,[.79,1.59]],
-    ["task-chair",.12,-3.10,facing,.88,[.67,.69]],
+    ["workbench",5.56,2.62,0,.93,[4.27,1.02]],
+    ...[-1.2276,0,1.2276].map(dx=>
+      seat("task-chair",5.56+dx,3.59,5.56+dx,2.62,.90,[.67,.69])),
   ],
   studio: [
     ["workbench",-4.65,-3.64,0,1,[4.28,1.02]],
