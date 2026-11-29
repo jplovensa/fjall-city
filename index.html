@@ -36,7 +36,7 @@
       <div id="intro-progress" aria-hidden="true"></div>
     </section>
     <section id="tour" hidden aria-labelledby="tour-title">
-      <div class="panel tour-description">
+      <div id="tour-description" class="panel tour-description">
         <p class="kicker" id="tour-type"></p>
         <h1 id="tour-title"></h1>
         <p id="tour-copy"></p>
@@ -54,7 +54,28 @@
         </div>
         <p id="visit-hint" class="visit-hint"></p>
         <p id="visit-status" class="visit-hint" role="status" hidden></p>
+        <div id="factory-actions" class="factory-actions" hidden>
+          <button id="demo-production" type="button" class="primary">Run the production line</button>
+          <button id="demo-assembly" type="button">Watch panel assembly</button>
+        </div>
       </div>
+      <section id="factory-demo" class="panel factory-demo" aria-labelledby="demo-title" hidden>
+        <div class="demo-header">
+          <p class="kicker" id="demo-type"></p>
+          <button id="demo-close" type="button">Back to tour</button>
+        </div>
+        <h2 id="demo-title"></h2>
+        <p id="demo-copy"></p>
+        <div id="demo-controls" hidden>
+          <div id="demo-steps" aria-label="Demonstration stages"></div>
+          <div class="demo-transport">
+            <button id="demo-play" type="button">Pause</button>
+            <button id="demo-restart" type="button">Restart</button>
+            <output id="demo-clock" for="demo-scrub"></output>
+          </div>
+          <input id="demo-scrub" type="range" min="0" max="1" step=".025" value="0" aria-label="Demonstration timeline">
+        </div>
+      </section>
       <div id="walk-reticle" aria-hidden="true" hidden></div>
       <div id="walk-dpad" class="walk-dpad" aria-label="Walk controls" hidden>
         <button type="button" data-walk-key="KeyW" aria-label="Walk forward">▲</button>

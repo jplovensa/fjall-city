@@ -75,8 +75,11 @@ export function refineCityMaterials(meshes, shadows) {
       mapped = ["meadow", { repeat: .59, normal: .34 }, name.includes("pale") ? [.91, .96, .74] : [.81, .88, .73]];
     } else if (/exposed limestone|rock crevice/.test(name)) {
       mapped = ["rock", { normal: .53 }, [.95, .91, .79]];
-    } else if (/limestone paving|ivory limestone|courtyard travertine|concrete plinth|paver joint/.test(name)) {
-      mapped = ["concrete", { normal: .30 }, [.99, .95, .88]];
+    } else if (/limestone paving|ivory limestone|courtyard travertine|concrete plinth|paver joint|wall finish/.test(name)) {
+      const wall = name.includes("wall finish");
+      const original = material.albedoColor;
+      const wallTint = [original.r, original.g, original.b].map((channel) => Math.min(1, .59 + channel * .51));
+      mapped = ["concrete", { normal: wall ? .23 : .30 }, wall ? wallTint : [.99, .95, .88]];
     } else if (/timber|teak|soffit|glulam/.test(name)) {
       mapped = ["oak", { repeat: .85, normal: .29 }, [.89, .76, .60]];
     }

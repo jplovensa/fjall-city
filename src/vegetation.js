@@ -1,3 +1,4 @@
+import { blocksPlanting } from "./collection-clearance.js";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
@@ -167,7 +168,7 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
   const random = rng(771);
   const grid = new Map();
   for (const [x, y, z, height, kind] of planting) {
-    if (onFactorySite(x, z)) continue;
+    if (onFactorySite(x, z) || blocksPlanting(x, z)) continue;
     const col = Math.floor(x / CELL), row = Math.floor(z / CELL);
     const key = [col, row, kind].join(",");
     if (!grid.has(key)) grid.set(key, { x: (col + .5) * CELL, z: (row + .5) * CELL, kind, matrices: [] });

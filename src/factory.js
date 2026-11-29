@@ -173,7 +173,14 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   box("Controls display", power, -6.91, 1.63, -5.8, .022, .25, .34);
 
   box("Block mould bed", black, -2.9, .32, -5.40, 6.6, .64, 4.22);
-  box("Block mould chamber", green, -2.9, 2.01, -5.40, 5.92, 2.75, 3.47);
+  box("Block mould crown", green, -2.9, 3.22, -5.40, 5.92, .35, 3.47);
+  box("Block mould rear plate", green, -5.67, 2.08, -5.40, .33, 2.62, 3.47);
+  for (const z of [-7.03, -3.77]) {
+    box("Block mould shell side", green, -2.9, 2.02, z, 5.92, 2.55, .22);
+  }
+  for (const z of [-7.18, -3.60]) {
+    box("Mould exit door guide", trim, .14, 2.82, z, .22, 4.34, .18);
+  }
   for (const z of [-7.03, -3.77]) {
     for (const x of [-5.56, -4.72, -3.88, -3.04, -2.20, -1.36, -.52]) {
       box("Mould door rib", steel, x, 2.05, z, .10, 2.42, .18);
@@ -183,19 +190,50 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   box("Mould controls", black, .18, 1.55, -4.3, .29, .75, .57);
   box("Mould site indicator", power, .33, 1.70, -4.30, .012, .19, .33);
 
-  for (const z of [-6.66, -3.96]) box("Conveyor rail", steel, 6.1, .61, z, 10.38, .21, .15);
-  for (let x = 1.15; x < 11.3; x += .31) {
+  for (const z of [-6.66, -3.96]) box("Conveyor rail", steel, 8.50, .61, z, 15.2, .21, .15);
+  for (let x = 1.04; x < 16.1; x += .31) {
     const roller = cylinder("Conveyor roller", trim, x, .72, -5.31, .055, 2.66);
     roller.rotation.x = Math.PI / 2;
   }
-  for (const x of [1.25, 4.4, 7.6, 10.95]) {
+  for (const x of [1.25, 4.4, 7.6, 10.95, 14.0, 15.9]) {
     for (const z of [-6.60, -4.01]) box("Conveyor post", black, x, .29, z, .15, .58, .15);
   }
   for (const z of [-6.74, -3.91]) box("Cutting guide column", green, 6.48, 2.04, z, .23, 4.08, .23);
   box("Cutting machine bridge", green, 6.48, 4.03, -5.31, .32, .29, 3.04);
-  box("Cutting machine carriage", trim, 6.54, 2.97, -5.31, .16, .11, 2.81);
-  box("EPS moulded block", chalk, 4.21, 1.44, -5.31, 2.20, 1.36, 2.34);
-  for (let i = 0; i < 6; i++) box("Sliced board from cutting station", foam, 9.1, .80 + i * .14, -5.31, 2.08, .115, 2.27);
+  box("Dispatch pallet", kraft, 17.36, .685, -5.31, 2.46, .15, 2.68);
+  for (const x of [16.37, 17.36, 18.34]) box("Dispatch pallet runner", kraft, x, .525, -5.31, .17, .17, 2.62);
+  for (const x of [16.37, 18.34]) for (const z of [-6.17, -4.45]) {
+    box("Dispatch pallet stand", black, x, .225, z, .20, .45, .24);
+  }
+  for (const z of [-6.84, -3.74]) box("Inspection scanner post", green, 4.08, 1.67, z, .18, 3.34, .18);
+  box("Inspection scanner bridge", steel, 4.08, 3.11, -5.31, .28, .22, 3.21);
+  for (const x of [-18.6, -17.2]) for (const z of [-12.35, -11.02]) {
+    box("Receiving support leg", trim, x, .71, z, .12, 1.41, .12);
+  }
+  box("Receiving pallet", kraft, -18.8, .12, -9.12, 1.43, .24, 1.24);
+  box("Sealed bead tote", foam, -18.8, .73, -9.12, 1.29, 1.04, 1.12);
+  cylinder("Receiving hopper bowl", trim, -17.92, 1.77, -11.71, .31, .90, .72);
+  cylinder("Receiving hopper rim", green, -17.92, 2.24, -11.71, .74, .11);
+  pipe("Receiving transfer line", trim, [-17.92, 1.31, -11.71], [-17.92, .75, -11.71], .12);
+  pipe("Receiving transfer line", trim, [-17.92, .75, -11.71], [-9.0, .75, -11.71], .12);
+  pipe("Pre-expander riser", trim, [-9.0, .75, -11.71], [-9.0, 2.4, -11.71], .12);
+  pipe("Pre-expander feed bridge", trim, [-9.0, 2.4, -11.71], [-9.0, 2.4, -5.6], .12);
+
+  for (const x of [2.85, 8.55]) for (const z of [6.96, 12.36]) {
+    box("Assembly work-zone boundary", signal, x, .019, z, .10, .014, .85);
+  }
+  for (let x = 3.3; x < 8.6; x += .42) box("Assembly aisle edge", signal, x, .023, 12.8, .22, .014, .079);
+  for (const x of [6.92, 8.45]) {
+    box("Assembly stock rack foot", black, x, .068, 6.51, .20, .136, .89);
+    box("Assembly stock rack upright", steel, x, .87, 6.32, .075, 1.51, .085);
+  }
+  box("Assembly stock rack rail", trim, 7.69, .27, 6.51, 1.74, .09, .50);
+  for (const z of [6.48, 6.70]) {
+    box("Staged composite panel core", chalk, 7.69, 1.11, z, 1.54, 1.59, .11);
+    for (const offset of [-.061,.061]) {
+      box("Staged composite panel facing", foam, 7.69, 1.11, z + offset, 1.54, 1.59, .012);
+    }
+  }
 
   for (const x of [-15.35, -11.8, -8.25, -4.70]) {
     for (const z of [9.8, 13.10]) {
@@ -261,6 +299,7 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   label("Public factory name", "EPS FACTORY", 21.256, 7.57, 8.65, 12.0, 2.25);
   label("Interior bead station name", "BEAD HANDLING", -12.98, 5.37, -11.85, 5.9, 1.0);
   label("Interior finishing name", "BLOCK MOULDING & CUTTING", -5.95, 5.17, -2.29, 11.0, 1.15);
+  label("Assembly bay name", "PANEL ASSEMBLY BAY", 3.05, 3.05, 9.25, 5.8, .91);
   label("Materials bench name", "EPS & GX-100", 13.0, 2.59, 10.25, 4.85, .88);
   for (const [material, meshes] of chunks) {
     for (const mesh of meshes) mesh.computeWorldMatrix(true);
@@ -273,11 +312,12 @@ export function buildFactory({ scene, shadows, lowDetail }) {
     shells.push(merged);
     if (shadows && ![led, power, glass, signal].includes(material)) shadows.addShadowCaster(merged);
   }
-  for (const [x, z] of [[-9, -6], [9.5, 7]]) {
+  return [[-9, -6], [9.5, 7]].map(([x, z]) => {
     const light = new PointLight("Factory bay lighting", new Vector3(site.x + x, site.y + 6.8, site.z + z), scene);
     light.intensity = lowDetail ? 5.5 : 6.5;
     light.range = 27;
     light.diffuse.set(1, .91, .76);
     light.includedOnlyMeshes = shells;
-  }
+    return light;
+  });
 }

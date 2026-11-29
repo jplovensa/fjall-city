@@ -41,9 +41,9 @@ export function makeWorld(canvas) {
   engine.setHardwareScalingLevel(software ? 1.5 : Math.max(1, devicePixelRatio / (mobile ? 1 : 1.25)));
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
-  scene.clearColor = new Color4(.63, .72, .79, 1);
+  scene.clearColor = new Color4(.72, .78, .83, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogColor = new Color3(.63, .71, .75);
+  scene.fogColor = new Color3(.72, .78, .83);
   scene.fogDensity = .00125;
   scene.skipPointerMovePicking = true;
   scene.skipPointerDownPicking = true;
@@ -51,8 +51,9 @@ export function makeWorld(canvas) {
   scene.ambientColor = new Color3(.28, .31, .30);
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
   scene.imageProcessingConfiguration.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  scene.imageProcessingConfiguration.exposure = 1.08;
-  scene.imageProcessingConfiguration.contrast = 1.07;
+  // Match the ACES presentation used in SECHA City's walkable neighbourhood.
+  scene.imageProcessingConfiguration.exposure = 1.16;
+  scene.imageProcessingConfiguration.contrast = 1.10;
 
   const camera = new FreeCamera("Camera", new Vector3(68, 24, 48), scene);
   camera.setTarget(new Vector3(-5, 7, -7));
@@ -61,15 +62,15 @@ export function makeWorld(canvas) {
   camera.fov = .89;
   const sun = new DirectionalLight("Coastal sun", new Vector3(-.51, -.76, -.40).normalize(), scene);
   sun.position = new Vector3(-105, 130, 51);
-  sun.intensity = 2.45;
+  sun.intensity = 2.08;
   sun.diffuse = new Color3(1, .94, .85);
   sun.shadowMinZ = .4;
   sun.shadowMaxZ = 215;
   sun.shadowFrustumSize = 115;
   const fill = new HemisphericLight("Skylight", new Vector3(0, 1, -.3), scene);
-  fill.intensity = .51;
+  fill.intensity = .63;
   fill.diffuse = new Color3(.79, .89, 1);
-  fill.groundColor = new Color3(.24, .22, .17);
+  fill.groundColor = new Color3(.37, .33, .25);
 
   const lowDetail = mobile || software;
   const desktop = !lowDetail;
@@ -95,7 +96,7 @@ export function makeWorld(canvas) {
 
   const reflection = new HDRCubeTexture(assets + "coastal-light.hdr", scene, 128, false, true, false, true);
   scene.environmentTexture = reflection;
-  scene.environmentIntensity = .91;
+  scene.environmentIntensity = .88;
   const sky = new HDRCubeTexture(assets + "coastal-clouds.hdr", scene, lowDetail ? 128 : 256, false, false, false, false);
   const skybox = scene.createDefaultSkybox(sky, true, 4800, 0, false);
   if (skybox) {
@@ -179,7 +180,7 @@ export async function loadWorld(world, progress) {
   }
 
   refineCityMaterials(city.meshes, shadows);
-  buildFactory(world);
+  world.factoryLights = buildFactory(world);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();
 

@@ -25,5 +25,6 @@ export const visitStarts = {
     { zone: "factory", feet: [146.9, 7.55, 153.15], look: [124, 155] },
     { zone: "factory", feet: [139, 7.55, 155.2], look: [119, 159] },
     { zone: "factory", feet: [138, 7.55, 171.6], look: [132.5, 175] },
+    { zone: "factory", feet: [128.7, 7.55, 178.2], look: [126.5, 174.3] },
   ],
 };

@@ -1,6 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { visitStarts } from "./visit-starts.js";
 import { makeVisitor } from "./visitor.js";
+import { makeFactoryExhibit } from "./factory-exhibit.js";
 
 const shot = (label, from, to, centre, fov = .82) => ({
   label, from: Vector3.FromArray(from), to: Vector3.FromArray(to),
@@ -58,6 +59,8 @@ export const collection = [
         description: "Follow the illustrated route from bead handling through block moulding and cutting." },
       { ...shot("Material bench", [138, 10.42, 169], [136, 9.9, 171], [132.7, 8.87, 175.2], .83),
         description: "Look at the exposed EPS core and the facing layers of a GX-100 panel sample." },
+      { ...shot("Assembly bay", [132.0, 10.4, 181.0], [131.3, 10.1, 179.0], [126.6, 8.83, 174.2], .85),
+        description: "A demonstration bay for showing panel handling, alignment and the finished joint." },
     ],
   },
 ];
@@ -77,7 +80,8 @@ export function makeCollectionTour(ui, world, actions) {
   let clockStart;
   const total = opening.reduce((value, item) => value + item.duration, 0);
   const camera = world.camera;
-  const visitor = makeVisitor(ui, world, actions);
+  const exhibit = makeFactoryExhibit(ui, world);
+  const visitor = makeVisitor(ui, world, { ...actions, isVisiting: () => actions.isVisiting() && !exhibit.active() });
   const pose = (entry, t) => {
     const factor = context.matches ? 0 : t * t * (3 - 2 * t);
     camera.position.copyFrom(Vector3.Lerp(entry.from, entry.to, factor));
@@ -92,6 +96,9 @@ export function makeCollectionTour(ui, world, actions) {
   function show(id = selection.id, index = 0) {
     const next = collection.find((entry) => entry.id === id);
     if (!next) return;
+    exhibit.close();
+    ui["tour-description"].hidden = false;
+    ui["factory-actions"].hidden = id !== "factory";
     const changedSite = selection !== next || !ui["tour-views"].childElementCount;
     selection = next;
     view = index;
@@ -108,12 +115,32 @@ export function makeCollectionTour(ui, world, actions) {
     visitor.select(selected, visitStarts[selection.id][index]);
   }
 
+  function openExhibit(kind) {
+    visitor.close();
+    ui["tour-description"].hidden = true;
+    ui["walk-dpad"].hidden = true;
+    ui["walk-reticle"].hidden = true;
+    exhibit.open(kind);
+  }
+  ui["demo-production"].addEventListener("click", () => openExhibit("production"));
+  ui["demo-assembly"].addEventListener("click", () => openExhibit("assembly"));
+  ui["demo-close"].addEventListener("click", () => show(selection.id, view));
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "Escape" && exhibit.active()) show(selection.id, view);
+  });
+
   return {
     reducedMotion: () => context.matches,
     show,
     renderMenu() { pose(collection[0].views[0], 0); },
-    renderTour: visitor.frame,
-    close: visitor.close,
+    renderTour(dt) {
+      if (exhibit.active()) exhibit.frame(dt);
+      else visitor.frame(dt);
+    },
+    close() {
+      exhibit.close();
+      visitor.close();
+    },
     startIntro() {
       clockStart = performance.now();
       currentChapter = -1;
