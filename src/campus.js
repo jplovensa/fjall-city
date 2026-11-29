@@ -27,6 +27,9 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
   const lamp=make("warm recessed lighting",[.91,.77,.52],.4);
   lamp.emissiveColor.set(1.05,.81,.50);
   const inlay=applyMaps(make("gallery terrazzo floor",[.78,.75,.69],.75),"campus-terrazzo",{maps:"dn",repeat:2.62,normal:.24});
+  const graphite=applyMaps(make("fine charcoal cladding",[.21,.26,.24],.86),"campus-mineral",{maps:"n",repeat:2,normal:.32});
+  const mint=make("GreenShift edge-light diffuser",[.27,.85,.63],.38);
+  mint.emissiveColor.set(.12,.76,.42);
   const screens=make("display glass",[.034,.087,.085],.24,.22);
   screens.emissiveColor.set(.013,.066,.059);
   const leaves=make("interior planting",[.17,.32,.15],.81);
@@ -83,16 +86,35 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
     paint(name,new Texture(assetRoot+file,scene),x,y,z,w,h,angle);
   }
   function title(name,x,y,z,w,h,colour="#d8eee8",angle=0) {
-    const tex=new DynamicTexture(name+" sign",{width:896,height:128},scene,true);
+    const height=128, width=Math.round(height*w/h);
+    const tex=new DynamicTexture(name+" sign",{width,height},scene,true);
     const ctx=tex.getContext();
-    ctx.clearRect(0,0,896,128);
-    ctx.font="650 66px Arial";
+    ctx.clearRect(0,0,width,height);
+    ctx.font="650 70px Arial";
+    const fit=Math.min(1,width*.91/ctx.measureText(name).width);
+    ctx.font=`650 ${70*fit}px Arial`;
     ctx.textAlign="center";
     ctx.textBaseline="middle";
     ctx.fillStyle=colour;
-    ctx.fillText(name,448,64,879);
+    ctx.fillText(name,width/2,height/2);
     tex.update();
     paint(name,tex,x,y,z,w,h,angle);
+  }
+  function signCassette(name,file,x,y,z,w,h,lit) {
+    const finish=lit ? graphite : basalt;
+    box(name+" recessed housing",finish,x,y,z,w,h,.19);
+    box(name+" inset face",finish,x,y,z+.102,w-.11,h-.10,.027);
+    const edge=lit ? mint : metal;
+    for(const v of [-1,1]) {
+      box(name+" horizontal trim",edge,x,y+v*(h/2-.026),z+.126,w-.052,.021,.039);
+      box(name+" vertical trim",edge,x+v*(w/2-.026),y,z+.126,.022,h-.057,.039);
+    }
+    brand(name,file,x,y,z+.151,w*.82,w*.82/5.37);
+  }
+  function nameRail(name,x,y,z,w,angle=0) {
+    const rail=box(name+" door transom",basalt,x,y,z,w,.23,.057);
+    rail.rotation.y=angle;
+    title(name,x+Math.sin(angle)*.037,y,z+Math.cos(angle)*.037,w-.11,.21,"#dce9e2",angle);
   }
   function glazing(x,z,length,side=false) {
     const divisions=Math.ceil(length/1.61);
@@ -156,8 +178,12 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
     shell("office");
     box("Fjäll reception limestone feature wall",stone,0,1.61,-4.92,5.9,3.05,.18);
     box("Bronze reception wall reveal",metal,0,2.94,-4.805,5.4,.033,.03);
-    brand("Fjäll Group reception logo","fjall-group-logo.webp",0,2.38,-4.81,3.06,.99);
-    brand("Fjäll Group office entrance sign","fjall-group-logo.webp",0,3.42,7.08,2.84,.72);
+    box("Reception stone logo recess",basalt,0,2.25,-4.795,3.34,.86,.044);
+    brand("Fjäll Group reception logo","fjall-group-logo.webp",0,2.26,-4.766,2.47,.627);
+    box("Office entrance sign casing",basalt,0,3.35,6.34,3.22,.53,.145);
+    brand("Fjäll Group office entrance sign","fjall-group-logo.webp",0,3.35,6.42,1.82,.462);
+    nameRail("DIRECTOR’S ROOM",-5.15,2.61,-2.56,1.41);
+    nameRail("MEETING ROOM",5.11,2.61,-2.56,1.55);
     ovalDisk("Travertine oval reception plinth",stone,0,.08,.05,2.65,1.19,.16);
     ovalDisk("Dark teal oval reception",teal,0,.498,.05,2.52,1.09,.84);
     ellipse("Reception walnut fluting",timber,0,.53,.05,2.515,1.075,.76,.084,.08,Math.PI-.08);
@@ -177,7 +203,7 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
       box("Experience wall plinth",stone,x,.48,-.18,.99,.96,3.98);
       for(let i=-7;i<=7;i++)box("Walnut display backing slat",timber,x+s*.40,1.57,-.18+i*.254,.095,2.7,.095);
       samples(x-s*.48,-.18,3.65,true);
-      title(s<0?"EPS EXPERIENCE HALL":"MATERIAL STUDIO",x-s*.54,2.48,-.18,3.09,.47,s<0?Math.PI/2:-Math.PI/2);
+      nameRail(s<0?"EPS EXPERIENCE HALL":"MATERIAL STUDIO",x-s*.54,2.48,-.18,3.09,s<0?Math.PI/2:-Math.PI/2);
     }
     box("Director’s walnut wall panel",timber,-6.41,1.45,-5.66,3.65,2.83,.11);
     box("Meeting acoustic wall",acoustic,6.17,1.42,-5.69,3.7,2.73,.13);
@@ -189,18 +215,21 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
 
   function studio() {
     shell("studio");
-    box("White GreenShift sign plate",plaster,0,3.43,6.25,5.32,.91,.14);
-    brand("GreenShift Studio entrance logo","greenshift-logo.webp",0,3.44,6.33,4.73,.87);
-    box("White studio brand wall",plaster,-4.2,2.08,-4.78,5.45,1.19,.12);
-    brand("GreenShift Studio brand wall logo","greenshift-logo.webp",-4.2,2.16,-4.71,4.68,.86);
-    title("DIGITAL & DESIGN STUDIO",-4.2,1.63,-4.70,3.53,.45,"#22453d");
-    for(const z of [-3.27,-.85]) {
-      box("Studio track light",lamp,-4.6,2.91,z,3.83,.032,.036);
+    signCassette("GreenShift entrance lightbox","greenshift-lit-mark.webp",0,3.39,5.50,4.43,.82,true);
+    box("Backlit digital studio feature wall",graphite,-4.19,1.48,-4.78,7.38,2.83,.21);
+    signCassette("GreenShift interior lightbox","greenshift-lit-mark.webp",-4.17,2.48,-4.63,3.98,.68,true);
+    nameRail("DIGITAL DESIGN LAB",-4.17,1.959,-4.48,2.57);
+    for(const z of [-3.64,-.70]) {
+      box("Recessed studio linear task light",lamp,-4.65,2.735,z,4.17,.024,.044);
     }
-    for (let i=0;i<16;i++) box("GreenShift walnut acoustic slat",timber,
-      -7.69+i*.466,1.71,-4.90,.055,2.54,.072);
-    box("Studio walnut ceiling raft",timber,-4.42,2.99,-1.88,5.58,.083,5.78);
-    for(let i=0;i<8;i++) box("Studio ceiling baffle",acoustic,-6.86+i*.69,2.876,-1.88,.083,.227,5.75);
+    box("Charcoal acoustic ceiling raft",graphite,-4.42,2.99,-1.88,5.58,.083,5.78);
+    for(let i=0;i<8;i++) {
+      const x=-6.86+i*.69;
+      box("Soft black ceiling baffle",acoustic,x,2.876,-1.88,.083,.227,5.75);
+    }
+    for(const x of [-7.16,-1.86]) {
+      box("GreenShift ceiling knife-edge light",mint,x,2.877,-1.88,.035,.027,5.69);
+    }
     box("Physical sample screen",teal,.04,1.51,-3.49,.18,3.02,2.82);
     box("Materials library storage",timber,7.29,.76,-3.59,.80,1.52,2.46);
     samples(6.86,-3.59,2.3,true);
@@ -211,12 +240,12 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
       box("Model glazing",screens,x,1.054+h*.45,z+d/2+.003,w*.71,h*.50,.016);
     }
     box("Model gallery pendant",lamp,4.64,2.82,-.84,2.46,.05,.06);
-    box("Collaborative pinboard",teal,4.66,1.91,-4.81,5.36,1.63,.15);
-    title("DESIGN DEVELOPMENT",4.66,2.54,-4.724,4,.55);
-    for(let i=0;i<4;i++) {
-      box("Pinned working drawing",plaster,3.11+i*1.01,1.83,-4.716,.73,.67,.026);
-      for(let j=0;j<4;j++)box("Drawing graphite line",basalt,3.09+i*1.01,1.65+j*.092,-4.695,.47,.008,.006);
-    }
+    box("Flush AV and coordination wall",graphite,4.60,1.62,-4.76,5.91,2.81,.22);
+    box("Recessed coordination display housing",basalt,4.58,1.73,-4.626,4.78,1.73,.082);
+    brand("GreenShift coordination display","greenshift-coordination.webp",4.58,1.73,-4.577,4.64,1.58);
+    nameRail("PROTOTYPE GALLERY",4.58,2.81,-4.56,2.08);
+    box("AV console floating shelf",timber,4.59,.73,-4.42,4.18,.10,.52);
+    box("AV wall kick light",mint,4.59,.16,-4.61,4.67,.024,.032);
 
   }
 

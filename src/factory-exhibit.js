@@ -3,11 +3,11 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
-import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
+import { loadLiveAssembly } from "./assembly-motion.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { buildLayup, layupViews } from "./panel-line.js";
 import { factory } from "./factory-site.js";
-import { applyMaps, assetRoot, makePbr, setArchitecturalGlass } from "./render-materials.js";
+import { applyMaps, makePbr, setArchitecturalGlass } from "./render-materials.js";
 
 const stage = (name, copy, seconds, from, at) => ({ name, copy, seconds, from, at });
 const production = [
@@ -21,9 +21,9 @@ const production = [
   ...layupViews.map(args => stage(...args)),
 ];
 const assembly = [
-  stage("Set the panel", "Two installers approach the jig. One braces the reference panel while the other reaches for the supported second panel.", 3.5, [11.60,2.54,14.55], [5.70,1.17,9.25]),
-  stage("Guide and seat", "The installers shift their stance and guide the panel along the jig until the joint seats.", 4.8, [9.21,2.02,12.03], [5.73,1.21,9.32]),
-  stage("Check the joint", "One installer checks the seam while the other steadies the panel. They release their grips and step back to reveal the joint.", 3.7, [9.36,2.17,12.01], [5.69,1.15,9.24]),
+  stage("Set the panel", "Two installers approach the jig. One braces the reference panel while the other reaches for the supported second panel.", 3.75, [11.60,2.54,14.55], [5.70,1.17,9.25]),
+  stage("Guide and seat", "The installers shift their stance and guide the panel along the jig until the joint seats.", 4.25, [9.21,2.02,12.03], [5.73,1.21,9.32]),
+  stage("Check the joint", "One installer checks the seam while the other steadies the panel. They release their grips and step back to reveal the joint.", 4.2, [9.36,2.17,12.01], [5.69,1.15,9.24]),
 ];
 const ease = (v) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 const blend = (a, b, t) => a + (b - a) * t;
@@ -148,26 +148,10 @@ export function makeFactoryExhibit(ui, world) {
 
   function loadAssembly() {
     if (!assemblyPromise) {
-      assemblyPromise = SceneLoader.ImportMeshAsync("",assetRoot,"gx100-installers.glb?v=planted-steps",world.scene).then((result) => {
-        const root = new TransformNode("Blender assembly exhibit",world.scene);
-        root.position.copyFrom(worldPosition([5.65,.022,9.15]));
-        result.meshes[0].parent=root;
-        for (const mesh of result.meshes) {
-          if (!mesh.getTotalVertices()) continue;
-          mesh.receiveShadows=true;
-          mesh.isPickable=false;
-          for (const light of world.factoryLights) light.includedOnlyMeshes.push(mesh);
-          if (!world.lowDetail && !mesh.material?.needAlphaBlending()) world.shadows?.addShadowCaster(mesh);
-        }
-        const clips=result.animationGroups;
-        if (!clips.length) throw new Error("The assembly motion could not load.");
-        for (const clip of clips) {
-          clip.start(false);
-          clip.pause();
-        }
-        root.setEnabled(false);
-        return {root,clips};
-      }).catch((error)=>{ assemblyPromise=null; throw error; });
+      assemblyPromise = loadLiveAssembly(world).catch(error => {
+        assemblyPromise = null;
+        throw error;
+      });
     }
     return assemblyPromise;
   }
@@ -232,7 +216,7 @@ export function makeFactoryExhibit(ui, world) {
     ui["demo-clock"].textContent=label(time)+" / "+label(total(demo.steps))+" s";
     ui["demo-play"].textContent=playing ? "Pause" : "Play";
     if (demo.kind==="assembly") {
-      for (const clip of asset.clips) clip.goToFrame(blend(clip.from,clip.to,time/total(demo.steps)));
+      asset.draw(time);
     } else process.draw(index,t,time);
     const motion=reducedMotion.matches ? 0 : t*.45;
     const from=worldPosition(step.from), target=worldPosition(step.at);
