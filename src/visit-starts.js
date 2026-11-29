@@ -1,3 +1,10 @@
+import { veilPoint } from "./veil-site.js";
+
+const veilStart = (feet, target) => {
+  const [x, , z] = veilPoint(target);
+  return { zone: "veil", feet: veilPoint(feet), look: [x,z] };
+};
+
 // First-person starting points use the same metre-scale coordinates as the
 // city model. Secondary viewpoints can start visitors closer to a detail.
 export const visitStarts = {
@@ -10,8 +17,11 @@ export const visitStarts = {
     { zone: "shelter", feet: [-33.4, 8.28, 66.6], look: [-28, 62.5] },
   ],
   veil: [
-    { zone: "veil", feet: [15, 7.22, 75.0], look: [15, 65] },
-    { zone: "veil", feet: [22.1, 7.15, 74.85], look: [16.4, 68.2] },
+    veilStart([-40.05,-.07,1.1], [-40.05,1,-4.8]),
+    veilStart([-40.05,0,.48], [-40.05,1,-4.8]),
+    veilStart([-42.25,.016,-4.4], [-39.35,.98,-6.35]),
+    veilStart([-41.65,.016,-4.55], [-38.5,.98,-1.7]),
+    veilStart([-42.1,2.96,-3.1], [-38.7,3.9,-5.1]),
   ],
   forest: [
     { zone: "forest", feet: [-145, 10.64, 88.5], look: [-152, 76] },

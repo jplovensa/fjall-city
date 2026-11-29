@@ -2,10 +2,10 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { visitStarts } from "./visit-starts.js";
 import { makeVisitor } from "./visitor.js";
 import { makeFactoryExhibit } from "./factory-exhibit.js";
+import { veilPoint } from "./veil-site.js";
 
 const interiorTours = {
   shelter: ["shelter-of-sky/"],
-  veil: ["veil-of-light/"],
   forest: ["forest-sanctuary/"],
   solara: ["solara-tide/?villa=estate", "solara-tide/?villa=one-bedroom", "solara-tide/?villa=two-bedroom"],
 };
@@ -37,7 +37,10 @@ export const collection = [
     description: "Layered screens and glass filter daylight across the villa’s private outdoor rooms.",
     views: [
       shot("Villa exterior", [31, 16.8, 87], [29, 15, 83], [16, 10.6, 67], .78),
-      shot("Facade", [5, 13, 91], [9, 12.5, 86], [20, 10.5, 67], .89),
+      shot("Entrance", veilPoint([-38.0, 2.5, 4.9]), veilPoint([-39.2, 2.15, 3.2]), veilPoint([-40.05, 2.0, -.7]), .9),
+      shot("Living room", veilPoint([-42.25,1.72,-4.4]), veilPoint([-41.9,1.7,-4.55]), veilPoint([-39.35,.98,-6.35]), .94),
+      shot("Dining and kitchen", veilPoint([-41.65,1.65,-4.55]), veilPoint([-41.25,1.65,-4.45]), veilPoint([-38.5,.98,-1.7]), .94),
+      shot("Stair and loft", veilPoint([-42.1,4.60,-3.1]), veilPoint([-41.8,4.6,-3.15]), veilPoint([-38.7,3.9,-5.1]), .94),
     ],
   },
   {

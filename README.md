@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. For a production package, run `npm run build` and serve the contents of `dist/` over HTTP. `npm run preview` serves that package locally. The city scene assets are bundled with the build. The furnished room tours load from their own collection sites.
+Open the local URL printed by Vite. For a production package, run `npm run build` and serve the contents of `dist/` over HTTP. `npm run preview` serves that package locally. The city scene assets are bundled with the build. Veil of Light’s furnished model is bundled with the city. Other furnished room tours load from their collection sites.
 
 | Control | Action |
 | --- | --- |
@@ -31,7 +31,7 @@ Choose **Orbit** to drag the view and scroll or pinch to zoom. Choose **Walkthro
 
 Solara Tide has separate viewpoints and walkthrough starts for the family estate, the waterfront one-bedroom villas and the two-bedroom villas. Forest Sanctuary uses its detailed wall triangles for movement inside the pavilion.
 
-**Explore furnished rooms** loads the original interactive model for the current building, including the selected Solara Tide villa. Closing the room view returns to the same city viewpoint.
+Veil of Light’s entrance, living room and dining area share one walkable ground floor. Choose **Stair and loft** to start on the upper floor. At the other villa stops, **Explore furnished rooms** opens the standalone model and returns visitors to the same city viewpoint when closed.
 
 At the **Fjäll Group EPS Factory**, **Run the production line** follows bead receiving, pre-expansion, conditioning, block moulding, cooling and inspection, cutting, and pallet dispatch. **Watch panel assembly** follows two workers guiding a composite panel into a demonstration jig and checking the joint. Both exhibits have chapter selection, playback controls, and a timeline. The factory is a showroom concept with compressed stage timing.
 
@@ -52,6 +52,16 @@ The game GLB preserves full-precision positions when compressing the scene. It r
 
 The Blender bake applies `tools/finish_architecture.py` to the original district meshes. It adds fitted terrace courses, raised roof seams and remodelled terrace upholstery, and assigns separate finishes to the main architectural surfaces. Six rigged courtyard guests load when a visitor approaches Fjäll Hall. Their source credits are recorded in [ASSET_CREDITS.md](ASSET_CREDITS.md).
 
+
+## Veil of Light
+
+The Veil of Light integration uses the original architecture and Modern Tropical furnishings from the [standalone showroom](https://github.com/jplovensa/veil-of-light). The build removes the earlier Veil geometry from District 09, positions the furnished villa on the city plot, and bakes a walk zone from the model.
+
+```sh
+node tools/build_veil.mjs /path/to/veil-of-light/dist/assets /path/to/initial-city.glb public/assets
+```
+
+Pass a city GLB that still contains the original Veil of Light geometry.
 
 ## Showroom assets
 

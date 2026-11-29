@@ -140,16 +140,17 @@ export function makeWorld(canvas) {
 
 export async function loadWorld(world, progress) {
   const { scene, shadows } = world;
-  const [city, car] = await Promise.all([
-    SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=surface-repair-2", scene, progress),
+  const [city, car, veil] = await Promise.all([
+    SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=furnished-veil", scene, progress),
     SceneLoader.ImportMeshAsync("", assets, "fjall-gt.glb", scene),
+    SceneLoader.ImportMeshAsync("", assets, "veil-of-light.glb", scene),
   ]);
   const waterMaterials = [];
   const ripple = new Texture(assets + "water-normal.png", scene);
   ripple.uScale = 1;
   ripple.vScale = 1;
 
-  for (const mesh of city.meshes) {
+  for (const mesh of [...city.meshes, ...veil.meshes]) {
     if (!mesh.getTotalVertices()) continue;
     mesh.isPickable = false;
     const water = /coastline and horizon|freshwater mirror/i.test(mesh.name);

@@ -132,7 +132,7 @@ export function makeWalkLoader(city, assetRoot) {
   return (id) => {
     if (!loaded.has(id)) {
       const promise = id === "factory" ? Promise.resolve(new WalkZone(city, id))
-        : fetch(assetRoot + "walk/" + id + ".bin")
+        : fetch(assetRoot + "walk/" + id + ".bin" + (id === "veil" ? "?v=furnished-veil" : ""))
           .then((response) => {
             if (!response.ok) throw new Error("Couldn’t load the walkable area.");
             return response.arrayBuffer();
