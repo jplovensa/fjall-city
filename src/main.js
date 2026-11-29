@@ -300,7 +300,6 @@ function simulate(dt) {
 }
 
 function frame() {
-  if (ui["interior-dialog"].open) return;
   const dt = Math.min(world.engine.getDeltaTime() / 1000, .12);
   visualTime += dt;
   content.updateWater(visualTime);
@@ -388,7 +387,9 @@ try {
   window.addEventListener("resize", world.resize);
   const result = await Promise.all([
     loadWorld(world, (event) => {
-      if (event.lengthComputable) ui.load.textContent = `Loading city geometry · ${Math.round(event.loaded / event.total * 100)}%`;
+      if (event.lengthComputable) ui.load.textContent = event.loaded < event.total
+        ? `Loading city geometry · ${Math.round(event.loaded / event.total * 100)}%`
+        : "Loading the furnished collection…";
     }),
     load(assets + "navigation.bin", "arrayBuffer"),
     load(assets + "road-map.json", "json"),
@@ -408,6 +409,7 @@ try {
     isVisiting: () => mode === "tour",
   });
   connectControls();
+  ui.load.textContent = "Preparing textures and lighting…";
   await world.scene.whenReadyAsync();
   document.body.classList.add("ready");
   ui.explore.disabled = false;

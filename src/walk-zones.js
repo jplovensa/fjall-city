@@ -1,4 +1,5 @@
 import zones from "./walk-zones.json" with { type: "json" };
+import { showroomSites } from "./showroom-sites.js";
 import { TriangleSurface } from "./navigation.js";
 
 const CELL = 2.5;
@@ -86,6 +87,9 @@ export class WalkZone {
     this.city = city;
     this.bounds = zones[id].bounds;
     this.detailedWalls = zones[id].detailedWalls;
+    this.pool = zones[id].pool;
+    this.minHeight = zones[id].minHeight ?? -Infinity;
+    this.plot = showroomSites[id]?.plots[0];
     this.factory = id === "factory";
     if (buffer) {
       const [floorCount, wallCount] = new Uint32Array(buffer, 0, 2);
@@ -106,8 +110,16 @@ export class WalkZone {
   sample(x, z, height, { up = STEP_UP, down = STEP_DOWN } = {}) {
     const [x0, z0, x1, z1] = this.bounds;
     if (x < x0 + RADIUS || x > x1 - RADIUS || z < z0 + RADIUS || z > z1 - RADIUS) return null;
+    if (this.pool) {
+      const [east, , south, yaw] = this.plot;
+      const dx = x - east, dz = z - south;
+      const localX = Math.cos(yaw) * dx - Math.sin(yaw) * dz;
+      const localZ = Math.sin(yaw) * dx + Math.cos(yaw) * dz;
+      const [left, right, front, back] = this.pool;
+      if (localX > left && localX < right && localZ > front && localZ < back) return null;
+    }
     const floor = this.ground(x, z, height + up);
-    if (floor === null || floor < height - down ||
+    if (floor === null || floor < Math.max(this.minHeight, height - down) ||
         (!this.detailedWalls && this.city.blocksWalking(x, floor, z, RADIUS)) ||
         this.walls?.hits(x, -z, floor)) return null;
     return floor;
@@ -132,7 +144,7 @@ export function makeWalkLoader(city, assetRoot) {
   return (id) => {
     if (!loaded.has(id)) {
       const promise = id === "factory" ? Promise.resolve(new WalkZone(city, id))
-        : fetch(assetRoot + "walk/" + id + ".bin" + (id === "veil" ? "?v=furnished-veil" : ""))
+        : fetch(assetRoot + "walk/" + id + ".bin" + (id === "veil" ? "?v=furnished-veil" : "?v=furnished-collection"))
           .then((response) => {
             if (!response.ok) throw new Error("Couldn’t load the walkable area.");
             return response.arrayBuffer();

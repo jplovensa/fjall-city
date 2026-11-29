@@ -10,7 +10,7 @@ import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
+import { LoadAssetContainerAsync, SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { CascadedShadowGenerator } from "@babylonjs/core/Lights/Shadows/cascadedShadowGenerator.js";
 import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
@@ -18,7 +18,7 @@ import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess.j
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import "@babylonjs/core/Helpers/sceneHelpers.js";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
@@ -30,7 +30,8 @@ import { vehicles } from "./driver.js";
 import { buildFactory } from "./factory.js";
 import { buildHallVisitors } from "./hall-visitors.js";
 import { buildVegetation } from "./vegetation.js";
-import { assetRoot, refineCityMaterials } from "./render-materials.js";
+import { showroomSites } from "./showroom-sites.js";
+import { applyMaps, assetRoot, refineCityMaterials } from "./render-materials.js";
 
 export const assets = assetRoot;
 MeshoptCompression.Configuration.decoder.url = assets + "meshopt-decoder.js";
@@ -138,27 +139,52 @@ export function makeWorld(canvas) {
   return { engine, scene, camera, shadows, lowDetail, recenterLight, resize };
 }
 
+async function loadFurnishedSites(scene) {
+  const buildings = await Promise.all(Object.values(showroomSites).map(async ({ asset, layers = [], plots }) => {
+    const containers = await Promise.all([asset, ...layers].map(name => LoadAssetContainerAsync(assets + name + ".glb", scene)));
+    const placements = plots.map(([x, y, z, yaw], index) => {
+      const placement = new TransformNode(asset + " · plot " + (index + 1), scene);
+      placement.position.set(x, y, z);
+      placement.rotationQuaternion = Quaternion.FromEulerAngles(0, yaw, 0);
+      return placement;
+    });
+    for (const container of containers) {
+      for (const placement of placements.slice(1)) {
+        const copy = container.instantiateModelsToScene(name => placement.name + " · " + name);
+        for (const node of copy.rootNodes) node.parent = placement;
+      }
+      container.addAllToScene();
+      for (const node of container.rootNodes) node.parent = placements[0];
+    }
+    return placements.flatMap(placement => placement.getChildMeshes());
+  }));
+  return buildings.flat();
+}
+
 export async function loadWorld(world, progress) {
   const { scene, shadows } = world;
-  const [city, car, veil] = await Promise.all([
-    SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=furnished-veil", scene, progress),
+  const [city, car, veil, showrooms] = await Promise.all([
+    SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=furnished-collection", scene, progress),
     SceneLoader.ImportMeshAsync("", assets, "fjall-gt.glb", scene),
     SceneLoader.ImportMeshAsync("", assets, "veil-of-light.glb", scene),
+    loadFurnishedSites(scene),
   ]);
   const waterMaterials = [];
   const ripple = new Texture(assets + "water-normal.png", scene);
   ripple.uScale = 1;
   ripple.vScale = 1;
 
-  for (const mesh of [...city.meshes, ...veil.meshes]) {
+  for (const mesh of [...city.meshes, ...veil.meshes, ...showrooms]) {
     if (!mesh.getTotalVertices()) continue;
     mesh.isPickable = false;
-    const water = /coastline and horizon|freshwater mirror/i.test(mesh.name);
-    if (water) {
+    const ocean = /coastline and horizon/i.test(mesh.name);
+    const lake = /freshwater mirror/i.test(mesh.name);
+    const pool = /^(Pool water|Reflecting pool)$/i.test(mesh.material?.name ?? "");
+    if (ocean || lake || pool) {
       const material = new PBRMaterial(mesh.name + " reflections", scene);
-      material.albedoColor = mesh.name.includes("freshwater")
-        ? new Color3(.044, .23, .20) : new Color3(.025, .16, .22);
-      material.roughness = mesh.name.includes("freshwater") ? .19 : .28;
+      material.albedoColor = ocean ? new Color3(.025, .16, .22)
+        : pool ? new Color3(.034, .22, .23) : new Color3(.044, .23, .20);
+      material.roughness = ocean ? .28 : pool ? .14 : .19;
       material.metallic = 0;
       material.indexOfRefraction = 1.333;
       material.environmentIntensity = 1.15;
@@ -172,8 +198,9 @@ export async function loadWorld(world, progress) {
       for (let index = 0; index < positions.length; index += 3) {
         point.set(positions[index], positions[index + 1], positions[index + 2]);
         Vector3.TransformCoordinatesToRef(point, transform, point);
-        uv[index / 3 * 2] = point.x / 7;
-        uv[index / 3 * 2 + 1] = point.z / 7;
+        const scale = pool ? .72 : 7;
+        uv[index / 3 * 2] = point.x / scale;
+        uv[index / 3 * 2 + 1] = point.z / scale;
       }
       mesh.setVerticesData(VertexBuffer.UVKind, uv);
       material.bumpTexture = ripple.clone();
@@ -190,6 +217,8 @@ export async function loadWorld(world, progress) {
   }
 
   refineCityMaterials(city.meshes, shadows);
+  const glulam = scene.getMaterialByName("Oiled glulam | Fjäll Hall");
+  if (glulam) applyMaps(glulam, "oak", { maps: "dn", normal: .27 });
   world.factoryLights = buildFactory(world);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();

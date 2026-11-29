@@ -1,10 +1,10 @@
 {
-  "hall": { "bounds": [-32, -31, 40, 31], "roots": ["04 | Fjäll square and civic gardens", "16 | Fjäll Hall and curved solar courtyard"] },
-  "shelter": { "bounds": [-44, 51, -13, 76], "roots": ["Shelter of Sky"] },
-  "veil": { "bounds": [5.5, 55.5, 26, 79], "roots": ["Veil of Light"], "detailedWalls": true },
-  "forest": { "bounds": [-189, 40, -110, 110], "roots": ["Fjall Forest Resort"], "detailedWalls": true },
-  "estate": { "bounds": [82, -89, 142, -46], "roots": ["Solara Tide | Family Estate"] },
-  "waterfront": { "bounds": [80, -150, 188, -112], "roots": ["10 | Solara Tide Waterfront"] },
-  "suites": { "bounds": [78, -36, 139, -9], "roots": ["10 | Solara Tide Waterfront"] },
-  "factory": { "bounds": [99.05, 146.05, 154, 183.95], "roots": [] }
+  "hall": {"bounds": [-32, -31, 40, 31], "roots": ["04 | Fjäll square and civic gardens", "16 | Fjäll Hall and curved solar courtyard"], "detailedWalls": true},
+  "shelter": {"bounds": [-44, 51, -13, 77], "roots": ["Shelter of Sky"], "detailedWalls": true, "pool": [-3.18, 3.18, 4.03, 6.37]},
+  "veil": {"bounds": [5.5, 55.5, 26, 79], "roots": ["Veil of Light"], "detailedWalls": true},
+  "forest": {"bounds": [-189, 40, -110, 110], "roots": ["Fjall Forest Resort"], "detailedWalls": true, "pool": [6.91, 22.7, -4.48, -1.91]},
+  "estate": {"bounds": [82, -89, 142, -46], "roots": ["Solara Tide | Family Estate"], "detailedWalls": true},
+  "waterfront": {"bounds": [80, -150, 188, -112], "roots": ["10 | Solara Tide Waterfront"], "detailedWalls": true, "minHeight": 4.55},
+  "suites": {"bounds": [78, -92, 195, -8], "roots": ["10 | Solara Tide Waterfront"], "detailedWalls": true},
+  "factory": {"bounds": [99.05, 146.05, 154, 183.95], "roots": []}
 }

@@ -1,16 +1,25 @@
-// Exclude the citywide planting scatter where its mature crowns would intrude
-// into covered rooms, glazing, and visitor aisles. The authored gardens stay.
-const buildings = [
-  [-23.4, -9.65, 14.35, 9.65],
-  [-37.5, 57.4, -18.55, 68.96],
-  [9.0, 62.7, 22.4, 73.7],
-  [-161.35, 72.5, -139.75, 83.8],
-  [90.7, -79.7, 133.0, -55.15],
-];
-const shoreVillas = [[91, -132], [117, -135], [144, -136], [172, -128],
-  [92, -22], [124, -24], [157, -53], [181, -78]];
+import { showroomSites } from "./showroom-sites.js";
+
+// Reserve each building footprint plus enough room for its eaves and the
+// mature crowns of the photographed trees.
+const footprints = {
+  shelter: [-13, 13, -8, 8],
+  forest: [-1, 28, -19, 1],
+  estate: [-28.5, 28.5, -19, 19],
+  waterfront: [-10, 10, -5.3, 5.4],
+  suites: [-12.3, 12.3, -8.8, 9.5],
+};
+const originalPlots = [[-23.4,-9.65,14.35,9.65], [8.2,60.1,24.9,74.9]];
+
+function onPlot(x, z, [east, , south, angle], [left, right, near, far]) {
+  const dx = x - east, dz = z - south;
+  const u = Math.cos(angle), v = Math.sin(angle);
+  const a = dx * u - dz * v, b = dx * v + dz * u;
+  return a >= left && a <= right && b >= near && b <= far;
+}
 
 export function blocksPlanting(x, z) {
-  return buildings.some(([west, north, east, south]) => x >= west && x <= east && z >= north && z <= south) ||
-    shoreVillas.some(([cx, cz]) => Math.abs(cx - x) <= 6.8 && Math.abs(cz - z) <= 4.8);
+  return originalPlots.some(([west,north,east,south]) => x >= west && x <= east && z >= north && z <= south) ||
+    Object.entries(footprints).some(([id,bounds]) =>
+      showroomSites[id].plots.some(plot => onPlot(x, z, plot, bounds)));
 }

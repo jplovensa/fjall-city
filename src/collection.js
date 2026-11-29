@@ -3,17 +3,18 @@ import { visitStarts } from "./visit-starts.js";
 import { makeVisitor } from "./visitor.js";
 import { makeFactoryExhibit } from "./factory-exhibit.js";
 import { veilPoint } from "./veil-site.js";
-
-const interiorTours = {
-  shelter: ["shelter-of-sky/"],
-  forest: ["forest-sanctuary/"],
-  solara: ["solara-tide/?villa=estate", "solara-tide/?villa=one-bedroom", "solara-tide/?villa=two-bedroom"],
-};
+import { showroomPointAt, showroomRooms, solaraSites } from "./showroom-sites.js";
 
 const shot = (label, from, to, centre, fov = .82) => ({
   label, from: Vector3.FromArray(from), to: Vector3.FromArray(to),
   centre: Vector3.FromArray(centre), fov,
 });
+
+const roomShots = id => showroomRooms[id].map(room => ({
+  ...shot(room.label, showroomPointAt(id, room.eye), showroomPointAt(id, room.eye),
+    showroomPointAt(id, room.target), .91),
+  group: id,
+}));
 
 export const collection = [
   {
@@ -21,16 +22,13 @@ export const collection = [
     description: "A curved solar canopy shades the central courtyard and opens onto Lagoon Park.",
     views: [
       shot("Solar canopy", [61, 28, 40], [50, 25, 33], [-2, 8, -5]),
-      shot("Courtyard", [25, 12.2, 19], [18, 11.2, 13], [-7, 7.9, -4], .94),
+      shot("Courtyard", [13.1, 8.12, 1], [12, 8.12, 1], [-10, 7.9, -1], .94),
     ],
   },
   {
     id: "shelter", title: "Shelter of Sky", category: "Signature villa",
     description: "A low roof frames open sky and shaded living spaces in the to Breathe collection.",
-    views: [
-      shot("Villa exterior", [-14.2, 17.5, 86], [-17, 15.5, 81], [-28.0, 10.6, 63.8], .78),
-      shot("Terrace and living room", [-32.5, 10.9, 74.6], [-31.2, 10.5, 72.8], [-28.1, 10.0, 64.9], .92),
-    ],
+    views: roomShots("shelter"),
   },
   {
     id: "veil", title: "Veil of Light", category: "Signature villa",
@@ -46,20 +44,12 @@ export const collection = [
   {
     id: "forest", title: "Forest Sanctuary", category: "Hospitality",
     description: "A collection of resort pavilions set into a wooded slope, with paths linking the buildings.",
-    views: [
-      shot("Woodland setting", [-102, 34, 137], [-113, 29, 123], [-149, 11.9, 75], .80),
-      shot("Pavilion approach", [-143, 16.5, 93], [-145, 15, 90], [-151, 12.6, 77], .86),
-      shot("Inside the pavilion", [-154.5, 12.36, 78.1], [-153.8, 12.36, 78.2], [-145, 12.36, 78.9], .93),
-    ],
+    views: roomShots("forest"),
   },
   {
     id: "solara", title: "Solara Tide", category: "Waterfront villas",
     description: "The family estate sits above a coastal neighbourhood of one- and two-bedroom villas.",
-    views: [
-      shot("Family estate", [151, 26, -38], [144, 23.3, -44], [112, 12.1, -68], .86),
-      shot("Waterfront villas", [137, 17.8, -151], [131, 15.4, -146], [116.5, 7.7, -135.4], .86),
-      shot("Two-bedroom villas", [112, 17.0, -6.4], [109, 14.9, -10], [93, 8.4, -22.5], .85),
-    ],
+    views: solaraSites.flatMap(roomShots),
   },
   {
     id: "factory", title: "Fjäll Group EPS Factory", category: "Factory concept",
@@ -93,8 +83,7 @@ export function makeCollectionTour(ui, world, actions) {
   const total = opening.reduce((value, item) => value + item.duration, 0);
   const camera = world.camera;
   const exhibit = makeFactoryExhibit(ui, world);
-  const interior = ui["interior-dialog"];
-  const visitor = makeVisitor(ui, world, { ...actions, isVisiting: () => actions.isVisiting() && !exhibit.active() && !interior.open });
+  const visitor = makeVisitor(ui, world, { ...actions, isVisiting: () => actions.isVisiting() && !exhibit.active() });
   const pose = (entry, t) => {
     const factor = context.matches ? 0 : t * t * (3 - 2 * t);
     camera.position.copyFrom(Vector3.Lerp(entry.from, entry.to, factor));
@@ -105,17 +94,8 @@ export function makeCollectionTour(ui, world, actions) {
   const makeButton = (label, click) => Object.assign(document.createElement("button"), { type: "button", textContent: label, onclick: click });
   const siteButtons = new Map(collection.map((place) => [place.id, makeButton(place.title, () => show(place.id))]));
   ui["site-list"].append(...siteButtons.values());
-  ui["interior-open"].addEventListener("click", () => {
-    const rooms = interiorTours[selection.id];
-    if (!rooms) return;
-    visitor.clearInput();
-    const url = "https://jplovensa.github.io/" + (rooms[view] ?? rooms[0]);
-    ui["interior-title"].textContent = selection.id === "solara" ? selection.views[view].label : selection.title;
-    ui["interior-link"].href = url;
-    ui["interior-frame"].src = url;
-    interior.showModal();
-  });
-  interior.addEventListener("close", () => ui["interior-frame"].removeAttribute("src"));
+  const villa = ui["villa-select"];
+  villa.addEventListener("change", () => show("solara", selection.views.findIndex(entry => entry.group === villa.value)));
 
   function show(id = selection.id, index = 0) {
     const next = collection.find((entry) => entry.id === id);
@@ -123,8 +103,9 @@ export function makeCollectionTour(ui, world, actions) {
     exhibit.close();
     ui["tour-description"].hidden = false;
     ui["factory-actions"].hidden = id !== "factory";
-    ui["interior-open"].hidden = !interiorTours[id];
-    const changedSite = selection !== next || !ui["tour-views"].childElementCount;
+    const selectedGroup = id === "solara" ? next.views[index].group : undefined;
+    villa.hidden = id !== "solara";
+    if (selectedGroup) villa.value = selectedGroup;
     selection = next;
     view = index;
     const selected = selection.views[view];
@@ -132,11 +113,20 @@ export function makeCollectionTour(ui, world, actions) {
     ui["tour-type"].textContent = selection.category;
     ui["tour-copy"].textContent = selected.description ?? selection.description;
     for (const [key, button] of siteButtons) button.setAttribute("aria-pressed", String(key === id));
-    if (changedSite) {
-      ui["tour-views"].replaceChildren(...selection.views.map((entry, n) =>
-        makeButton(entry.label, () => show(selection.id, n))));
+    const choices = ui["tour-views"];
+    const currentGroup = selectedGroup ?? id;
+    if (choices.dataset.group !== currentGroup) {
+      choices.dataset.group = currentGroup;
+      choices.replaceChildren(...selection.views.flatMap((entry, n) => {
+        if (selectedGroup && entry.group !== selectedGroup) return [];
+        const button = makeButton(entry.label, () => show(id, n));
+        button.dataset.view = n;
+        return [button];
+      }));
     }
-    Array.from(ui["tour-views"].children).forEach((button, n) => button.setAttribute("aria-pressed", String(n === view)));
+    for (const button of choices.children) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.view) === view));
+    }
     visitor.select(selected, visitStarts[selection.id][index]);
   }
 
@@ -163,7 +153,6 @@ export function makeCollectionTour(ui, world, actions) {
       else visitor.frame(dt);
     },
     close() {
-      interior.close();
       exhibit.close();
       visitor.close();
     },

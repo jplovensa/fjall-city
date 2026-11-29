@@ -40,6 +40,11 @@
         <p class="kicker" id="tour-type"></p>
         <h1 id="tour-title"></h1>
         <p id="tour-copy"></p>
+        <select id="villa-select" aria-label="Solara Tide villa type" hidden>
+          <option value="estate">Family estate</option>
+          <option value="waterfront">One bedroom</option>
+          <option value="suites">Two bedrooms</option>
+        </select>
         <div id="tour-views" class="tour-views" aria-label="Camera viewpoints"></div>
         <div class="visit-controls" aria-label="Explore this location">
           <div class="visit-modes">
@@ -54,7 +59,6 @@
         </div>
         <p id="visit-hint" class="visit-hint"></p>
         <p id="visit-status" class="visit-hint" role="status" hidden></p>
-        <button id="interior-open" type="button" hidden>Explore furnished rooms</button>
         <div id="factory-actions" class="factory-actions" hidden>
           <button id="demo-production" type="button" class="primary">Run the production line</button>
           <button id="demo-assembly" type="button">Watch panel assembly</button>
@@ -89,14 +93,6 @@
         <div id="site-list" class="site-list"></div>
       </nav>
     </section>
-    <dialog id="interior-dialog" aria-labelledby="interior-title">
-      <div class="interior-header">
-        <h2 id="interior-title"></h2>
-        <a id="interior-link" target="_blank" rel="noopener">Open in new tab</a>
-        <form method="dialog"><button type="submit">Back to Fjäll City</button></form>
-      </div>
-      <iframe id="interior-frame" title="Furnished model walkthrough" allow="fullscreen"></iframe>
-    </dialog>
     <section id="launch" class="panel launch" aria-labelledby="launch-title">
       <p class="kicker" id="launch-kicker">The Fjäll Group collection</p>
       <h1 id="launch-title">Fjäll City</h1>
