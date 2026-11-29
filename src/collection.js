@@ -1,0 +1,142 @@
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+
+const shot = (label, from, to, centre, fov = .82) => ({
+  label, from: Vector3.FromArray(from), to: Vector3.FromArray(to),
+  centre: Vector3.FromArray(centre), fov,
+});
+
+export const collection = [
+  {
+    id: "hall", title: "Fjäll Hall", category: "Pavilion",
+    description: "A curved solar canopy shades the central courtyard and opens onto Lagoon Park.",
+    views: [
+      shot("Solar canopy", [61, 28, 40], [50, 25, 33], [-2, 8, -5]),
+      shot("Courtyard", [25, 12.2, 19], [18, 11.2, 13], [-7, 7.9, -4], .94),
+    ],
+  },
+  {
+    id: "shelter", title: "Shelter of Sky", category: "Signature villa",
+    description: "A low roof frames open sky and shaded living spaces in the to Breathe collection.",
+    views: [
+      shot("Villa exterior", [-5, 22, 101], [-10, 19, 93], [-28, 10.8, 63], .76),
+      shot("Garden approach", [-51, 15, 84], [-45, 13, 79], [-28, 10.3, 63], .86),
+    ],
+  },
+  {
+    id: "veil", title: "Veil of Light", category: "Signature villa",
+    description: "Layered screens and glass filter daylight across the villa’s private outdoor rooms.",
+    views: [
+      shot("Villa exterior", [45, 24, 101], [39, 21, 95], [20, 9.9, 67], .78),
+      shot("Facade", [5, 13, 91], [9, 12.5, 86], [20, 10.5, 67], .89),
+    ],
+  },
+  {
+    id: "forest", title: "Forest Sanctuary", category: "Hospitality",
+    description: "A collection of resort pavilions set into a wooded slope, with paths linking the buildings.",
+    views: [
+      shot("Woodland setting", [-102, 34, 137], [-113, 29, 123], [-149, 11.9, 75], .80),
+      shot("Pavilion approach", [-126, 21, 102], [-135, 18, 96], [-151, 13, 76], .89),
+    ],
+  },
+  {
+    id: "solara", title: "Solara Tide", category: "Waterfront villas",
+    description: "The family estate sits above a coastal neighbourhood of one- and two-bedroom villas.",
+    views: [
+      shot("Family estate", [155, 32, -28], [146, 28, -37], [113, 9.5, -68], .81),
+      shot("Waterfront villas", [164, 28, -172], [152, 24, -160], [126, 8.7, -134], .90),
+    ],
+  },
+  {
+    id: "factory", title: "Fjäll Group EPS Factory", category: "Factory concept",
+    description: "See how expanded polystyrene beads become cut boards and form the core of a composite panel.",
+    views: [
+      { ...shot("Exterior", [183, 19.0, 135], [173, 17.5, 139], [134, 13.6, 165], .86),
+        description: "A steel-framed hall with covered loading bays, clerestory light and roof-mounted solar panels." },
+      { ...shot("Production floor", [139, 11.0, 155.5], [135, 10.8, 156.0], [118, 10, 158.8], .94),
+        description: "Follow the illustrated route from bead handling through block moulding and cutting." },
+      { ...shot("Material bench", [138, 10.42, 169], [136, 9.9, 171], [132.7, 8.87, 175.2], .83),
+        description: "Look at the exposed EPS core and the facing layers of a GX-100 panel sample." },
+    ],
+  },
+];
+
+const opening = [
+  { ...shot("The coast", [231, 79, -237], [194, 60, -196], [57, 5.8, -63], .84), duration: 4.5 },
+  { ...shot("Fjäll Hall", [49, 27, 31], [33, 18.5, 23], [-3.0, 8.3, -4], .81), duration: 4.1 },
+  { ...shot("Solara Tide", [167, 36, -154], [150, 26, -141], [137, 7.8, -108], .82), duration: 4.1 },
+  { ...shot("Where it’s made", [179, 22, 141], [162, 18.1, 145], [134, 13.55, 165], .82), duration: 4.4 },
+];
+
+export function makeCollectionTour(ui, world, actions) {
+  const context = matchMedia("(prefers-reduced-motion: reduce)");
+  let selection = collection[0];
+  let view = 0;
+  let positionStart = 0;
+  let currentChapter = -1;
+  let clockStart;
+  const total = opening.reduce((value, item) => value + item.duration, 0);
+  const camera = world.camera;
+  const pose = (entry, t) => {
+    const factor = context.matches ? 0 : t * t * (3 - 2 * t);
+    camera.position.copyFrom(Vector3.Lerp(entry.from, entry.to, factor));
+    camera.fov = entry.fov;
+    camera.setTarget(entry.centre);
+    world.sun.position.set(entry.centre.x - 65, 83, entry.centre.z + 35);
+  };
+  const makeButton = (label, click) => Object.assign(document.createElement("button"), { type: "button", textContent: label, onclick: click });
+  const siteButtons = new Map(collection.map((place) => [place.id, makeButton(place.title, () => show(place.id))]));
+  ui["site-list"].append(...siteButtons.values());
+
+  function show(id = selection.id, index = 0) {
+    const next = collection.find((entry) => entry.id === id);
+    if (!next) return;
+    const changedSite = selection !== next || !ui["tour-views"].childElementCount;
+    selection = next;
+    view = index;
+    positionStart = performance.now();
+    const selected = selection.views[view];
+    ui["tour-title"].textContent = selection.title;
+    ui["tour-type"].textContent = selection.category;
+    ui["tour-copy"].textContent = selected.description ?? selection.description;
+    for (const [key, button] of siteButtons) button.setAttribute("aria-pressed", String(key === id));
+    if (changedSite) {
+      ui["tour-views"].replaceChildren(...selection.views.map((entry, n) =>
+        makeButton(entry.label, () => show(selection.id, n))));
+    }
+    Array.from(ui["tour-views"].children).forEach((button, n) => button.setAttribute("aria-pressed", String(n === view)));
+    pose(selected, 0);
+  }
+
+  return {
+    reducedMotion: () => context.matches,
+    show,
+    renderMenu() { pose(collection[0].views[0], 0); },
+    renderTour() { pose(selection.views[view], Math.min((performance.now() - positionStart) / 12000, 1)); },
+    startIntro() {
+      clockStart = performance.now();
+      currentChapter = -1;
+      ui["intro-veil"].style.opacity = "1";
+      ui["intro-progress"].style.transform = "scaleX(0)";
+      ui["intro-card"].classList.remove("departed");
+      pose(opening[0], 0);
+    },
+    renderIntro() {
+      const time = (performance.now() - clockStart) / 1000;
+      if (time >= total) { actions.endIntro(); return; }
+      let local = time;
+      let chapter = 0;
+      while (local >= opening[chapter].duration) local -= opening[chapter++].duration;
+      const entry = opening[chapter];
+      const t = local / entry.duration;
+      pose(entry, t);
+      if (currentChapter !== chapter) {
+        currentChapter = chapter;
+        ui["intro-caption"].textContent = entry.label;
+        ui["intro-card"].classList.toggle("departed", chapter !== 0);
+      }
+      const darkness = Math.max(0, 1 - local / .65, 1 - (entry.duration - local) / .42);
+      ui["intro-veil"].style.opacity = String(Math.min(.91, darkness));
+      ui["intro-progress"].style.transform = `scaleX(${time / total})`;
+    },
+  };
+}

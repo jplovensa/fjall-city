@@ -4,35 +4,65 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151d1c">
-  <meta name="description" content="Drive the coastal roads of Fjäll City and explore the architecture of Fjäll Group.">
+  <meta name="description" content="Explore Fjäll Group’s architecture collection and EPS factory in a playable coastal city.">
   <title>Fjäll City</title>
 </head>
 <body>
   <canvas id="city" aria-label="Fjäll City 3D driving and exploration"></canvas>
   <div class="vignette" aria-hidden="true"></div>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Fjäll City home">FJÄLL<span>CITY</span></a>
+    <button class="brand" id="home" type="button" aria-label="Fjäll City home">
+      <img src="./assets/fjall-group-logo.webp" alt="Fjäll Group">
+      <span>FJÄLL CITY</span>
+    </button>
     <div class="actions">
+      <button id="collection-link" hidden type="button">Collection</button>
       <button id="view" hidden type="button">Cockpit <kbd>C</kbd></button>
       <button id="reset" hidden type="button">Recover <kbd>R</kbd></button>
       <button id="pause" hidden type="button" aria-label="Pause game">Ⅱ</button>
     </div>
   </header>
   <main>
+    <section id="intro" hidden aria-label="Fjäll City opening">
+      <div id="intro-veil" aria-hidden="true"></div>
+      <div id="intro-card">
+        <img src="./assets/fjall-group-logo.webp" alt="Fjäll Group">
+        <h1>Fjäll City</h1>
+      </div>
+      <div class="intro-toolbar">
+        <p id="intro-caption">The coast</p>
+        <button id="skip-intro" type="button">Skip opening</button>
+      </div>
+      <div id="intro-progress" aria-hidden="true"></div>
+    </section>
+    <section id="tour" hidden aria-labelledby="tour-title">
+      <div class="panel tour-description">
+        <p class="kicker" id="tour-type"></p>
+        <h1 id="tour-title"></h1>
+        <p id="tour-copy"></p>
+        <div id="tour-views" class="tour-views" aria-label="Camera viewpoints"></div>
+      </div>
+      <nav class="panel collection-dock" aria-label="Fjäll collection">
+        <p class="kicker">Explore the collection</p>
+        <div id="site-list" class="site-list"></div>
+      </nav>
+    </section>
     <section id="launch" class="panel launch" aria-labelledby="launch-title">
-      <p class="kicker" id="launch-kicker">FJÄLL CITY</p>
-      <h1 id="launch-title">The Solar Run</h1>
-      <p id="launch-copy">Pick up the commissioning kit at Fjäll Hall and deliver it to Solara Tide before handover.</p>
+      <p class="kicker" id="launch-kicker">The Fjäll Group collection</p>
+      <h1 id="launch-title">Fjäll City</h1>
+      <p id="launch-copy">Tour the villas, visit the solar courtyard and step inside the Fjäll Group EPS factory.</p>
       <fieldset id="garage" hidden>
         <legend>Choose your car</legend>
         <label><input type="radio" name="vehicle" value="gt" checked><span>GT <small>Sandstone</small></span></label>
         <label><input type="radio" name="vehicle" value="touring"><span>Touring <small>Basalt</small></span></label>
       </fieldset>
       <div class="launch-actions">
-        <button id="start" class="primary" type="button" disabled>Loading city…</button>
-        <button id="roam" type="button" hidden>Free roam</button>
+        <button id="explore" class="primary" type="button" disabled>Explore the collection</button>
+        <button id="start" type="button" hidden>Start The Solar Run</button>
+        <button id="roam" type="button" hidden>Free drive</button>
       </div>
-      <p id="load" class="load" role="status">Preparing the coastal district</p>
+      <button id="replay-intro" class="text-button" type="button" hidden>Replay opening</button>
+      <p id="load" class="load" role="status">Loading Fjäll City…</p>
     </section>
     <section id="mission" class="panel mission" hidden aria-label="Current objective">
       <div class="mission-top"><p id="stage" class="kicker"></p><time id="timer"></time></div>

@@ -1,9 +1,11 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { makeCollectionTour } from "./collection.js";
 import { Driver, vehicles } from "./driver.js";
 import { Minimap } from "./minimap.js";
 import { CityNavigation } from "./navigation.js";
 import { SolarRun, spawn } from "./quest.js";
 import { assets, loadWorld, makeWorld } from "./world.js";
+import "@fontsource-variable/inter/wght.css";
 import "./style.css";
 
 const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map((el) => [el.id, el]));
@@ -18,7 +20,7 @@ const target = new Vector3();
 const cameraGoal = new Vector3();
 const aim = new Vector3();
 const input = { forward: false, back: false, left: false, right: false, brake: false };
-let navigation, world, content, minimap;
+let navigation, world, content, minimap, collectionTour;
 let mode = "menu";
 let vehicle = "gt";
 let driving = true;
@@ -32,6 +34,56 @@ let hudTime = 0;
 let accumulator = 0;
 let paused = false;
 let recovery = null;
+document.body.dataset.view = mode;
+
+function setMode(next) {
+  mode = next;
+  document.body.dataset.view = mode;
+}
+
+function hideDriving() {
+  for (const name of ["view", "reset", "pause", "hud", "game-controls", "mission"]) ui[name].hidden = true;
+  paused = false;
+  keys.clear();
+  setPrompt("");
+  content.root.setEnabled(false);
+  content.gate.setEnabled(false);
+}
+
+function showMenu() {
+  setMode("menu");
+  hideDriving();
+  ui.intro.hidden = true;
+  ui.tour.hidden = true;
+  ui.launch.hidden = false;
+  ui["collection-link"].hidden = true;
+  ui["launch-kicker"].textContent = "The Fjäll Group collection";
+  ui["launch-title"].textContent = "Fjäll City";
+  ui["launch-copy"].textContent = "Tour the villas, visit the solar courtyard and step inside the Fjäll Group EPS factory.";
+  ui.start.textContent = "Start The Solar Run";
+  for (const item of [ui.explore, ui.start, ui.roam, ui.garage, ui["replay-intro"]]) item.hidden = false;
+  collectionTour.renderMenu();
+}
+
+function showTour() {
+  setMode("tour");
+  hideDriving();
+  ui.launch.hidden = true;
+  ui.intro.hidden = true;
+  ui.tour.hidden = false;
+  ui["collection-link"].hidden = true;
+  collectionTour.show();
+}
+
+function playIntro() {
+  setMode("intro");
+  hideDriving();
+  ui.launch.hidden = true;
+  ui.tour.hidden = true;
+  ui["collection-link"].hidden = true;
+  ui.intro.hidden = false;
+  collectionTour.startIntro();
+}
 
 function setPrompt(message) {
   if (message === previousPrompt) return;
@@ -57,8 +109,14 @@ function begin(active) {
   ui["vehicle-name"].textContent = vehicles[vehicle].label;
   quest.reset(active);
   recovery = [spawn, minimap.route[0][1]];
-  mode = "play";
+  setMode("play");
   paused = false;
+  world.camera.fov = .89;
+  content.root.setEnabled(true);
+  ui["collection-link"].hidden = false;
+  ui.tour.hidden = true;
+  ui.intro.hidden = true;
+  ui.pause.setAttribute("aria-label", "Pause game");
   driftScore = 0;
   displayedStep = null;
   placeAt(...recovery);
@@ -88,9 +146,13 @@ function setCockpit(active) {
 }
 
 function modal(title, description, action) {
+  ui["launch-kicker"].textContent = quest.active ? "The Solar Run" : "Free drive";
   ui["launch-title"].textContent = title;
   ui["launch-copy"].textContent = description;
   ui.start.textContent = action;
+  ui.start.hidden = false;
+  ui.explore.hidden = true;
+  ui["replay-intro"].hidden = true;
   ui.garage.hidden = paused;
   ui.roam.hidden = paused;
   ui.load.hidden = true;
@@ -114,7 +176,7 @@ function pause() {
 }
 
 function end() {
-  mode = "result";
+  setMode("result");
   const won = quest.status === "complete";
   const remaining = Math.ceil(quest.remaining);
   modal(won ? "Kit delivered" : "Time’s up",
@@ -252,10 +314,12 @@ function frame() {
       updateHud();
       hudTime = 0;
     }
-  } else if (mode === "menu") {
-    world.camera.position.set(69 + Math.sin(visualTime * .16) * 10, 23.7, 47 + Math.sin(visualTime * .12) * 10);
-    world.camera.setTarget(new Vector3(-7, 7.5, -8));
+  } else if (mode === "intro") {
+    collectionTour.renderIntro();
+  } else if (mode === "tour") {
+    collectionTour.renderTour();
   }
+  content.updateVegetation();
   world.scene.render();
 }
 
@@ -267,6 +331,14 @@ function load(url, method) {
 }
 
 function connectControls() {
+  ui.home.addEventListener("click", showMenu);
+  ui.explore.addEventListener("click", showTour);
+  ui["collection-link"].addEventListener("click", showTour);
+  ui["replay-intro"].addEventListener("click", playIntro);
+  ui["skip-intro"].addEventListener("click", () => {
+    showMenu();
+    ui.explore.focus();
+  });
   ui.start.addEventListener("click", () => paused ? pause() : begin(true));
   ui.roam.addEventListener("click", () => begin(false));
   ui.view.addEventListener("click", () => setCockpit(!cockpit));
@@ -274,6 +346,10 @@ function connectControls() {
   ui.pause.addEventListener("click", pause);
   document.querySelector('[data-action="interact"]').addEventListener("click", interact);
   window.addEventListener("keydown", (event) => {
+    if (mode === "intro" && event.code === "Escape") {
+      showMenu();
+      return;
+    }
     if (mode !== "play") return;
     if (blockedKeys.has(event.code) && !paused && !event.target.closest("button")) event.preventDefault();
     if (event.repeat) return;
@@ -320,22 +396,22 @@ try {
   driver.place(spawn[0], -spawn[1], -2.65, navigation);
   content.place(driver);
   quest.reset(false);
+  collectionTour = makeCollectionTour(ui, world, { endIntro: showMenu });
   connectControls();
   window.addEventListener("resize", () => world.engine.resize());
   await world.scene.whenReadyAsync();
-  world.engine.runRenderLoop(frame);
   document.body.classList.add("ready");
-  ui.start.textContent = "Start the run";
-  ui.start.disabled = false;
-  ui.garage.hidden = false;
-  ui.roam.hidden = false;
+  ui.explore.disabled = false;
   ui.load.hidden = true;
+  if (collectionTour.reducedMotion()) showMenu();
+  else playIntro();
+  world.engine.runRenderLoop(frame);
 } catch (error) {
   world?.engine.dispose();
   document.body.classList.add("failed");
-  ui.start.textContent = "Reload city";
-  ui.start.disabled = false;
-  ui.start.addEventListener("click", () => location.reload());
+  ui.explore.textContent = "Reload city";
+  ui.explore.disabled = false;
+  ui.explore.addEventListener("click", () => location.reload());
   ui.load.textContent = "The city couldn’t load. Reload in a browser with WebGL enabled.";
   console.error(error);
 }

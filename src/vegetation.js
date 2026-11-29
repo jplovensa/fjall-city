@@ -1,0 +1,213 @@
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import "@babylonjs/core/Meshes/thinInstanceMesh.js";
+import { onFactorySite } from "./factory-site.js";
+import { assetRoot, makePbr } from "./render-materials.js";
+
+const CELL = 55;
+
+function rng(seed) {
+  let value = seed;
+  return () => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
+}
+
+function geometry(scene, name, material) {
+  const positions = [], normals = [], indices = [], uvs = [];
+  function quad(corners, normal) {
+    const index = positions.length / 3;
+    positions.push(...corners.flatMap((p) => [p.x, p.y, p.z]));
+    for (let j = 0; j < 4; j++) normals.push(normal.x, normal.y, normal.z);
+    indices.push(index, index + 1, index + 2, index, index + 2, index + 3);
+    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+  }
+  function frondUvs(a, b) {
+    uvs.splice(uvs.length - 8, 8, 0, a, 1, a, 1, b, 0, b);
+  }
+  function tube(levels, sides) {
+    const start = positions.length / 3;
+    for (const [x, y, z, radius, v] of levels) {
+      for (let i = 0; i <= sides; i++) {
+        const angle = i * Math.PI * 2 / sides;
+        const a = Math.cos(angle), b = Math.sin(angle);
+        positions.push(x + radius * a, y, z + radius * b);
+        normals.push(a, 0, b);
+        uvs.push(i / sides, v);
+      }
+    }
+    for (let j = 0; j < levels.length - 1; j++) {
+      for (let i = 0; i < sides; i++) {
+        const k = start + j * (sides + 1) + i;
+        indices.push(k, k + sides + 1, k + 1, k + 1, k + sides + 1, k + sides + 2);
+      }
+    }
+  }
+  function finish() {
+    const m = new Mesh(name, scene);
+    const data = new VertexData();
+    Object.assign(data, { positions, normals, indices, uvs });
+    data.applyToMesh(m);
+    m.material = material;
+    m.isPickable = false;
+    m.setEnabled(false);
+    return m;
+  }
+  return { quad, frondUvs, tube, finish };
+}
+
+function foliageCard(draw, centre, angle, pitch, width, height, normal) {
+  const a = new Vector3(Math.cos(angle), 0, Math.sin(angle)).scale(width * .5);
+  const b = new Vector3(-Math.sin(angle) * Math.sin(pitch), Math.cos(pitch), Math.cos(angle) * Math.sin(pitch))
+    .scale(height * .5);
+  draw.quad([centre.subtract(a).subtract(b), centre.add(a).subtract(b), centre.add(a).add(b), centre.subtract(a).add(b)], normal);
+}
+
+function leafMaterial(scene, id, texture) {
+  const leaf = makePbr(scene, id, [1.12, 1.18, .97], .82);
+  leaf.backFaceCulling = false;
+  leaf.twoSidedLighting = false;
+  leaf.albedoTexture = new Texture(assetRoot + "materials/" + texture + ".webp", scene);
+  leaf.albedoTexture.hasAlpha = true;
+  leaf.albedoTexture.anisotropicFilteringLevel = 8;
+  leaf.useAlphaFromAlbedoTexture = true;
+  leaf.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
+  leaf.alphaCutOff = .26;
+  return leaf;
+}
+
+function broadleaf(scene, material, trunkMaterial, patches) {
+  const random = rng(7293);
+  const near = geometry(scene, "Island tree leaf clusters", material);
+  for (const [x, y, z] of patches) {
+    const normal = new Vector3(x, (y - 1.09) * 1.8, z - .56).normalize();
+    const span = .45 + random() * .60;
+    foliageCard(near, new Vector3(x, y, z), random() * Math.PI * 2, random() * 1.7 - .85, span, span, normal);
+  }
+  const far = geometry(scene, "Island tree distant canopy", material);
+  [[-.92, 2.15, .13], [.29, 2.35, .90], [.99, 2.72, 1.48], [-.40, 2.70, .66], [.23, 2.98, 1.76], [.08, 2.68, -.29]].forEach(([x, y, z]) => {
+    for (const angle of [0, Math.PI / 3, 2 * Math.PI / 3]) {
+      foliageCard(far, new Vector3(x, y, z), angle, .19, 2.10, 1.72, new Vector3(x * .24, .93, z * .22).normalize());
+    }
+  });
+  const bark = geometry(scene, "Island tree distant stem", trunkMaterial);
+  bark.tube([[0, -.11, 0, .24, 0], [.015, .6, .04, .14, .5], [.21, 1.4, .34, .093, 1.2], [.26, 2.15, .46, .032, 1.8]], 6);
+  return { near: near.finish(), far: [far.finish(), bark.finish()] };
+}
+
+function palm(scene, material, bark) {
+  const leaves = geometry(scene, "Curved palm foliage", material);
+  const distant = geometry(scene, "Distant palm foliage", material);
+  const random = rng(7751);
+  for (let i = 0; i < 13; i++) {
+    const azimuth = i * 2.39996;
+    const axis = new Vector3(Math.cos(azimuth), 0, Math.sin(azimuth));
+    const side = new Vector3(-axis.z, 0, axis.x);
+    const length = 1.33 + random() * .80;
+    const rise = .65 + random() * .55;
+    const point = (t, dir) => {
+      const p = axis.scale(t * length).add(new Vector3(.28, 3.54 + Math.sin(Math.PI * t) * rise - .85 * t * t, .14));
+      return p.add(side.scale(dir * (.23 + .30 * Math.sin(Math.PI * t))));
+    };
+    for (const [draw, resolution] of [[leaves, 4], [distant, 1]]) {
+      // Write continuous UVs along the curved blade.
+      for (let j = 0; j < resolution; j++) {
+        const a = j / resolution, b = (j + 1) / resolution;
+        draw.quad([point(a, -1), point(a, 1), point(b, 1), point(b, -1)], new Vector3(-axis.x * .25, .97, -axis.z * .25).normalize());
+        draw.frondUvs(a, b);
+      }
+    }
+  }
+  const stem = geometry(scene, "Tapered and curved palm trunk", bark);
+  const simple = geometry(scene, "Distant palm trunk", bark);
+  const levels = [[0, -.09, 0, .13, 0], [.01, .37, .02, .108, .48], [.045, 1.30, .018, .093, 1.6], [.152, 2.55, .066, .075, 3.1], [.28, 3.55, .14, .085, 4.2]];
+  stem.tube(levels, 9);
+  simple.tube([levels[0], levels[2], levels[4]], 5);
+  return { near: [leaves.finish(), stem.finish()], far: [distant.finish(), simple.finish()] };
+}
+
+export async function buildVegetation({ scene, shadows, camera, lowDetail }, cityMeshes) {
+  const getData = async (name) => {
+    const response = await fetch(assetRoot + name);
+    if (!response.ok) throw new Error("Missing landscape data: " + name);
+    return response.json();
+  };
+  const [planting, patches, result] = await Promise.all([
+    getData("planting.json"), getData("scan-crown.json"),
+    SceneLoader.ImportMeshAsync("", assetRoot, "scan-trunk.glb", scene),
+  ]);
+  const scanned = result.meshes.find((mesh) => mesh.getTotalVertices());
+  scanned.bakeTransformIntoVertices(scanned.computeWorldMatrix(true));
+  scanned.parent = null;
+  scanned.position.setAll(0);
+  scanned.scaling.setAll(1);
+  scanned.rotationQuaternion = Quaternion.Identity();
+  scanned.isPickable = false;
+  scanned.setEnabled(false);
+  scanned.material.backFaceCulling = false;
+
+  const leafy = leafMaterial(scene, "Photographed broadleaf canopy", "foliage");
+  const frond = leafMaterial(scene, "Photographed palm fronds", "palm-frond");
+  const tree = broadleaf(scene, leafy, scanned.material, patches);
+  const palms = palm(scene, frond, scanned.material);
+  const originals = new Set(["city | tree bark"]);
+  for (const mesh of cityMeshes) {
+    const material = mesh.material?.name?.toLowerCase() ?? "";
+    if (/^city \| tree canopy/.test(material) || originals.has(material)) {
+      shadows?.removeShadowCaster(mesh);
+      mesh.setEnabled(false);
+    }
+  }
+
+  const random = rng(771);
+  const grid = new Map();
+  for (const [x, y, z, height, kind] of planting) {
+    if (onFactorySite(x, z)) continue;
+    const col = Math.floor(x / CELL), row = Math.floor(z / CELL);
+    const key = [col, row, kind].join(",");
+    if (!grid.has(key)) grid.set(key, { x: (col + .5) * CELL, z: (row + .5) * CELL, kind, matrices: [] });
+    const scaling = kind ? height / 3.54 : (height + 1.54) / 3.39;
+    const width = scaling * (kind ? .83 : .69) * (.82 + random() * .43);
+    const transform = Matrix.Compose(new Vector3(width, scaling, width),
+      Quaternion.RotationAxis(Vector3.Up(), random() * Math.PI * 2), new Vector3(x, y - .056, z));
+    grid.get(key).matrices.push(...transform.asArray());
+  }
+  for (const chunk of grid.values()) {
+    const matrices = new Float32Array(chunk.matrices);
+    const create = (prototypes, detail) => prototypes.map((prototype) => {
+      const mesh = prototype.clone(detail + " / vegetation", null, true);
+      // Each region owns its instance vertex buffers.
+      mesh.makeGeometryUnique();
+      mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);
+      mesh.receiveShadows = Boolean(shadows);
+      mesh.isPickable = false;
+      if (detail === "near" && shadows && !lowDetail) shadows.addShadowCaster(mesh);
+      mesh.setEnabled(false);
+      return mesh;
+    });
+    chunk.near = create(chunk.kind ? palms.near : [tree.near, scanned], "near");
+    chunk.far = create(chunk.kind ? palms.far : tree.far, "far");
+    chunk.detail = "";
+  }
+
+  let lastX = Infinity, lastZ = Infinity;
+  return function updateVegetation() {
+    const { x, z } = camera.position;
+    if (Math.hypot(x - lastX, z - lastZ) < 12) return;
+    lastX = x;
+    lastZ = z;
+    const limit = lowDetail ? 53 : 91;
+    for (const chunk of grid.values()) {
+      const detail = Math.hypot(x - chunk.x, z - chunk.z) < limit ? "near" : "far";
+      if (detail === chunk.detail) continue;
+      chunk.near.forEach((mesh) => mesh.setEnabled(detail === "near"));
+      chunk.far.forEach((mesh) => mesh.setEnabled(detail === "far"));
+      chunk.detail = detail;
+    }
+  };
+}

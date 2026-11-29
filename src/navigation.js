@@ -1,3 +1,5 @@
+import { factoryTriangles, factoryObstacles } from "./factory-site.js";
+
 // The binary uses Blender X/Y as the ground plane and Z as elevation.
 const CELL = 12;
 
@@ -47,14 +49,25 @@ export class CityNavigation {
     const [drive, walk, blocks] = new Uint32Array(buffer, 0, 3);
     this.roads = new TriangleSurface(new Float32Array(buffer, 12, drive));
     this.footpaths = new TriangleSurface(new Float32Array(buffer, 12 + drive * 4, walk));
-    this.blocks = new Float32Array(buffer, 12 + (drive + walk) * 4, blocks);
+    this.factoryRoads = new TriangleSurface(factoryTriangles(true));
+    this.factoryFloor = new TriangleSurface(factoryTriangles(false));
+    const originalBlocks = new Float32Array(buffer, 12 + (drive + walk) * 4, blocks);
+    const obstacles = factoryObstacles.flatMap(([x0, y0, z0, x1, y1, z1]) => [x0, -z1, y0, x1, -z0, y1]);
+    this.blocks = new Float32Array(blocks + obstacles.length);
+    this.blocks.set(originalBlocks);
+    this.blocks.set(obstacles, blocks);
   }
 
   roadHeight(x, z) {
-    return this.roads.height(x, -z);
+    const road = this.roads.height(x, -z);
+    const apron = this.factoryRoads.height(x, -z);
+    if (road === null) return apron;
+    return apron === null ? road : Math.max(apron, road);
   }
 
   walkHeight(x, z, ceiling = Infinity) {
+    const floor = this.factoryFloor.height(x, -z, ceiling);
+    if (floor !== null) return floor;
     const path = this.footpaths.height(x, -z, ceiling);
     const road = this.roads.height(x, -z, ceiling);
     if (path === null) return road;

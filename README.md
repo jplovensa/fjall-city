@@ -1,6 +1,6 @@
 # Fjäll City
 
-A Babylon.js driving and exploration game set in Fjäll Group’s coastal architectural model. The original chapter, **The Solar Run**, takes you from Arrival Boulevard to Fjäll Hall and then along the lagoon to Solara Tide. Collect the commissioning kit at Fjäll Hall and make the waterfront delivery before the handover.
+A Babylon.js showroom for Fjäll Group’s coastal architectural collection. The opening takes visitors over the coast, Fjäll Hall and Solara Tide before revealing the EPS factory. The collection tour offers viewpoints for six destinations, including the factory exterior, production floor and GX-100 material bench. **The Solar Run** and **Free drive** are available from the opening menu.
 
 ## Play locally
 
@@ -23,7 +23,7 @@ Open the local URL printed by Vite. For a production package, run `npm run build
 | Esc | Pause or resume. |
 | Touch | On-screen steering, pedals, handbrake and interaction. |
 
-Choose **GT** for a looser rear end or **Touring** for more grip. **Free roam** removes the timer and mission checkpoints. The driving surface follows the original asphalt geometry and the pedestrian surface includes surrounding terrain and paths. The minimap shows the route and the current marker.
+Choose **GT** for a looser rear end or **Touring** for more grip. **Free roam** removes the timer and mission checkpoints. The driving surface follows the original asphalt geometry and the pedestrian surface includes surrounding terrain and paths. The minimap shows the route, the current marker and the EPS factory turn-off from Arrival Boulevard.
 
 ## Blender pipeline
 
@@ -37,3 +37,8 @@ node tools/optimize_city.mjs /tmp/fjall-city-assets/fjall-city.glb public/assets
 ```
 
 The game GLB keeps the architectural geometry and reduces the polygon count of the crowd for real-time rendering. The editable Blender scene keeps the full-detail crowd. If you change the road geometry, regenerate the navigation and road map assets and check the quest markers and minimap route against the new roads.
+
+
+## Showroom assets
+
+The original planting positions are extracted from the city source with `tools/extract_planting.py`. The browser uses an optimised scanned tree trunk with textured 3D leaf clusters and palm fronds. Nearby and distant vegetation variants share geometry and switch by region as the camera moves. `tools/prepare_tree.mjs` packs the scanned data. `tools/prepare_surface_maps.py` prepares the browser materials and the photographed leaf atlases. Source and licence links are in [ASSET_CREDITS.md](ASSET_CREDITS.md).

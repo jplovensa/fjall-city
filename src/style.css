@@ -82,3 +82,84 @@ kbd { margin: 0 3px 0 6px; padding: 2px 4px; border-radius: 3px; border: 1px sol
   .launch-actions { margin-top: 10px; }
   .load { margin-top: 7px; }
 }
+
+/* The collection opens full-screen over the live city, with the driving HUD
+   shown only while the visitor is driving or walking. */
+:root {
+  font-family: "Inter Variable", Inter, "Helvetica Neue", Arial, sans-serif;
+  --acid: #82ddc5;
+  --muted: #bdcdc8;
+  --panel: #111b1bed;
+}
+.vignette {
+  background: linear-gradient(180deg, #111d22b3, transparent 18%, transparent 58%, #101b1aa3);
+}
+body[data-view="menu"] .vignette {
+  background: linear-gradient(90deg, #0e181bd1 0%, #0f181b49 37%, transparent 75%),
+    linear-gradient(180deg, #132a30a3, transparent 25%, transparent 57%, #0a1216aa);
+}
+body:not(.ready) .vignette {
+  background: linear-gradient(90deg, #121b19f2, #18282455 68%, #17211f22), var(--poster) center 52% / cover;
+}
+body.failed .vignette { background: #17201d; }
+.topbar { left: max(32px, env(safe-area-inset-left)); right: max(32px, env(safe-area-inset-right)); }
+.brand {
+  display: inline-flex; align-items: center; gap: 13px; border: 0; padding: 5px 0;
+  background: transparent; border-radius: 0;
+}
+.brand:hover { background: transparent; }
+.brand img { display: block; width: 124px; height: auto; filter: drop-shadow(0 2px 4px #101b1c5c); }
+.brand span { margin: 0; padding-left: 13px; border-color: #e7f6f268; font-size: 10px; letter-spacing: .18em; }
+.panel { border-color: #b2e1d13b; box-shadow: 0 18px 60px #070e146b; }
+.launch { width: min(500px, calc(100% - 44px)); padding: clamp(25px, 4vw, 45px); bottom: max(7vh, 30px); }
+.launch h1 { font-size: clamp(44px, 8vw, 86px); margin: 16px 0 14px; }
+.launch > p:not(.kicker):not(.load) { font-size: 14px; max-width: 38ch; }
+.launch-actions { flex-wrap: wrap; }
+.launch-actions button { min-height: 43px; }
+.primary { color: #102722; }
+.primary:hover { background: #b8f4e4; }
+.text-button { color: var(--muted); background: transparent; border: 0; padding: 9px 0 0; font-size: 11px; }
+.text-button:hover { background: transparent; color: #fff; }
+button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
+#intro { position: fixed; inset: 0; z-index: 10; background: linear-gradient(180deg,#0e191ca6,transparent 28%,transparent 70%,#0e191cc5); }
+#intro-veil { position: absolute; inset: 0; background: #091417; pointer-events: none; }
+#intro-card { pointer-events: none; position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; transform: translateY(-2%); transition: opacity .68s; text-shadow: 0 6px 50px #060e11; }
+#intro-card img { display: block; width: clamp(126px, 17vw, 218px); filter: drop-shadow(0 1px 10px #102223aa); }
+#intro-card h1 { margin: 20px 0 0; font-size: clamp(53px, 14vw, 174px); font-weight: 730; letter-spacing: -.087em; }
+#intro-card.departed { opacity: 0; }
+.intro-toolbar { position: absolute; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; inset: auto max(26px, 5vw) max(33px, env(safe-area-inset-bottom)); }
+#intro-caption { font-size: clamp(14px, 2vw, 25px); letter-spacing: -.035em; font-weight: 620; text-shadow: 0 2px 18px black; }
+#intro-progress { position: absolute; transform-origin: left; background: var(--acid); height: 3px; inset: auto 0 0; }
+.tour-description { width: min(375px, calc(100vw - 48px)); padding: 22px; position: fixed; top: 84px; left: 32px; }
+.tour-description h1 { font-size: clamp(28px, 4vw, 51px); margin: 11px 0; line-height: .99; }
+#tour-copy { color: #dbe5e1; line-height: 1.45; font-size: 13px; }
+.tour-views { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
+.tour-views button { padding: 8px 9px; font-size: 11px; }
+.collection-dock { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); left: 32px; right: 32px; max-width: 920px; margin: 0 auto; padding: 12px 16px; }
+.site-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 9px; }
+.site-list button { min-height: 40px; min-width: 0; line-height: 1.25; padding: 6px 7px; font-size: 11px; }
+@media (max-width: 670px) {
+  .topbar { left: 13px; right: 13px; }
+  .brand { gap: 8px; }
+  .brand img { width: 87px; }
+  .brand span { font-size: 8px; letter-spacing: .10em; padding-left: 8px; }
+  .topbar .actions { gap: 3px; }
+  .topbar .actions button { font-size: 10px; }
+  .launch { left: 15px; width: min(430px, calc(100vw - 30px)); padding: 21px; bottom: max(20px, env(safe-area-inset-bottom)); }
+  .tour-description { top: 58px; left: 12px; padding: 12px; width: min(331px, calc(100vw - 24px)); }
+  .tour-description h1 { margin: 7px 0; }
+  #tour-copy { font-size: 12px; }
+  .tour-views { margin-top: 9px; }
+  .collection-dock { left: 12px; right: 12px; bottom: max(13px, env(safe-area-inset-bottom)); padding: 10px 11px; }
+  .site-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .site-list button { min-height: 32px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .launch { padding: 15px 20px; bottom: 11px; }
+  .launch h1 { font-size: 42px; margin: 7px 0; }
+  .launch-actions { margin-top: 8px; }
+  .tour-description { top: 56px; left: 13px; width: min(300px, 44vw); padding: 10px 13px; }
+  .tour-description h1 { font-size: 27px; }
+  .collection-dock { left: 13px; right: 13px; bottom: 9px; padding: 8px 11px; }
+  .site-list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}

@@ -24,7 +24,11 @@ import { MeshoptCompression } from "@babylonjs/core/Meshes/Compression/meshoptCo
 
 import { vehicles } from "./driver.js";
 
-export const assets = new URL(import.meta.env.BASE_URL + "assets/", window.location.href).href;
+import { buildFactory } from "./factory.js";
+import { buildVegetation } from "./vegetation.js";
+import { assetRoot, refineCityMaterials } from "./render-materials.js";
+
+export const assets = assetRoot;
 MeshoptCompression.Configuration.decoder.url = assets + "meshopt-decoder.js";
 
 export function makeWorld(canvas) {
@@ -37,14 +41,14 @@ export function makeWorld(canvas) {
   scene.clearColor = new Color4(.54, .66, .74, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogColor = new Color3(.55, .65, .68);
-  scene.fogDensity = .0014;
+  scene.fogDensity = .00118;
   scene.skipPointerMovePicking = true;
   scene.skipPointerDownPicking = true;
   scene.skipPointerUpPicking = true;
   scene.ambientColor = new Color3(.33, .35, .32);
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
   scene.imageProcessingConfiguration.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  scene.imageProcessingConfiguration.exposure = .93;
+  scene.imageProcessingConfiguration.exposure = 1.06;
   scene.imageProcessingConfiguration.contrast = 1.06;
 
   const camera = new FreeCamera("Camera", new Vector3(68, 24, 48), scene);
@@ -54,17 +58,18 @@ export function makeWorld(canvas) {
   camera.fov = .89;
   const sun = new DirectionalLight("Coastal sun", new Vector3(.61, -.74, -.32), scene);
   sun.position = new Vector3(-105, 130, 51);
-  sun.intensity = 2.45;
-  sun.diffuse = new Color3(1, .83, .62);
+  sun.intensity = 2.14;
+  sun.diffuse = new Color3(1, .93, .79);
   sun.shadowMinZ = 1;
   sun.shadowMaxZ = 265;
-  sun.shadowFrustumSize = 100;
+  sun.shadowFrustumSize = 136;
   const fill = new HemisphericLight("Skylight", new Vector3(0, 1, -.3), scene);
-  fill.intensity = .60;
+  fill.intensity = .72;
   fill.diffuse = new Color3(.77, .88, 1);
   fill.groundColor = new Color3(.22, .20, .14);
 
-  const shadows = mobile || software ? null : new ShadowGenerator(1024, sun);
+  const lowDetail = mobile || software;
+  const shadows = lowDetail ? null : new ShadowGenerator(1536, sun);
   if (shadows) {
     shadows.usePercentageCloserFiltering = true;
     shadows.filteringQuality = ShadowGenerator.QUALITY_LOW;
@@ -75,10 +80,14 @@ export function makeWorld(canvas) {
 
   const reflection = new HDRCubeTexture(assets + "coastal-sky.hdr", scene, 128, false, true, false, true);
   scene.environmentTexture = reflection;
-  scene.environmentIntensity = .71;
-  const skybox = scene.createDefaultSkybox(reflection, true, 4800, .2, false);
-  if (skybox) skybox.applyFog = false;
-  return { engine, scene, camera, sun, shadows };
+  scene.environmentIntensity = .82;
+  const sky = new HDRCubeTexture(assets + "coastal-clouds.hdr", scene, lowDetail ? 128 : 256, false, false, false, false);
+  const skybox = scene.createDefaultSkybox(sky, true, 4800, 0, false);
+  if (skybox) {
+    skybox.applyFog = false;
+    skybox.material.primaryColor?.set(.92, .96, 1.0);
+  }
+  return { engine, scene, camera, sun, shadows, lowDetail };
 }
 
 export async function loadWorld(world, progress) {
@@ -126,6 +135,11 @@ export async function loadWorld(world, progress) {
     mesh.freezeWorldMatrix();
   }
 
+  refineCityMaterials(city.meshes);
+  buildFactory(world);
+  const updateVegetation = await buildVegetation(world, city.meshes);
+  updateVegetation();
+
   const root = new TransformNode("Player vehicle", scene);
   car.meshes[0].parent = root;
   const nodes = [...car.meshes, ...car.transformNodes];
@@ -156,7 +170,7 @@ export async function loadWorld(world, progress) {
   gate.setEnabled(false);
 
   return {
-    root, gate,
+    root, gate, updateVegetation,
     setCockpit(active) {
       if (shellGlass instanceof AbstractMesh) shellGlass.isVisible = !active;
     },

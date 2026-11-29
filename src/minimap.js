@@ -1,3 +1,5 @@
+import { factoryPaving } from "./factory-site.js";
+
 export class Minimap {
   constructor(canvas, roads, route) {
     this.route = route;
@@ -38,9 +40,14 @@ export class Minimap {
         ctx.fill();
       }
     }
+    for (const area of factoryPaving) {
+      ctx.beginPath();
+      for (const [x, , z] of area.corners) ctx.lineTo(...this.project(x, -z));
+      ctx.fill();
+    }
     ctx.font = "9px system-ui";
     ctx.fillStyle = "#d9e2d2";
-    for (const [x, y, name] of [[-37, 0, "Fjäll Hall"], [151, 78, "Solara Tide"], [-212, -91, "Forest"], [-204, 39, "Civic Quarter"]]) {
+    for (const [x, y, name] of [[-37, 0, "Fjäll Hall"], [151, 78, "Solara Tide"], [63, -174, "EPS factory"], [-212, -91, "Forest"], [-204, 39, "Civic Quarter"]]) {
       ctx.fillText(name, ...this.project(x, y));
     }
   }
