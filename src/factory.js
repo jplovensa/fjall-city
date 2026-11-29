@@ -35,6 +35,10 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   const kraft = finish("Factory / skids and spacers", [.40, .23, .10], .86);
   const glass = finish("Factory / translucent facade", [.61, .74, .77], .19, 0);
   setArchitecturalGlass(glass, [.61, .74, .77], .46);
+  const teal = finish("Factory / oxidised teal facade", [.045,.25,.23], .34, .46);
+  const bronze = finish("Factory / brushed champagne bronze", [.47,.37,.22], .32, .67);
+  const facadeGlass = finish("Factory / daylight glass", [.48,.69,.70], .19);
+  setArchitecturalGlass(facadeGlass,[.54,.71,.72],.24);
   const pv = finish("Factory / photovoltaic glass", [.032, .087, .12], .21, .48);
   const backplate = finish("Factory / signage backing", [.023, .053, .05], .79);
   const led = finish("Factory / linear lights", [.85, .94, 1], .28);
@@ -136,10 +140,20 @@ export function buildFactory({ scene, shadows, lowDetail }) {
     beam("Continuous rainwater gutter", trim, [-21.9, 9.09, side * 17.38], [21.9, 9.09, side * 17.38], .18, .31);
   }
   box("Western service wall", zinc, -21.04, 4.50, 0, .28, 9, 34.2);
-  box("Facade sign band", steel, 21.05, 7.56, 0, .30, 2.70, 34.1);
+  box("Facade sign band", teal, 21.18, 7.54, 0, .32, 2.47, 34.25);
+  box("Black parapet cap", steel, 21.37, 8.80, 0, .62, .17, 34.46);
+  box("Low shadow reveal", steel, 21.37, 6.291, 0, .46, .095, 34.46);
+  for (const z of [-13.05,-6.53,0,6.53,13.05]) {
+    box("Upper steel daylight rail", steel, 21.25, 9.659, z, .29, .13, 6.48);
+    box("Daylight ribbon", facadeGlass, 21.29, 9.237, z, .037, .738, 6.42);
+    box("Bronze clerestory mullion", bronze, 21.319, 9.24, z - 3.21, .124, .82, .09);
+  }
   for (const [z, length] of [[-16.15, 1.72], [-6.10, 4.83], [5.28, 6.08], [15.88, 2.48]]) {
     box("Loading elevation pier", zinc, 21, 3.0, z, .32, 6, length);
     box("Insulated cladding base", concrete, 21.16, .55, z, .22, 1.10, length);
+    for(let a=-length/2+.15;a<length/2;a+=.36) {
+      box("Raised facade rain screen fin", bronze, 21.35, 3.35, z+a, .16,4.58,.053);
+    }
   }
   for (const z of [-11.9, -.7, 11.4]) {
     box("Loading frame lintel", trim, 21, 5.65, z, .49, .22, 6.08);
@@ -150,6 +164,15 @@ export function buildFactory({ scene, shadows, lowDetail }) {
     }
   }
   box("Loading canopy", steel, 24.0, 6.12, 0, 6.15, .20, 34.6);
+  box("Teal canopy nosing", teal, 27.085, 6.105, 0, .20, .29, 34.72);
+  for(const z of [-11.9,-.70,11.4]) {
+    box("Warm canopy strip",led,25.62,5.99,z,.054,.028,4.88);
+  }
+  for(const z of [-14.66,-9.14]) {
+    box("Visitor entrance portal jamb",steel,21.39,2.56,z,.575,5.12,.166);
+  }
+  box("Visitor entrance portal header",steel,21.39,5.12,-11.90,.56,.183,5.68);
+  for(const z of [-14.5,-9.3]) box("Entrance marker light",led,21.68,2.88,z,.021,2.25,.050);
   for (const z of [-16.7, -6.1, 5.1, 16.7]) {
     box("Canopy post", steel, 26.5, 3.01, z, .31, 6.02, .31);
     beam("Canopy brace", trim, [22.1, 6.06, z], [26.5, 4.69, z], .16);
@@ -254,8 +277,10 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   }
   box("Material display table", steel, 12.1, .50, 10.3, 5.4, 1.0, 2.95);
   box("Exposed EPS core", chalk, 12.1, 1.24, 10.3, 3.95, .42, 2.12);
-  box("Composite facing sample", concrete, 11.66, 1.48, 10.3, 3.07, .075, 2.12);
-  box("Outer facing sample", trim, 11.30, 1.53, 10.3, 2.35, .043, 2.12);
+  box("Amber PU bond sample", signal, 11.67, 1.466, 10.3, 3.06, .017, 2.11);
+  for(let z=9.27;z<11.35;z+=.097) box("Fibreglass strand",bronze,11.57,1.485,z,2.87,.011,.015);
+  for(let x=10.19;x<13.03;x+=.10) box("Fibreglass cross-weave",bronze,x,1.491,10.3,.014,.011,2.10);
+  box("Kalsi facing sample", concrete, 11.29, 1.526, 10.3, 2.27, .062, 2.12);
   box("Full EPS panel stack", foam, 15.8, 1.39, 13.27, 4.03, 2.55, 2.05);
   for (let y = .29; y < 2.6; y += .18) box("Panel joint reveal", chalk, 17.82, y, 13.27, .03, .025, 2.07);
 
@@ -300,12 +325,15 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   const logoPlane = CreatePlane("Fjäll Group sign", { width: 6.85, height: 1.74 }, scene);
   logoPlane.parent = root;
   logoPlane.material = sign;
-  logoPlane.position.set(21.389, 7.58, -5.55);
+  logoPlane.position.set(21.405, 7.58, -5.55);
   logoPlane.rotation.y = -Math.PI / 2;
   logoPlane.isPickable = false;
-  label("Public factory name", "EPS FACTORY", 21.256, 7.57, 8.65, 12.0, 2.25);
+  label("Public factory name", "EPS FACTORY", 21.389, 7.74, 7.55, 12.1, 1.62);
+  label("GX-100 facility sign", "GX-100 PANEL WORKS", 21.389, 7.14, 7.55, 11.1, .70, "#c6e5db");
+  label("Visitor entrance sign", "VISITOR ENTRANCE", 21.682, 5.106, -11.9, 4.99, .55);
   label("Interior bead station name", "BEAD HANDLING", -12.98, 5.37, -11.85, 5.9, 1.0);
   label("Interior finishing name", "BLOCK MOULDING & CUTTING", -5.95, 5.17, -2.29, 11.0, 1.15);
+  label("GX-100 layup line sign", "GX-100 · LAYUP & PRESS", 12.00, 3.02, 3.54, 4.88, .88);
   label("Assembly bay name", "PANEL ASSEMBLY BAY", 3.05, 3.05, 9.25, 5.8, .91);
   label("Materials bench name", "EPS & GX-100", 13.0, 2.59, 10.25, 4.85, .88);
   for (const [material, meshes] of chunks) {
@@ -317,7 +345,7 @@ export function buildFactory({ scene, shadows, lowDetail }) {
     merged.isPickable = false;
     merged.freezeWorldMatrix();
     shells.push(merged);
-    if (shadows && ![led, power, glass, signal].includes(material)) shadows.addShadowCaster(merged);
+    if (shadows && ![led, power, glass, facadeGlass, signal].includes(material)) shadows.addShadowCaster(merged);
   }
   return [[-9, -6], [9.5, 7]].map(([x, z]) => {
     const light = new PointLight("Factory bay lighting", new Vector3(site.x + x, site.y + 6.8, site.z + z), scene);

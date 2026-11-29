@@ -1,6 +1,6 @@
 """Author the EPS panel assembly exhibit and its two weighted workers in Blender.
 
-blender -b -t 8 -P tools/build_assembly_exhibit.py -- maya-unpacked.glb assembly.glb assembly.blend
+blender -b -t 8 -P tools/build_assembly_exhibit.py -- sam-unpacked.glb assembly.glb assembly.blend
 """
 import math
 import sys
@@ -16,7 +16,6 @@ scene = bpy.context.scene
 scene.render.fps = 24
 scene.frame_start, scene.frame_end = 0, 288
 original = next(item for item in scene.objects if item.type == "ARMATURE")
-base_height = original.scale.z
 
 def sample_clip(label):
     action = next(clip for clip in bpy.data.actions if clip.name.startswith(label))
@@ -131,8 +130,8 @@ def add_helmet(rig, color, label):
     parent_bone(brim,rig,"head")
 
 for label, scale, garment, helmet in [
-    ("Panel installer", .98, (.97,.42,.075), (.93,.68,.105)),
-    ("Assembly technician", 1.045, (.57,.74,.19), (.91,.93,.89)),
+    ("Panel installer", .98, (1.0,.57,.13), (.93,.68,.105)),
+    ("Assembly technician", 1.045, (.61,.91,.43), (.91,.93,.89)),
 ]:
     rig = original.copy()
     rig.data = original.data.copy()
@@ -150,9 +149,9 @@ for label, scale, garment, helmet in [
             if modifier.type == "ARMATURE":
                 modifier.object = rig
         for index, material in enumerate(duplicate.data.materials):
-            if "satin full-length" in material.name:
+            if "original top" in material.name:
                 duplicate.data.materials[index] = recolour(material,label+" high visibility workwear",garment)
-            elif "tailored trousers" in material.name:
+            elif "original bottom" in material.name:
                 duplicate.data.materials[index] = recolour(material,label+" graphite work trousers",(.19,.24,.23))
     for bone in rig.pose.bones:
         bone.rotation_mode="QUATERNION"
@@ -177,6 +176,8 @@ for prefix,root_x,width,root in [
         box(prefix+" • EPS core",(root_x,0,z),(width,.137,1.97),eps,.009),
         box(prefix+" • front facing",(root_x,-.084,z),(width,.018,1.97),face,.003),
         box(prefix+" • back facing",(root_x,.084,z),(width,.018,1.97),face,.003),
+        box(prefix+" • adhesive and mesh line A",(root_x,-.071,z),(width,.005,1.97),mark,.001),
+        box(prefix+" • adhesive and mesh line B",(root_x,.071,z),(width,.005,1.97),mark,.001),
         box(prefix+" • edge profile",(root_x+width/2-.016,0,z),(.025,.154,1.97),endcap,.003),
     ]
     if root:
@@ -229,33 +230,52 @@ def reach(rig, side, world_goal, amount):
     aim_joint(fore,wrist.head-fore.head,shoulder+axis*d-fore.head)
     bpy.context.view_layer.update()
 
-for frame in range(0,289,3):
+def blend_pose(a, b, weight):
+    p, q, scale = a.decompose()
+    other_p, other_q, other_scale = b.decompose()
+    return Matrix.LocRotScale(p.lerp(other_p,weight), q.slerp(other_q,weight),
+                              scale.lerp(other_scale,weight))
+
+for frame in range(0,289,2):
     t=frame/24
     align=range_t(t,3.5,7.7)
     lift=range_t(t,3.0,4.0)*(1-range_t(t,7.1,8.2))
-    first=range_t(t,0,2.5)
-    retreat=range_t(t,9.9,12)
+    retreat=range_t(t,10.25,12)
     panel_x=1.38-.662*align
     assembly.location=(panel_x,-.016*(1-align),1.152+.036*lift)
     assembly.rotation_euler.y=math.radians(-1.15)*lift
     assembly.keyframe_insert(data_path="location",frame=frame)
     assembly.keyframe_insert(data_path="rotation_euler",frame=frame)
     for index,rig in enumerate(actors):
-        walk=0<t<2.5 if index else 0<t<1.3
-        frames=gait if walk else rest
-        sample=frames[round(t*12)%len(frames)]
-        for name,mat in sample.items():
-            rig.pose.bones[name].matrix_basis=mat
+        approach_end=2.42 if index else 1.62
+        approach=range_t(t,.13,approach_end)
+        walk_in=range_t(t,.10,.55)*(1-range_t(t,approach_end-.39,approach_end))
+        side_step=range_t(t,3.68,4.08)*(1-range_t(t,5.52,6.08)) if index else 0
+        step_back=range_t(t,10.28,10.63)*(1-range_t(t,11.67,12.0))
+        move=max(walk_in,side_step*.55,step_back*.73)
+        gait_time=t*.72 if t<3.5 else (t-3.5)*.85 if t<7.8 else (t-10.05)
+        walk_sample=gait[round(gait_time*12)%24]
+        idle=rest[round(t*8)%24]
+        for name,mat in idle.items():
+            rig.pose.bones[name].matrix_basis=blend_pose(mat,walk_sample[name],move)
+        shuffle=range_t(t,3.65,6.05)
         if index:
-            rig.location=(1.44-.15*first-.652*align+.14*retreat,-1.48+.99*first-.52*retreat,0)
-            rig.rotation_euler.z=math.pi+.24+.21*align+.12*retreat
+            rig.location=(1.45-.16*approach-.490*shuffle+.17*retreat,
+                          -1.64+1.07*approach-.52*retreat,0)
+            rig.rotation_euler.z=math.pi+.22+.13*align+.26*retreat
         else:
-            rig.location=(-.52+.14*first,-.92+.42*first-.33*retreat,0)
-            rig.rotation_euler.z=math.pi-.26-.16*retreat
+            rig.location=(-.55+.13*approach,-1.12+.55*approach-.30*retreat,0)
+            rig.rotation_euler.z=math.pi-.19-.25*retreat
+        checking=range_t(t,7.70,8.50)*(1-range_t(t,9.45,10.18))
+        head=rig.pose.bones["head"]
+        head.rotation_quaternion @= Quaternion((1,0,0),(-.055 if index else -.09)*checking)
+        shoulder=rig.pose.bones["spine_03"]
+        shoulder.rotation_quaternion @= Quaternion((0,0,1),(-.055 if index else .05)*checking)
         bpy.context.view_layer.update()
-        hand_mix=range_t(t,1.65 if not index else 2.25,3.23)*(1-range_t(t,9.3,10.48))
+        hand_mix=range_t(t,1.48 if not index else 2.18,3.30)
         if hand_mix>.001:
             for side in ["l","r"]:
+                release=range_t(t,8.04 if side=="r" else 9.27,9.14 if side=="r" else 10.38)
                 if index:
                     x=panel_x+(-.35 if side=="l" else .11)
                     y=-.115+.011*align
@@ -264,7 +284,13 @@ for frame in range(0,289,3):
                     x=-.61 if side=="l" else -.21
                     y=-.115
                     z=1.255+(.065 if side=="r" else -.155)
-                reach(rig,side,(x,y,z),hand_mix)
+                # Release hands independently and bring the leading hand to
+                # the seam as the crew inspects it.
+                if side=="r" and index and 8.0<t<10.1:
+                    x=x*(1-checking)+checking*.20
+                    z+=.27*checking
+                    release*=1-.48*checking
+                reach(rig,side,(x,y,z),hand_mix*(1-release))
         rig.keyframe_insert(data_path="location",frame=frame)
         rig.keyframe_insert(data_path="rotation_euler",frame=frame)
         for bone in rig.pose.bones:

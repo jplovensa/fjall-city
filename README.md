@@ -33,7 +33,9 @@ Forest Sanctuary includes the furnished courtyard, living and dining pavilion, k
 
 Veil of Light’s entrance, living room and dining area share one walkable ground floor. Choose **Stair and loft** to start on the upper floor. The Family Estate also uses dedicated viewpoints to start on its different levels.
 
-At the **Fjäll Group EPS Factory**, **Run the production line** follows bead receiving, pre-expansion, conditioning, block moulding, cooling and inspection, cutting, and pallet dispatch. **Watch panel assembly** follows two workers guiding a composite panel into a demonstration jig and checking the joint. Both exhibits have chapter selection, playback controls, and a timeline. The factory is a showroom concept with compressed stage timing.
+At the **Fjäll Group EPS Factory**, **Run the GX-100 production line** follows bead receiving, pre-expansion, conditioning, block moulding, cooling, inspection and EPS cutting. The composite line stages the Kalsi facings, applies PU adhesive, lays fibreglass mesh, adds the EPS core, presses the panel and reveals its cross-section. **Watch panel assembly** follows two installers approaching, seating and checking the panel joint. Both exhibits support chapter selection, pause and timeline scrubbing. The line illustrates the material sequence with compressed timing and enlarged cross-sections.
+
+The factory apron connects on foot to GreenShift Studio, the Workers’ Shelter and the Fjäll Group Office. The office interprets the Jakarta concept board in 3D with its oval reception, teal cove lighting, material galleries, workspace, meeting room and skyline art.
 
 ## Blender pipeline
 
@@ -48,7 +50,7 @@ node tools/optimize_city.mjs /tmp/fjall-city-assets/fjall-city.glb public/assets
 
 The game GLB preserves full-precision positions when compressing the scene. It removes placeholder tree meshes superseded by the scanned planting and reduces the distant crowd for real-time rendering. The editable Blender scene keeps the full-detail crowd. If you change the road geometry, regenerate the navigation and road map assets and check the quest markers and minimap route against the new roads.
 
-`tools/repair_collection.py` audits named collection meshes and removes coincident or degenerate faces before a Blender bake. Keep walk-zone geometry in sync with the repaired file. To regenerate the assembly animation, use `tools/unpack_worker.mjs` on the rigged GLB, bake the two workers and panel with `tools/build_assembly_exhibit.py`, then run `tools/optimize_assembly.mjs` on the exported GLB.
+`tools/repair_collection.py` audits named collection meshes and removes coincident or degenerate faces before a Blender bake. Keep walk-zone geometry in sync with the repaired file. To regenerate the assembly animation, use `tools/unpack_worker.mjs` on the CC0 Sam rig, bake the two installers and panel with `tools/build_assembly_exhibit.py`, then run `tools/optimize_assembly.mjs` on the exported GLB to create `public/assets/gx100-installers.glb`. The optimisation uses ImageMagick’s `convert` for oversized textures.
 
 The Blender bake applies `tools/finish_architecture.py` to the original district meshes. It adds fitted terrace courses, raised roof seams and remodelled terrace upholstery, and assigns separate finishes to the main architectural surfaces. Six rigged courtyard guests load when a visitor approaches Fjäll Hall. Their source credits are recorded in [ASSET_CREDITS.md](ASSET_CREDITS.md).
 

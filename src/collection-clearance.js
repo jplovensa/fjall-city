@@ -1,3 +1,4 @@
+import { inCampusPlot } from "./campus-site.js";
 import { showroomSites } from "./showroom-sites.js";
 
 // Reserve each building footprint plus enough room for its eaves and the
@@ -19,7 +20,7 @@ function onPlot(x, z, [east, , south, angle], [left, right, near, far]) {
 }
 
 export function blocksPlanting(x, z) {
-  return originalPlots.some(([west,north,east,south]) => x >= west && x <= east && z >= north && z <= south) ||
+  return inCampusPlot(x,z) || originalPlots.some(([west,north,east,south]) => x >= west && x <= east && z >= north && z <= south) ||
     Object.entries(footprints).some(([id,bounds]) =>
       showroomSites[id].plots.some(plot => onPlot(x, z, plot, bounds)));
 }

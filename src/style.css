@@ -135,8 +135,8 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
 #tour-copy { color: #dbe5e1; line-height: 1.45; font-size: 13px; }
 .tour-views { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
 .tour-views button { padding: 8px 9px; font-size: 11px; }
-.collection-dock { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); left: 32px; right: 32px; max-width: 920px; margin: 0 auto; padding: 12px 16px; }
-.site-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 9px; }
+.collection-dock { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); left: 32px; right: 32px; max-width: 1090px; margin: 0 auto; padding: 12px 16px; }
+.site-list { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; margin-top: 9px; }
 .site-list button { min-height: 40px; min-width: 0; line-height: 1.25; padding: 6px 7px; font-size: 11px; }
 @media (max-width: 670px) {
   .topbar { left: 13px; right: 13px; }
@@ -161,7 +161,7 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
   .tour-description { top: 56px; left: 13px; width: min(300px, 44vw); padding: 10px 13px; }
   .tour-description h1 { font-size: 27px; }
   .collection-dock { left: 13px; right: 13px; bottom: 9px; padding: 8px 11px; }
-  .site-list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .site-list { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 }
 
 .visit-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; }
@@ -177,7 +177,7 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
 @media (pointer: coarse) {
   .walk-dpad {
     display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px);
-    gap: 4px; position: fixed; bottom: max(144px, calc(env(safe-area-inset-bottom) + 132px)); left: 13px;
+    gap: 4px; position: fixed; bottom: max(173px, calc(env(safe-area-inset-bottom) + 161px)); left: 13px;
   }
   .walk-dpad button { padding: 0; font-size: 13px; touch-action: none; }
   .walk-dpad button:first-child { grid-column: 2; }
@@ -189,7 +189,7 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
 
 .factory-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
 .factory-actions button { font-size: 11px; padding: 8px 9px; min-height: 34px; }
-.factory-demo { position: fixed; top: 86px; left: 32px; width: min(380px, calc(100vw - 54px)); padding: 16px; }
+.factory-demo { position: fixed; top: 86px; left: 32px; width: min(380px, calc(100vw - 54px)); max-height: calc(100dvh - 180px); overflow: auto; padding: 16px; }
 .demo-header { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .demo-header button { padding: 7px; font-size: 10px; flex: none; }
 .factory-demo h2 { margin: 10px 0 7px; font-size: clamp(23px, 3.2vw, 41px); line-height: .99; }

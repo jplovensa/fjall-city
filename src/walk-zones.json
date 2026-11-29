@@ -6,5 +6,5 @@
   "estate": {"bounds": [82, -89, 142, -46], "roots": ["Solara Tide | Family Estate"], "detailedWalls": true},
   "waterfront": {"bounds": [80, -150, 188, -112], "roots": ["10 | Solara Tide Waterfront"], "detailedWalls": true, "minHeight": 4.55},
   "suites": {"bounds": [78, -92, 195, -8], "roots": ["10 | Solara Tide Waterfront"], "detailedWalls": true},
-  "factory": {"bounds": [99.05, 146.05, 154, 183.95], "roots": []}
+  "campus": {"bounds": [99.05, 146.05, 177, 215.05], "roots": [], "siteFloor": true, "minHeight": 7.42}
 }

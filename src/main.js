@@ -61,7 +61,7 @@ function showMenu() {
   ui["collection-link"].hidden = true;
   ui["launch-kicker"].textContent = "The Fjäll Group collection";
   ui["launch-title"].textContent = "Fjäll City";
-  ui["launch-copy"].textContent = "Tour the villas, visit the solar courtyard and step inside the Fjäll Group EPS factory.";
+  ui["launch-copy"].textContent = "Tour the villas, follow the GX-100 production line and visit the Fjäll Group campus.";
   ui.start.textContent = "Start The Solar Run";
   for (const item of [ui.explore, ui.start, ui.roam, ui.garage, ui["replay-intro"]]) item.hidden = false;
   collectionTour.renderMenu();

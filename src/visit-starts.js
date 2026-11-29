@@ -1,3 +1,4 @@
+import { campus, campusPoint } from "./campus-site.js";
 import { veilPoint } from "./veil-site.js";
 import { showroomPointAt, showroomRooms, solaraSites } from "./showroom-sites.js";
 
@@ -13,7 +14,15 @@ const veilStart = (feet, target) => {
 
 // First-person starting points use the same metre-scale coordinates as the
 // city model. Secondary viewpoints can start visitors closer to a detail.
+const campusStarts = id => campus[id].rooms.map(([, , target, feet]) => {
+  const [x,,z]=campusPoint(id,target);
+  return { zone:"campus", feet:campusPoint(id,feet), look:[x,z] };
+});
+
 export const visitStarts = {
+  studio: campusStarts("studio"),
+  office: campusStarts("office"),
+  workers: campusStarts("workers"),
   hall: [
     { zone: "hall", feet: [14, 6.42, 10], look: [-10, -1] },
     { zone: "hall", feet: [13.1, 6.42, 1], look: [-10, -1] },
@@ -29,9 +38,9 @@ export const visitStarts = {
   forest: roomStarts("forest"),
   solara: solaraSites.flatMap(roomStarts),
   factory: [
-    { zone: "factory", feet: [146.9, 7.55, 153.15], look: [124, 155] },
-    { zone: "factory", feet: [139, 7.55, 155.2], look: [119, 159] },
-    { zone: "factory", feet: [138, 7.55, 171.6], look: [132.5, 175] },
-    { zone: "factory", feet: [128.7, 7.55, 178.2], look: [126.5, 174.3] },
+    { zone: "campus", feet: [146.9, 7.55, 153.15], look: [124, 155] },
+    { zone: "campus", feet: [139, 7.55, 155.2], look: [119, 159] },
+    { zone: "campus", feet: [138, 7.55, 171.6], look: [132.5, 175] },
+    { zone: "campus", feet: [128.7, 7.55, 178.2], look: [126.5, 174.3] },
   ],
 };

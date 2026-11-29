@@ -27,6 +27,7 @@ import { MeshoptCompression } from "@babylonjs/core/Meshes/Compression/meshoptCo
 
 import { vehicles } from "./driver.js";
 
+import { buildCampus } from "./campus.js";
 import { buildFactory } from "./factory.js";
 import { buildHallVisitors } from "./hall-visitors.js";
 import { buildVegetation } from "./vegetation.js";
@@ -220,6 +221,7 @@ export async function loadWorld(world, progress) {
   const glulam = scene.getMaterialByName("Oiled glulam | Fjäll Hall");
   if (glulam) applyMaps(glulam, "oak", { maps: "dn", normal: .27 });
   world.factoryLights = buildFactory(world);
+  buildCampus(world);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();
   const updateHallVisitors = buildHallVisitors(world);

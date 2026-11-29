@@ -9,7 +9,8 @@
 | Shore rock | [Rocky Terrain 02, Poly Haven](https://polyhaven.com/a/rocky_terrain_02) |
 | Photographic sky | [Kloofendal 38d Partly Cloudy (Pure Sky), Poly Haven](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky) |
 | Park and meadow surface | [Grass 004, ambientCG](https://ambientcg.com/view?id=Grass004) |
-| Rigged worker base and idle and walking motion, adapted in Blender for the assembly exhibit | [Maya, Locomotion Collection, Innerscene (CC0)](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-maya-3d-person-animated-1499b2fd) |
+| Male assembly installer rig and locomotion, adapted and hand-keyed in Blender | [Sam, Locomotion Collection, Innerscene (CC0)](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-sam-3d-person-animated-dc23800f) |
+| GreenShift logo, concept board and lobby artwork | Supplied GreenShift and Fjäll Group design references |
 | Rigged Fjäll Hall guests and idle motions | [Maya, Locomotion Collection](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-maya-3d-person-animated-1499b2fd) and [Hiker v1, tevy](https://tevy.dev/models/hiker), both CC0 |
 
 [Poly Haven](https://polyhaven.com/license) and [ambientCG](https://docs.ambientcg.com/license/) distribute these source assets under CC0. The game uses reduced textures and geometry, plus derived leaf and palm-frond atlases. Inter is bundled under the SIL Open Font License through Fontsource.

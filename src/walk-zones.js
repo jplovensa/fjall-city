@@ -90,7 +90,7 @@ export class WalkZone {
     this.pool = zones[id].pool;
     this.minHeight = zones[id].minHeight ?? -Infinity;
     this.plot = showroomSites[id]?.plots[0];
-    this.factory = id === "factory";
+    this.siteFloor = zones[id].siteFloor;
     if (buffer) {
       const [floorCount, wallCount] = new Uint32Array(buffer, 0, 2);
       const data = Float32Array.from(new Int16Array(buffer, 8), (value) => value / 100);
@@ -101,7 +101,7 @@ export class WalkZone {
 
   ground(x, z, ceiling) {
     const scene = this.city.walkHeight(x, z, ceiling);
-    if (this.factory) return scene;
+    if (this.siteFloor) return scene;
     const model = this.floors.height(x, -z, ceiling);
     if (scene === null) return model;
     return model === null ? scene : Math.max(scene, model);
@@ -143,7 +143,7 @@ export function makeWalkLoader(city, assetRoot) {
   const loaded = new Map();
   return (id) => {
     if (!loaded.has(id)) {
-      const promise = id === "factory" ? Promise.resolve(new WalkZone(city, id))
+      const promise = zones[id].siteFloor ? Promise.resolve(new WalkZone(city, id))
         : fetch(assetRoot + "walk/" + id + ".bin" + (id === "veil" ? "?v=furnished-veil" : "?v=furnished-collection"))
           .then((response) => {
             if (!response.ok) throw new Error("Couldn’t load the walkable area.");

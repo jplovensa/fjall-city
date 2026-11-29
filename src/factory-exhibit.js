@@ -5,6 +5,7 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
 import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { buildLayup, layupViews } from "./panel-line.js";
 import { factory } from "./factory-site.js";
 import { applyMaps, assetRoot, makePbr, setArchitecturalGlass } from "./render-materials.js";
 
@@ -16,12 +17,13 @@ const production = [
   stage("Mould a block", "The conditioned beads fuse in the block mould. The exit gate opens to release a single EPS block onto rollers.", 6.0, [5.6,3.3,-1.72], [.25,1.67,-5.38]),
   stage("Cool and inspect", "The block cools before cutting. The inspection station checks the block faces and releases it to the next station.", 4.7, [7.9,2.5,-8.89], [3.67,1.56,-5.28]),
   stage("Cut into boards", "A moving wire carriage cuts the block into boards. The separated layers move down the conveyor.", 5.7, [11.5,2.9,-1.65], [7.45,1.64,-5.32]),
-  stage("Stack for dispatch", "Cut boards are stacked on a pallet and banded for storage or delivery to the composite panel line.", 5.4, [19.01,2.75,-1.85], [15.85,1.32,-5.34]),
+  stage("Transfer EPS boards", "The cut EPS boards leave the foam line. The next station combines the core with its two reinforced facings.", 5.4, [19.01,2.75,-1.85], [15.85,1.32,-5.34]),
+  ...layupViews.map(args => stage(...args)),
 ];
 const assembly = [
-  stage("Set the panel", "The installer steadies the reference panel while the technician approaches the supported second panel.", 3.5, [11.60,2.54,14.55], [5.70,1.17,9.25]),
-  stage("Guide and seat", "Both workers guide the panel edge into alignment while the jig supports it. This is a demonstration of the assembly sequence.", 4.8, [9.86,2.05,13.75], [5.74,1.20,9.21]),
-  stage("Check the joint", "The crew checks the join and steps clear so visitors can see the two facing boards and the EPS core profile.", 3.7, [9.61,2.35,12.80], [5.71,1.14,9.24]),
+  stage("Set the panel", "Two installers approach the jig. One braces the reference panel while the other reaches for the supported second panel.", 3.5, [11.60,2.54,14.55], [5.70,1.17,9.25]),
+  stage("Guide and seat", "The installers shift their stance and guide the panel along the jig until the joint seats.", 4.8, [9.86,2.05,13.75], [5.74,1.20,9.21]),
+  stage("Check the joint", "One installer checks the seam while the other steadies the panel. They release their grips and step back to reveal the joint.", 3.7, [9.61,2.35,12.80], [5.71,1.14,9.24]),
 ];
 const ease = (v) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 const blend = (a, b, t) => a + (b - a) * t;
@@ -77,11 +79,13 @@ function buildProcess(world) {
     box("Dispatch band top",ribbon,17.36+x,2.02,-5.30,.074,.02,2.34),
     ...[-6.45,-4.15].map((z) => box("Dispatch band side",ribbon,17.36+x,1.40,z,.074,1.23,.02)),
   ]);
+  const drawLayup = buildLayup(scene, root, { box, cylinder, finish, panel, steel, lid });
   root.setEnabled(false);
   return {
-    close() { root.setEnabled(false); },
+    close() { root.setEnabled(false); drawLayup(-1,0); },
     draw(index, progress, elapsed) {
       root.setEnabled(true);
+      drawLayup(index - 7, progress);
       view.setEnabled(index === 1);
       siloView.setEnabled(index === 2);
       for (const {particle,angle,height,seed} of beads) {
@@ -133,7 +137,8 @@ function buildProcess(world) {
 export function makeFactoryExhibit(ui, world) {
   const total = (steps) => steps.reduce((n, item) => n + item.seconds, 0);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  let process, demo, assemblyPromise, asset, playing=false, time=0, last=-1, request=0;
+  const process = buildProcess(world);
+  let demo, assemblyPromise, asset, playing=false, time=0, last=-1, request=0;
   const label = (n) => Number(n).toFixed(0).padStart(2, "0");
   const seek = (next) => {
     if (!demo) return;
@@ -143,7 +148,7 @@ export function makeFactoryExhibit(ui, world) {
 
   function loadAssembly() {
     if (!assemblyPromise) {
-      assemblyPromise = SceneLoader.ImportMeshAsync("",assetRoot,"assembly-crew.glb",world.scene).then((result) => {
+      assemblyPromise = SceneLoader.ImportMeshAsync("",assetRoot,"gx100-installers.glb",world.scene).then((result) => {
         const root = new TransformNode("Blender assembly exhibit",world.scene);
         root.position.copyFrom(worldPosition([5.65,.022,9.15]));
         result.meshes[0].parent=root;
@@ -170,7 +175,7 @@ export function makeFactoryExhibit(ui, world) {
   function close() {
     request++;
     demo=null; playing=false; last=-1;
-    process?.close();
+    process.close();
     asset?.root.setEnabled(false);
     ui["factory-demo"].hidden=true;
   }
@@ -181,7 +186,7 @@ export function makeFactoryExhibit(ui, world) {
     demo={ kind,steps:kind==="assembly" ? assembly : production };
     time=0;
     ui["factory-demo"].hidden=false;
-    ui["demo-type"].textContent=kind==="assembly" ? "Panel assembly demonstration" : "EPS production simulation";
+    ui["demo-type"].textContent=kind==="assembly" ? "Panel assembly demonstration" : "GX-100 production simulation";
     ui["demo-controls"].hidden=true;
     ui["demo-steps"].replaceChildren();
     ui["demo-title"].textContent="Preparing the demonstration";
@@ -194,7 +199,7 @@ export function makeFactoryExhibit(ui, world) {
       }
       if (request!==current) return;
       asset.root.setEnabled(true);
-    } else process ??= buildProcess(world);
+    }
     let offset=0;
     for (const item of demo.steps) {
       const start=offset;

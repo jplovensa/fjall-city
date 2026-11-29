@@ -3,6 +3,7 @@ import { visitStarts } from "./visit-starts.js";
 import { makeVisitor } from "./visitor.js";
 import { makeFactoryExhibit } from "./factory-exhibit.js";
 import { veilPoint } from "./veil-site.js";
+import { campus, campusPoint } from "./campus-site.js";
 import { showroomPointAt, showroomRooms, solaraSites } from "./showroom-sites.js";
 
 const shot = (label, from, to, centre, fov = .82) => ({
@@ -15,6 +16,9 @@ const roomShots = id => showroomRooms[id].map(room => ({
     showroomPointAt(id, room.target), .91),
   group: id,
 }));
+
+const campusShots = id => campus[id].rooms.map(([label, eye, target]) =>
+  shot(label,campusPoint(id,eye),campusPoint(id,eye),campusPoint(id,target),.87));
 
 export const collection = [
   {
@@ -53,17 +57,32 @@ export const collection = [
   },
   {
     id: "factory", title: "Fjäll Group EPS Factory", category: "Factory concept",
-    description: "See how expanded polystyrene beads become cut boards and form the core of a composite panel.",
+    description: "Follow the full GX-100 panel from EPS bead receiving to reinforced layup, pressing and assembly.",
     views: [
-      { ...shot("Exterior", [183, 19.0, 135], [173, 17.5, 139], [134, 13.6, 165], .86),
-        description: "A steel-framed hall with covered loading bays, clerestory light and roof-mounted solar panels." },
+      { ...shot("Exterior", [176,18.6,139], [170,17.3,145], [141,12.3,165], .86),
+        description: "A teal and bronze entrance elevation with a daylight ribbon, recessed loading canopy and roof-mounted solar panels." },
       { ...shot("Production floor", [139, 11.0, 155.5], [135, 10.8, 156.0], [118, 10, 158.8], .94),
-        description: "Follow the illustrated route from bead handling through block moulding and cutting." },
+        description: "Follow bead handling, block moulding, board cutting and the GX-100 layup and press station." },
       { ...shot("Material bench", [138, 10.42, 169], [136, 9.9, 171], [132.7, 8.87, 175.2], .83),
         description: "Look at the exposed EPS core and the facing layers of a GX-100 panel sample." },
       { ...shot("Assembly bay", [132.0, 10.4, 181.0], [131.3, 10.1, 179.0], [126.6, 8.83, 174.2], .85),
         description: "A demonstration bay for showing panel handling, alignment and the finished joint." },
     ],
+  },
+  {
+    id: "studio", title: "GreenShift Studio", category: "Digital and design",
+    description: "Fjäll Group’s digital and design studio brings workstation development, material samples and physical prototypes together.",
+    views: campusShots("studio"),
+  },
+  {
+    id: "workers", title: "Workers’ Shelter", category: "Factory campus",
+    description: "A shaded break pavilion with cross-ventilation, seating, lockers and a water point beside the factory.",
+    views: campusShots("workers"),
+  },
+  {
+    id: "office", title: "Fjäll Group Office", category: "Jakarta office concept",
+    description: "The Jakarta office concept brings the oval reception, travertine, walnut and teal into a set of material galleries and meeting spaces.",
+    views: campusShots("office"),
   },
 ];
 
