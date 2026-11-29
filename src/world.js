@@ -141,7 +141,7 @@ export function makeWorld(canvas) {
 export async function loadWorld(world, progress) {
   const { scene, shadows } = world;
   const [city, car] = await Promise.all([
-    SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=surface-repair", scene, progress),
+    SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=surface-repair-2", scene, progress),
     SceneLoader.ImportMeshAsync("", assets, "fjall-gt.glb", scene),
   ]);
   const waterMaterials = [];

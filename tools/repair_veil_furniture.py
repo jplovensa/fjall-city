@@ -51,7 +51,10 @@ def repair_veil_furniture(root, material):
         solid(mesh, name, surface, rim, True)
 
     # Cut only loose object surfaces, leaving glazing, floors and joinery in place.
-    replace_seating = {"6d7552", "7b815f", "e9e2cf", "878077", "cfb993", "a5a49f", "b5b5b5", "cdc1aa", "987b60"}
+    replace_seating = {
+        "6d7552", "7b815f", "e9e2cf", "878077", "cfb993", "a5a49f", "b5b5b5",
+        "cdc1aa", "987b60", "af8156", "b19b61", "786f68", "ece3d2", "c1c1c1", "c6c6c6",
+    }
     planters = [(11.852,-74.17),(21.688,-72.075),(16.253,-62.15),(11.31,-64.015)]
     for obj in tuple(root.children):
         if obj.type != "MESH":
@@ -66,7 +69,7 @@ def repair_veil_furniture(root, material):
         for face in mesh.faces:
             x, y, z = matrix @ face.calc_center_median()
             pendant = key == "a79674" and 13 < x < 14.03 and -70 < y < -65.85 and 9.34 < z < 9.82
-            dining = key in replace_seating and 12.15 < x < 15.20 and -68.25 < y < -65.10 and 7.223 < z < 8.44
+            dining = key in replace_seating and 12.15 < x < 15.62 and -69.15 < y < -65.10 and 7.223 < z < 8.44
             sitting = key in replace_seating and 17.93 < x < 20.14 and -65.55 < y < -64.01 and 7.232 < z < 8.36
             planter = key == "987b60" and z < 7.69 and any(math.hypot(x-a,y-b)<.34 for a,b in planters)
             if pendant or dining or sitting or planter:
