@@ -46,6 +46,8 @@ The game GLB keeps the architectural geometry and reduces the polygon count of t
 
 `tools/repair_collection.py` audits named collection meshes and removes coincident or degenerate faces before a Blender bake. Keep walk-zone geometry in sync with the repaired file. To regenerate the assembly animation, use `tools/unpack_worker.mjs` on the rigged GLB, bake the two workers and panel with `tools/build_assembly_exhibit.py`, then run `tools/optimize_assembly.mjs` on the exported GLB.
 
+The Blender bake applies `tools/finish_architecture.py` to the original district meshes. It keeps the collection footprints and material assignments for furniture, adds fitted terrace courses and raised roof seams, and assigns separate finishes to the main architectural surfaces. Six rigged courtyard guests load when a visitor approaches Fjäll Hall. Their source credits are recorded in [ASSET_CREDITS.md](ASSET_CREDITS.md).
+
 
 ## Showroom assets
 

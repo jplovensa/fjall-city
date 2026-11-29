@@ -28,6 +28,7 @@ import { MeshoptCompression } from "@babylonjs/core/Meshes/Compression/meshoptCo
 import { vehicles } from "./driver.js";
 
 import { buildFactory } from "./factory.js";
+import { buildHallVisitors } from "./hall-visitors.js";
 import { buildVegetation } from "./vegetation.js";
 import { assetRoot, refineCityMaterials } from "./render-materials.js";
 
@@ -191,6 +192,7 @@ export async function loadWorld(world, progress) {
   world.factoryLights = buildFactory(world);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();
+  const updateHallVisitors = buildHallVisitors(world);
 
   const root = new TransformNode("Player vehicle", scene);
   car.meshes[0].parent = root;
@@ -222,7 +224,7 @@ export async function loadWorld(world, progress) {
   gate.setEnabled(false);
 
   return {
-    root, gate, updateVegetation,
+    root, gate, updateVegetation, updateHallVisitors,
     setCockpit(active) {
       if (shellGlass instanceof AbstractMesh) shellGlass.isVisible = !active;
     },

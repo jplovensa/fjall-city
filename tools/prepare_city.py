@@ -9,6 +9,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from finish_architecture import finish_architecture
+
 source, output, *preview = sys.argv[sys.argv.index("--") + 1:]
 out = Path(output).resolve()
 out.mkdir(parents=True, exist_ok=True)
@@ -16,6 +19,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(Path(source).resolve()))
 bpy.context.view_layer.update()
 city = bpy.data.objects.get("Fjäll City")
+finish_architecture(city)
 groups = defaultdict(list)
 roads = {
     "Arrival boulevard", "Inland loop road", "Waterfront district road",
@@ -26,6 +30,14 @@ collision = {"drive": [], "walk": [], "block": []}
 map_lines = defaultdict(list)
 
 def material_settings(name):
+    if name.startswith("architecture | "):
+        if any(k in name for k in ("timber", "teak", "soffit")):
+            return "wood", .61, 0, 1.15
+        if any(k in name for k in ("limestone", "plaster", "render", "basalt")):
+            return "stone", .84, 0, 1.4
+        if any(k in name for k in ("zinc roof", "standing-seam roof", "pool water")):
+            return "smooth", None, None, .64
+        return "", None, None, 1
     if any(k in name for k in ("grass", "meadow", "sedge")):
         return "turf", .92, .02, 2.4
     if "asphalt" in name:
@@ -71,12 +83,13 @@ for material in bpy.data.materials:
     shader = material.node_tree.nodes.get("Principled BSDF")
     if not shader:
         continue
-    shader.inputs["Roughness"].default_value = roughness
-    shader.inputs["Metallic"].default_value = metallic
+    if roughness is not None:
+        shader.inputs["Roughness"].default_value = roughness
+        shader.inputs["Metallic"].default_value = metallic
     if any(k in name for k in ("water", "shallows")):
         shader.inputs["Metallic"].default_value = .12
         shader.inputs["Roughness"].default_value = .18
-    if pattern:
+    if pattern and pattern != "smooth":
         if pattern not in images:
             images[pattern] = normal_image(pattern)
         texture = material.node_tree.nodes.new("ShaderNodeTexImage")

@@ -18,6 +18,8 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   root.position.set(site.x, site.y, site.z);
   const finish = (name, colour, roughness, metal) => makePbr(scene, name, colour, roughness, metal);
   const concrete = applyMaps(finish("Factory / cast concrete", [.93, .89, .83], .90), "concrete", { repeat: 3, normal: .45 });
+  const floorFinish = applyMaps(finish("Factory / polished concrete slab", [.76,.79,.75], .63), "concrete", { repeat: 3.4, normal: .24, maps: "dn" });
+  const floorJoint = finish("Factory / recessed floor joints", [.22,.24,.23], .88);
   const paving = applyMaps(finish("Factory / yard asphalt", [.75, .76, .76], .95), "asphalt", { repeat: 1, normal: .48 });
   const steel = finish("Factory / basalt powder coat", [.052, .074, .076], .36, .64);
   const trim = finish("Factory / galvanized flashings", [.47, .52, .52], .29, .72);
@@ -77,12 +79,14 @@ export function buildFactory({ scene, shadows, lowDetail }) {
     data.normals = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
     data.uvs = area.corners.flatMap(([x, , z]) => [x / 8, z / 8]);
     data.applyToMesh(floor);
-    floor.material = area.surface === "asphalt" ? paving : concrete;
+    floor.material = area.surface === "asphalt" ? paving : area.drive ? concrete : floorFinish;
     floor.material.backFaceCulling = false;
     floor.receiveShadows = Boolean(shadows);
     floor.isPickable = false;
   }
   box("Foundation plinth", concrete, 0, -.68, 0, 43.7, 1.32, 35.8);
+  for (let x = -18; x <= 18; x += 6) box("Slab contraction joint", floorJoint, x, .014, 0, .018, .002, 34);
+  for (let z = -12; z <= 12; z += 6) box("Slab contraction joint", floorJoint, 0, .014, z, 42, .002, .018);
 
   for (const x of [-20, -13.3, -6.6, 0, 6.6, 13.3, 20]) {
     for (const z of [-16.7, 16.7]) {

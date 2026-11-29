@@ -322,6 +322,7 @@ function frame() {
     collectionTour.renderTour(dt);
   }
   content.updateVegetation();
+  content.updateHallVisitors();
   world.scene.render();
 }
 

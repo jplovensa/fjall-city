@@ -102,3 +102,13 @@ dy = (np.roll(p, 1, 0) - np.roll(p, -1, 0)) * .38
 n = np.stack((dx, dy, np.ones_like(dx)), axis=-1)
 n /= np.linalg.norm(n, axis=-1)[..., None]
 write(Image.fromarray(np.uint8(255*(n*.5+.5))), "eps-normal", 256, 95)
+
+# Fine standing seams on folded-metal roofs. On Shelter of Sky the seams are
+# modelled, so its coated surface only receives the Blender metal roughness.
+x = (np.arange(128) + .5)/128
+profile = .59*np.exp(-((np.minimum(x,1-x)-.034)/.016)**2)
+du = np.roll(profile,1) - np.roll(profile,-1)
+ribs = np.tile(du, (128,1))
+normal = np.stack((ribs,np.zeros_like(ribs),np.ones_like(ribs)),axis=-1)
+normal /= np.linalg.norm(normal,axis=-1)[...,None]
+write(Image.fromarray(np.uint8(255*(normal*.5+.5))), "roof-seam-normal", 128, 96)

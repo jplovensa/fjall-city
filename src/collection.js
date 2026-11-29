@@ -21,15 +21,15 @@ export const collection = [
     id: "shelter", title: "Shelter of Sky", category: "Signature villa",
     description: "A low roof frames open sky and shaded living spaces in the to Breathe collection.",
     views: [
-      shot("Villa exterior", [-5, 22, 101], [-10, 19, 93], [-28, 10.8, 63], .76),
-      shot("Garden approach", [-51, 15, 84], [-45, 13, 79], [-28, 10.3, 63], .86),
+      shot("Villa exterior", [-14.2, 17.5, 86], [-17, 15.5, 81], [-28.0, 10.6, 63.8], .78),
+      shot("Terrace and living room", [-32.5, 10.9, 74.6], [-31.2, 10.5, 72.8], [-28.1, 10.0, 64.9], .92),
     ],
   },
   {
     id: "veil", title: "Veil of Light", category: "Signature villa",
     description: "Layered screens and glass filter daylight across the villa’s private outdoor rooms.",
     views: [
-      shot("Villa exterior", [45, 24, 101], [39, 21, 95], [20, 9.9, 67], .78),
+      shot("Villa exterior", [31, 16.8, 87], [29, 15, 83], [16, 10.6, 67], .78),
       shot("Facade", [5, 13, 91], [9, 12.5, 86], [20, 10.5, 67], .89),
     ],
   },
@@ -38,14 +38,14 @@ export const collection = [
     description: "A collection of resort pavilions set into a wooded slope, with paths linking the buildings.",
     views: [
       shot("Woodland setting", [-102, 34, 137], [-113, 29, 123], [-149, 11.9, 75], .80),
-      shot("Pavilion approach", [-126, 21, 102], [-135, 18, 96], [-151, 13, 76], .89),
+      shot("Pavilion approach", [-132, 17.2, 95], [-136, 16, 91], [-151, 12.7, 77], .86),
     ],
   },
   {
     id: "solara", title: "Solara Tide", category: "Waterfront villas",
     description: "The family estate sits above a coastal neighbourhood of one- and two-bedroom villas.",
     views: [
-      shot("Family estate", [155, 32, -28], [146, 28, -37], [113, 9.5, -68], .81),
+      shot("Family estate", [148, 25.2, -40], [141, 22.8, -44], [112, 12.1, -68], .85),
       shot("Waterfront villas", [164, 28, -172], [152, 24, -160], [126, 8.7, -134], .90),
     ],
   },

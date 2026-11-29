@@ -7,7 +7,7 @@ export const visitStarts = {
   ],
   shelter: [
     { zone: "shelter", feet: [-29, 8.28, 72.2], look: [-27, 62] },
-    { zone: "shelter", feet: [-38, 8.28, 69.7], look: [-29, 63] },
+    { zone: "shelter", feet: [-33.4, 8.28, 66.6], look: [-28, 62.5] },
   ],
   veil: [
     { zone: "veil", feet: [15, 7.22, 75.0], look: [15, 65] },

@@ -58,9 +58,9 @@ export function refineCityMaterials(meshes, shadows) {
     const material = mesh.material;
     if (!(material instanceof PBRMaterial)) continue;
     const name = material.name.toLowerCase();
-    if (/^glass \||clarity glazing|low-iron glass|observation glazing/.test(name)) {
+    if (/^glass \||clarity glazing|low-iron glass|observation glazing|reed glass|glass canopy/.test(name)) {
       if (!updated.has(material)) {
-        setArchitecturalGlass(material, [.70, .82, .84], .36);
+        setArchitecturalGlass(material, [.74, .85, .86], name.includes("reed") ? .32 : .23);
         updated.add(material);
       }
       shadows?.removeShadowCaster(mesh);
@@ -69,13 +69,25 @@ export function refineCityMaterials(meshes, shadows) {
     if (!mesh.isVerticesDataPresent("uv") || updated.has(material)) continue;
     updated.add(material);
     let mapped;
+    if (name.includes("architecture | ")) {
+      if (/timber|teak|soffit/.test(name)) mapped = ["oak", { normal: .29 }];
+      else if (/limestone|plaster|render|basalt/.test(name)) mapped = ["concrete", { normal: .28, maps: "dn" }];
+      else if (/zinc roof|solara standing-seam roof/.test(name)) mapped = ["roof-seam", { normal: .76, maps: "n" }];
+      else if (/pool water/.test(name)) {
+        material.environmentIntensity = 1.21;
+        material.bumpTexture = new Texture(assetRoot + "water-normal.png", mesh.getScene());
+        material.bumpTexture.level = .18;
+      }
+      if (mapped) applyMaps(material, ...mapped);
+      continue;
+    }
     if (name.includes("road asphalt")) {
       mapped = ["asphalt", { normal: .38 }, [.75, .75, .74]];
     } else if (/hill grass|pale grass|coastal meadow/.test(name)) {
       mapped = ["meadow", { repeat: .59, normal: .34 }, name.includes("pale") ? [.91, .96, .74] : [.81, .88, .73]];
     } else if (/exposed limestone|rock crevice/.test(name)) {
       mapped = ["rock", { normal: .53 }, [.95, .91, .79]];
-    } else if (/limestone paving|ivory limestone|courtyard travertine|concrete plinth|paver joint|wall finish/.test(name)) {
+    } else if (/limestone paving|ivory limestone|courtyard travertine|concrete plinth|paver joint|wall finish|rammed|textured cream|canopy ivory|light sand paving/.test(name)) {
       const wall = name.includes("wall finish");
       const original = material.albedoColor;
       const wallTint = [original.r, original.g, original.b].map((channel) => Math.min(1, .59 + channel * .51));
