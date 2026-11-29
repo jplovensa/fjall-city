@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151d1c">
+  <meta name="description" content="Drive the coastal roads of Fjäll City and explore the architecture of Fjäll Group.">
+  <title>Fjäll City</title>
+</head>
+<body>
+  <canvas id="city" aria-label="Fjäll City 3D driving and exploration"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Fjäll City home">FJÄLL<span>CITY</span></a>
+    <div class="actions">
+      <button id="view" hidden type="button">Cockpit <kbd>C</kbd></button>
+      <button id="reset" hidden type="button">Recover <kbd>R</kbd></button>
+      <button id="pause" hidden type="button" aria-label="Pause game">Ⅱ</button>
+    </div>
+  </header>
+  <main>
+    <section id="launch" class="panel launch" aria-labelledby="launch-title">
+      <p class="kicker" id="launch-kicker">FJÄLL CITY</p>
+      <h1 id="launch-title">The Solar Run</h1>
+      <p id="launch-copy">Pick up the commissioning kit at Fjäll Hall and deliver it to Solara Tide before handover.</p>
+      <fieldset id="garage" hidden>
+        <legend>Choose your car</legend>
+        <label><input type="radio" name="vehicle" value="gt" checked><span>GT <small>Sandstone</small></span></label>
+        <label><input type="radio" name="vehicle" value="touring"><span>Touring <small>Basalt</small></span></label>
+      </fieldset>
+      <div class="launch-actions">
+        <button id="start" class="primary" type="button" disabled>Loading city…</button>
+        <button id="roam" type="button" hidden>Free roam</button>
+      </div>
+      <p id="load" class="load" role="status">Preparing the coastal district</p>
+    </section>
+    <section id="mission" class="panel mission" hidden aria-label="Current objective">
+      <div class="mission-top"><p id="stage" class="kicker"></p><time id="timer"></time></div>
+      <h2 id="objective"></h2>
+      <p id="instruction" aria-live="polite"></p>
+      <p id="distance"></p>
+    </section>
+    <section id="hud" hidden aria-label="Driving instruments">
+      <div class="map-panel">
+        <canvas id="map" width="360" height="288" aria-label="Minimap of the city and current waypoint"></canvas>
+        <p><span id="district"></span><span>N ↑</span></p>
+      </div>
+      <div class="vehicle-readout" id="readout">
+        <p class="kicker" id="vehicle-name">FJÄLL GT</p>
+        <p class="speed"><span id="speed">00</span> <small>km/h</small></p>
+        <p class="drift" id="drift">DRIFT <strong>0</strong></p>
+      </div>
+    </section>
+    <div id="game-controls" hidden>
+      <p class="keyboard"><kbd>WASD</kbd> Move <kbd>Space</kbd> Handbrake <kbd>E</kbd> Interact / exit</p>
+      <div class="touch">
+        <div class="steer">
+          <button type="button" data-key="KeyA" aria-label="Steer left">◀</button>
+          <button type="button" data-key="KeyD" aria-label="Steer right">▶</button>
+        </div>
+        <div class="pedals">
+          <button type="button" data-action="interact" aria-label="Interact or enter or exit">USE</button>
+          <button type="button" data-key="Space" aria-label="Handbrake">HB</button>
+          <button type="button" data-key="KeyS" aria-label="Brake or reverse">▼</button>
+          <button type="button" data-key="KeyW" aria-label="Accelerate">▲</button>
+        </div>
+      </div>
+    </div>
+    <p id="prompt" role="status" hidden></p>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

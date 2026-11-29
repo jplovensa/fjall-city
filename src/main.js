@@ -1,0 +1,341 @@
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Driver, vehicles } from "./driver.js";
+import { Minimap } from "./minimap.js";
+import { CityNavigation } from "./navigation.js";
+import { SolarRun, spawn } from "./quest.js";
+import { assets, loadWorld, makeWorld } from "./world.js";
+import "./style.css";
+
+const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map((el) => [el.id, el]));
+document.documentElement.style.setProperty("--poster", `url("${assets}solar-courtyard.jpg")`);
+const keys = new Set();
+const blockedKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"]);
+const quest = new SolarRun();
+const driver = new Driver();
+const player = new Vector3();
+const facing = new Vector3();
+const target = new Vector3();
+const cameraGoal = new Vector3();
+const aim = new Vector3();
+const input = { forward: false, back: false, left: false, right: false, brake: false };
+let navigation, world, content, minimap;
+let mode = "menu";
+let vehicle = "gt";
+let driving = true;
+let cockpit = false;
+let walkYaw = 0;
+let driftScore = 0;
+let displayedStep = null;
+let previousPrompt = "";
+let visualTime = 0;
+let hudTime = 0;
+let accumulator = 0;
+let paused = false;
+let recovery = null;
+
+function setPrompt(message) {
+  if (message === previousPrompt) return;
+  previousPrompt = message;
+  ui.prompt.textContent = message;
+  ui.prompt.hidden = !message;
+}
+
+function placeAt(point, toward) {
+  const [x, north] = point;
+  const yaw = Math.atan2(toward[0] - x, north - toward[1]);
+  driver.place(x, -north, yaw, navigation);
+  player.set(driver.x, driver.y + 1.68, driver.z);
+  walkYaw = driver.yaw;
+  driving = true;
+  content.place(driver);
+  updateCamera(1, true);
+}
+
+function begin(active) {
+  vehicle = document.querySelector('input[name="vehicle"]:checked').value;
+  content.setVehicle(vehicle);
+  ui["vehicle-name"].textContent = vehicles[vehicle].label;
+  quest.reset(active);
+  recovery = [spawn, minimap.route[0][1]];
+  mode = "play";
+  paused = false;
+  driftScore = 0;
+  displayedStep = null;
+  placeAt(...recovery);
+  setCockpit(false);
+  setPrompt("");
+  keys.clear();
+  ui.launch.hidden = true;
+  for (const name of ["view", "reset", "pause", "hud", "game-controls"]) ui[name].hidden = false;
+  ui.mission.hidden = !active;
+  updateHud();
+}
+
+function recover() {
+  if (mode !== "play" || paused) return;
+  placeAt(...recovery);
+  setCockpit(cockpit);
+  updateHud();
+}
+
+function setCockpit(active) {
+  cockpit = active;
+  content.setCockpit(driving && cockpit && mode === "play");
+  ui.view.firstChild.nodeValue = cockpit ? "Chase view " : "Cockpit ";
+  ui.view.setAttribute("aria-pressed", String(cockpit));
+  ui.view.hidden = !driving || paused || mode !== "play";
+  if (mode === "play") updateCamera(1, true);
+}
+
+function modal(title, description, action) {
+  ui["launch-title"].textContent = title;
+  ui["launch-copy"].textContent = description;
+  ui.start.textContent = action;
+  ui.garage.hidden = paused;
+  ui.roam.hidden = paused;
+  ui.load.hidden = true;
+  ui.launch.hidden = false;
+  ui["game-controls"].hidden = true;
+  setPrompt("");
+}
+
+function pause() {
+  if (mode !== "play") return;
+  paused = !paused;
+  keys.clear();
+  ui.pause.setAttribute("aria-label", paused ? "Resume game" : "Pause game");
+  if (paused) modal("Paused", "The mission clock is stopped.", "Resume");
+  else {
+    ui.launch.hidden = true;
+    ui["game-controls"].hidden = false;
+  }
+  ui.reset.hidden = paused;
+  setCockpit(cockpit);
+}
+
+function end() {
+  mode = "result";
+  const won = quest.status === "complete";
+  const remaining = Math.ceil(quest.remaining);
+  modal(won ? "Kit delivered" : "Time’s up",
+    won ? `Solara Tide has the commissioning kit. ${remaining}s to spare · ${Math.floor(driftScore)} drift points.`
+      : "The handover started before the kit arrived. Run the route again from Arrival Boulevard.",
+    won ? "Replay the run" : "Retry the run");
+  for (const name of ["mission", "reset", "view", "pause"]) ui[name].hidden = true;
+  content.gate.setEnabled(false);
+  content.setCockpit(false);
+  keys.clear();
+}
+
+function interact() {
+  if (mode !== "play" || paused) return;
+  const x = driving ? driver.x : player.x;
+  const z = driving ? driver.z : player.z;
+  const waypoint = quest.current;
+  if (quest.interact(x, z, driving ? driver.speed : 0)) {
+    if (quest.current) recovery = [waypoint.point, minimap.route[quest.index][1]];
+    if (quest.status === "complete") end();
+    return;
+  }
+  if (!driving && Math.hypot(player.x - driver.x, player.z - driver.z) < 3.1) {
+    driving = true;
+    setCockpit(cockpit);
+  } else if (driving && Math.abs(driver.speed) < 2) {
+    const x = driver.x + Math.cos(driver.yaw) * 1.55;
+    const z = driver.z - Math.sin(driver.yaw) * 1.55;
+    const ground = navigation.walkHeight(x, z, driver.y + .7);
+    if (ground === null || navigation.blocksWalking(x, ground, z)) return;
+    player.set(x, ground + 1.68, z);
+    driver.speed = 0;
+    walkYaw = driver.yaw;
+    driving = false;
+    setCockpit(cockpit);
+  }
+}
+
+function walk(dt) {
+  walkYaw += (input.left - input.right) * dt * 1.65;
+  const speed = (input.forward - input.back) * (keys.has("ShiftLeft") ? 5.4 : 3.3);
+  const x = player.x + Math.sin(walkYaw) * speed * dt;
+  const z = player.z + Math.cos(walkYaw) * speed * dt;
+  const terrain = navigation.walkHeight(x, z, player.y - 1.1);
+  if (terrain === null || terrain < player.y - 2.5 || navigation.blocksWalking(x, terrain, z)) return;
+  player.set(x, terrain + 1.68, z);
+}
+
+function updateCamera(dt, snap = false) {
+  const { camera, sun } = world;
+  const yaw = driving ? driver.yaw : walkYaw;
+  facing.set(Math.sin(yaw), 0, Math.cos(yaw));
+  if (driving) {
+    if (cockpit) {
+      cameraGoal.set(driver.x + Math.cos(yaw) * -.37, driver.y + 1.29, driver.z - Math.sin(yaw) * -.37);
+      target.copyFrom(cameraGoal).addInPlace(facing.scale(70));
+      target.y -= 3.5;
+    } else {
+      const distance = 6.5 + Math.max(0, driver.speed) * .055;
+      cameraGoal.set(driver.x - facing.x * distance, driver.y + 3.25, driver.z - facing.z * distance);
+      const slope = navigation.walkHeight(cameraGoal.x, cameraGoal.z);
+      if (slope !== null) cameraGoal.y = Math.max(cameraGoal.y, slope + 1.7);
+      target.set(driver.x + facing.x * 5.8, driver.y + 1.0, driver.z + facing.z * 5.8);
+    }
+  } else {
+    cameraGoal.copyFrom(player);
+    target.copyFrom(player).addInPlace(facing.scale(50));
+    target.y -= 3;
+  }
+  const factor = snap || !driving || cockpit ? 1 : 1 - Math.exp(-dt * 11);
+  Vector3.LerpToRef(camera.position, cameraGoal, factor, camera.position);
+  Vector3.LerpToRef(aim, target, factor, aim);
+  camera.setTarget(aim);
+  sun.position.set(driver.x - 65, 83, driver.z + 35);
+}
+
+function updateHud() {
+  const x = driving ? driver.x : player.x;
+  const z = driving ? driver.z : player.z;
+  const waypoint = quest.current;
+  if (waypoint !== displayedStep) {
+    displayedStep = waypoint;
+    content.gate.setEnabled(Boolean(waypoint));
+    if (waypoint) {
+      const [gx, north] = waypoint.point;
+      content.gate.position.set(gx, navigation.roadHeight(gx, -north) + .11, -north);
+      const outbound = quest.index < 3;
+      ui.stage.textContent = outbound ? "PICKUP · 01 / 02" : "DELIVERY · 02 / 02";
+      ui.objective.textContent = waypoint.title || (outbound ? "Drive to Fjäll Hall" : "Drive to Solara Tide");
+      ui.instruction.textContent = waypoint.interact
+        ? "Stop in the marker, then use E or tap USE."
+        : "Follow the next waypoint on the minimap.";
+    }
+  }
+  const distance = quest.distance(x, z);
+  const seconds = Math.ceil(quest.remaining);
+  ui.timer.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  ui.distance.textContent = waypoint ? `${waypoint.district} · ${Math.round(distance)} m` : "";
+  ui.district.textContent = waypoint?.district || "Fjäll City";
+  ui.readout.hidden = !driving;
+  ui.speed.textContent = String(Math.round(Math.abs(driver.speed) * 3.6)).padStart(2, "0");
+  ui.drift.querySelector("strong").textContent = String(Math.floor(driftScore));
+  minimap.draw(x, z, driving ? driver.yaw : walkYaw, quest);
+  const canInteract = waypoint?.interact && distance < 7 && Math.abs(driver.speed) < 2;
+  const nearCar = !driving && Math.hypot(player.x - driver.x, player.z - driver.z) < 3.1;
+  setPrompt(canInteract ? "E / USE · " + waypoint.title : nearCar ? "E / USE · Enter vehicle" : "");
+}
+
+function simulate(dt) {
+  input.forward = keys.has("KeyW") || keys.has("ArrowUp");
+  input.back = keys.has("KeyS") || keys.has("ArrowDown");
+  input.left = keys.has("KeyA") || keys.has("ArrowLeft");
+  input.right = keys.has("KeyD") || keys.has("ArrowRight");
+  input.brake = keys.has("Space");
+  if (driving) driftScore += driver.step(dt, input, navigation, vehicles[vehicle]);
+  else walk(dt);
+  quest.update(dt, driving ? driver.x : player.x, driving ? driver.z : player.z, driving);
+  if (quest.status === "failed") end();
+}
+
+function frame() {
+  const dt = Math.min(world.engine.getDeltaTime() / 1000, .12);
+  visualTime += dt;
+  content.updateWater(visualTime);
+  if (mode === "play" && !paused) {
+    accumulator += dt;
+    while (accumulator >= 1 / 60 && mode === "play") {
+      simulate(1 / 60);
+      accumulator -= 1 / 60;
+    }
+    content.place(driver);
+    updateCamera(dt);
+    hudTime += dt;
+    if (mode === "play" && hudTime >= .1) {
+      updateHud();
+      hudTime = 0;
+    }
+  } else if (mode === "menu") {
+    world.camera.position.set(69 + Math.sin(visualTime * .16) * 10, 23.7, 47 + Math.sin(visualTime * .12) * 10);
+    world.camera.setTarget(new Vector3(-7, 7.5, -8));
+  }
+  world.scene.render();
+}
+
+function load(url, method) {
+  return fetch(url).then((response) => {
+    if (!response.ok) throw new Error("Asset failed to load: " + url);
+    return response[method]();
+  });
+}
+
+function connectControls() {
+  ui.start.addEventListener("click", () => paused ? pause() : begin(true));
+  ui.roam.addEventListener("click", () => begin(false));
+  ui.view.addEventListener("click", () => setCockpit(!cockpit));
+  ui.reset.addEventListener("click", recover);
+  ui.pause.addEventListener("click", pause);
+  document.querySelector('[data-action="interact"]').addEventListener("click", interact);
+  window.addEventListener("keydown", (event) => {
+    if (mode !== "play") return;
+    if (blockedKeys.has(event.code) && !paused && !event.target.closest("button")) event.preventDefault();
+    if (event.repeat) return;
+    if (event.code === "Escape") { pause(); return; }
+    if (paused || (event.code === "Space" && event.target.closest("button"))) return;
+    keys.add(event.code);
+    if (event.code === "KeyE") interact();
+    if (event.code === "KeyC" && driving) setCockpit(!cockpit);
+    if (event.code === "KeyR") recover();
+  });
+  window.addEventListener("keyup", (event) => keys.delete(event.code));
+  window.addEventListener("blur", () => keys.clear());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && mode === "play" && !paused) pause();
+  });
+  for (const button of document.querySelectorAll("[data-key]")) {
+    const code = button.dataset.key;
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      keys.add(code);
+    });
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      button.addEventListener(event, () => keys.delete(code));
+    }
+  }
+}
+
+try {
+  if (!("WebGL2RenderingContext" in window)) throw new Error("WebGL 2 is unavailable");
+  world = makeWorld(ui.city);
+  const result = await Promise.all([
+    loadWorld(world, (event) => {
+      if (event.lengthComputable) ui.load.textContent = `Loading city geometry · ${Math.round(event.loaded / event.total * 100)}%`;
+    }),
+    load(assets + "navigation.bin", "arrayBuffer"),
+    load(assets + "road-map.json", "json"),
+    load(assets + "solar-run-route.json", "json"),
+  ]);
+  [content] = result;
+  navigation = new CityNavigation(result[1]);
+  minimap = new Minimap(ui.map, result[2], result[3]);
+  content.setVehicle(vehicle);
+  driver.place(spawn[0], -spawn[1], -2.65, navigation);
+  content.place(driver);
+  quest.reset(false);
+  connectControls();
+  window.addEventListener("resize", () => world.engine.resize());
+  await world.scene.whenReadyAsync();
+  world.engine.runRenderLoop(frame);
+  document.body.classList.add("ready");
+  ui.start.textContent = "Start the run";
+  ui.start.disabled = false;
+  ui.garage.hidden = false;
+  ui.roam.hidden = false;
+  ui.load.hidden = true;
+} catch (error) {
+  world?.engine.dispose();
+  document.body.classList.add("failed");
+  ui.start.textContent = "Reload city";
+  ui.start.disabled = false;
+  ui.start.addEventListener("click", () => location.reload());
+  ui.load.textContent = "The city couldn’t load. Reload in a browser with WebGL enabled.";
+  console.error(error);
+}
