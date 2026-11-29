@@ -154,12 +154,14 @@ export function makeFactoryExhibit(ui, world) {
           for (const light of world.factoryLights) light.includedOnlyMeshes.push(mesh);
           if (!world.lowDetail && !mesh.material?.needAlphaBlending()) world.shadows?.addShadowCaster(mesh);
         }
-        const clip=result.animationGroups[0];
-        if (!clip) throw new Error("The assembly motion could not load.");
-        clip.start(false);
-        clip.pause();
+        const clips=result.animationGroups;
+        if (!clips.length) throw new Error("The assembly motion could not load.");
+        for (const clip of clips) {
+          clip.start(false);
+          clip.pause();
+        }
         root.setEnabled(false);
-        return {root,clip};
+        return {root,clips};
       }).catch((error)=>{ assemblyPromise=null; throw error; });
     }
     return assemblyPromise;
@@ -224,8 +226,9 @@ export function makeFactoryExhibit(ui, world) {
     ui["demo-scrub"].value=time;
     ui["demo-clock"].textContent=label(time)+" / "+label(total(demo.steps))+" s";
     ui["demo-play"].textContent=playing ? "Pause" : "Play";
-    if (demo.kind==="assembly") asset.clip.goToFrame(blend(asset.clip.from,asset.clip.to,time/total(demo.steps)));
-    else process.draw(index,t,time);
+    if (demo.kind==="assembly") {
+      for (const clip of asset.clips) clip.goToFrame(blend(clip.from,clip.to,time/total(demo.steps)));
+    } else process.draw(index,t,time);
     const motion=reducedMotion.matches ? 0 : t*.45;
     const from=worldPosition(step.from), target=worldPosition(step.at);
     world.camera.position.copyFrom(Vector3.Lerp(from,target,motion*.16));
