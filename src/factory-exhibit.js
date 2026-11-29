@@ -22,8 +22,8 @@ const production = [
 ];
 const assembly = [
   stage("Set the panel", "Two installers approach the jig. One braces the reference panel while the other reaches for the supported second panel.", 3.5, [11.60,2.54,14.55], [5.70,1.17,9.25]),
-  stage("Guide and seat", "The installers shift their stance and guide the panel along the jig until the joint seats.", 4.8, [9.86,2.05,13.75], [5.74,1.20,9.21]),
-  stage("Check the joint", "One installer checks the seam while the other steadies the panel. They release their grips and step back to reveal the joint.", 3.7, [9.61,2.35,12.80], [5.71,1.14,9.24]),
+  stage("Guide and seat", "The installers shift their stance and guide the panel along the jig until the joint seats.", 4.8, [9.21,2.02,12.03], [5.73,1.21,9.32]),
+  stage("Check the joint", "One installer checks the seam while the other steadies the panel. They release their grips and step back to reveal the joint.", 3.7, [9.36,2.17,12.01], [5.69,1.15,9.24]),
 ];
 const ease = (v) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 const blend = (a, b, t) => a + (b - a) * t;
@@ -148,7 +148,7 @@ export function makeFactoryExhibit(ui, world) {
 
   function loadAssembly() {
     if (!assemblyPromise) {
-      assemblyPromise = SceneLoader.ImportMeshAsync("",assetRoot,"gx100-installers.glb",world.scene).then((result) => {
+      assemblyPromise = SceneLoader.ImportMeshAsync("",assetRoot,"gx100-installers.glb?v=planted-steps",world.scene).then((result) => {
         const root = new TransformNode("Blender assembly exhibit",world.scene);
         root.position.copyFrom(worldPosition([5.65,.022,9.15]));
         result.meshes[0].parent=root;

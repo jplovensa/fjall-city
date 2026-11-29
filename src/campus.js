@@ -12,15 +12,13 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js"
 import { applyMaps, assetRoot, makePbr, setArchitecturalGlass } from "./render-materials.js";
 import { campus, campusDecks } from "./campus-site.js";
 
-export function buildCampus({ scene, shadows, lowDetail }) {
+export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
   const make = (name,tone,rough,metal) => makePbr(scene,"Campus / "+name,tone,rough,metal);
   const basalt=make("graphite extrusions",[.041,.053,.053],.34,.66);
-  const stone=applyMaps(make("sand travertine",[.90,.83,.70],.82),"concrete",{maps:"dn",repeat:1.8,normal:.34});
-  const plaster=make("warm acoustic plaster",[.82,.76,.65],.82);
+  const stone=applyMaps(make("honed warm mineral stone",[.90,.84,.74],.73),"campus-mineral",{maps:"dn",repeat:1.75,normal:.36});
+  const plaster=applyMaps(make("warm acoustic plaster",[.84,.80,.72],.86),"campus-mineral",{maps:"n",repeat:2.6,normal:.29});
   const teal=make("deep Fjäll teal",[.032,.194,.179],.53,.11);
-  const fabric=make("ink wool upholstery",[.085,.213,.20],.87);
-  const lightFabric=make("woven oatmeal",[.72,.62,.46],.95);
-  const timber=applyMaps(make("walnut veneer",[.63,.44,.30],.59),"oak",{maps:"dn",normal:.27});
+  const acoustic = applyMaps(make("textured charcoal cork",[.25,.31,.27],.94),"campus-mineral",{maps:"n",repeat:4,normal:.23});  const timber=applyMaps(make("walnut veneer",[.63,.44,.30],.59),"oak",{maps:"dn",normal:.27});
   const floor=applyMaps(make("SPC oak floor",[.81,.70,.57],.55),"oak",{maps:"dn",repeat:3.7,normal:.18});
   const terrace=applyMaps(make("large-format campus paver",[.72,.73,.66],.81),"concrete",{maps:"dn",repeat:4,normal:.24});
   const metal=make("brushed champagne metal",[.53,.44,.31],.39,.77);
@@ -28,6 +26,7 @@ export function buildCampus({ scene, shadows, lowDetail }) {
   setArchitecturalGlass(glass,[.66,.81,.84],.18);
   const lamp=make("warm recessed lighting",[.91,.77,.52],.4);
   lamp.emissiveColor.set(1.05,.81,.50);
+  const inlay=applyMaps(make("gallery terrazzo floor",[.78,.75,.69],.75),"campus-terrazzo",{maps:"dn",repeat:2.62,normal:.24});
   const screens=make("display glass",[.034,.087,.085],.24,.22);
   screens.emissiveColor.set(.013,.066,.059);
   const leaves=make("interior planting",[.17,.32,.15],.81);
@@ -117,43 +116,20 @@ export function buildCampus({ scene, shadows, lowDetail }) {
       ball("Broadleaf foliage",leaves,x+Math.cos(a)*radius,.63+h*(.13+i*.075),z+Math.sin(a)*radius,.32,.43,.27);
     }
   }
-  function chair(x,z,turn=0,cover=fabric) {
-    box("Chair seat",cover,x,.475,z,.47,.15,.46);
-    const back=box("Upholstered chair back",cover,x+Math.sin(turn)*.205,.72,z+Math.cos(turn)*.205,.48,.48,.09);
-    back.rotation.y=turn;
-    for (const dx of [-.171,.171])for(const dz of [-.17,.17]){
-      cyl("Tapered chair leg",basalt,x+dx,.211,z+dz,.022,.422,.03);
-    }
-  }
-  function table(x,z,w,d,desk=false) {
+  function table(x,z,w,d) {
     box("Timber worktop",timber,x,.79,z,w,.08,d);
     for (const dx of [-.39,.39])for(const dz of [-.34,.34]){
       box("Desk steel frame",basalt,x+w*dx,.37,z+d*dz,.065,.74,.065);
-    }
-    if(desk)for(const dx of [-.32,0,.32]){
-      box("Display stand",metal,x+w*dx,1.00,z-.12,.061,.39,.041);
-      box("Digital workstation display",screens,x+w*dx,1.23,z-.14,.66,.39,.044);
-      box("Workstation keyboard",basalt,x+w*dx,.844,z+.23,.30,.024,.12);
     }
   }
   function samples(x,z,length,side=false) {
     for(let i=0;i<8;i++){
       const offset=(i-3.5)*length/8;
-      const tone=[stone,timber,plaster,teal,metal,fabric,terrace,basalt][i];
+      const tone=[stone,timber,plaster,teal,metal,acoustic,terrace,basalt][i];
       if(side)box("Material sample",tone,x,1.26,z+offset,.095,.63,length/9);
       else box("Material sample",tone,x+offset,1.26,z,length/9,.63,.095);
     }
   }
-  function lounge(x,z) {
-    box("Curved bench timber base",timber,x,.235,z,3.9,.43,.98);
-    for (let i=-2;i<=2;i++){
-      const cx=x+i*.71, cz=z+Math.abs(i)*.076;
-      box("Wool lounge seat cushion",fabric,cx,.46,cz,.72,.19,.86);
-      const back=box("Wool lounge back cushion",fabric,cx,.75,cz-.37,.72,.52,.20);
-      back.rotation.y=-i*.102;
-    }
-  }
-
   function shell(id) {
     const [w,d]=campus[id].size;
     box("Basalt rainscreen side",basalt,-w/2,.15,0,.16,.32,d);
@@ -162,7 +138,7 @@ export function buildCampus({ scene, shadows, lowDetail }) {
     box("Architectural ceiling",plaster,0,3.18,0,w+.26,.19,d+.28);
     box("Shadow-gap roofline",basalt,0,3.39,0,w+.80,.24,d+.79);
     box("Stone roof fascia",stone,0,3.55,0,w+.97,.12,d+.98);
-    box("Finished interior floor",floor,0,.017,0,w-.11,.035,d-.12);
+    box("Finished interior floor",id==="studio" ? inlay : floor,0,.017,0,w-.11,.035,d-.12);
     const gap=id==="office"?2.72:3.02;
     glazing(0,-d/2+.06,w-.12);
     for (const s of [-1,1]) {
@@ -187,18 +163,10 @@ export function buildCampus({ scene, shadows, lowDetail }) {
     ellipse("Reception walnut fluting",timber,0,.53,.05,2.515,1.075,.76,.084,.08,Math.PI-.08);
     ovalDisk("Honed travertine desk top",stone,0,.956,.05,2.66,1.17,.106);
     ovalDisk("Central office planting plinth",stone,0,1.02,.0,.63,.48,.083);
-    for (let i=0;i<12;i++) {
-      const a=i*2.39996;
-      ball("Reception planting",leaves,Math.cos(a)*.36,1.14+(i%3)*.12,Math.sin(a)*.25,.25,.30,.25);
-    }
     ellipse("Reception low-level lighting",lamp,0,.159,.05,2.619,1.158,.017,.029);
     ellipse("Oval teal ceiling trim",teal,0,3.044,.04,3.42,1.73,.08,.30);
     ellipse("Oval warm LED cove",lamp,0,2.992,.04,3.40,1.71,.024,.033);
     ellipse("Outer oval LED cove",lamp,0,3.052,.04,4.12,2.03,.018,.025);
-    for(const x of [-4.15,5.86]){
-      lounge(x,3.06);
-      cyl("Travertine lounge table",stone,x,.282,4.02,.43,.56);
-    }
     box("Frame for the Jakarta skyline artwork",basalt,8.602,1.86,3.09,.080,1.75,3.1);
     box("Warm picture light",lamp,8.544,2.751,3.09,.038,.024,2.98);
     brand("Jakarta skyline artwork","jakarta-lobby-art.webp",8.556,1.87,3.09,2.96,1.61,-Math.PI/2);
@@ -210,19 +178,13 @@ export function buildCampus({ scene, shadows, lowDetail }) {
       for(let i=-7;i<=7;i++)box("Walnut display backing slat",timber,x+s*.40,1.57,-.18+i*.254,.095,2.7,.095);
       samples(x-s*.48,-.18,3.65,true);
       title(s<0?"EPS EXPERIENCE HALL":"MATERIAL STUDIO",x-s*.54,2.48,-.18,3.09,.47,s<0?Math.PI/2:-Math.PI/2);
-      plant(x-s*.13,4.47,1.39);
     }
-    table(-6.38,-4.73,2.72,.91,true);
-    table(0,-4.65,3.71,.69);
-    chair(.26,-5.27,0,fabric);
-    box("Director’s desk display", screens,.26,1.034,-4.80,.53,.34,.039);
-    box("Director’s desk display base", metal,.26,.853,-4.79,.21,.045,.14);
-    for(let i=0;i<5;i++)box("Material books", [teal,stone,basalt,plaster,lightFabric][i],-1.02+i*.081,.936,-4.77,.061,.214,.19);
-    box("Director’s room task lighting",lamp,0,2.91,-4.49,2.37,.037,.043);
-    table(6.13,-4.40,2.85,1.10);
-    for(const x of [-7.28,-6.37,-5.5,5.22,6.13,7.06])chair(x,-3.42,Math.PI);
-    for(const x of [5.37,6.13,6.94])chair(x,-5.36,0,lightFabric);
-    for (const [x,z] of [[-2.1,-3.41],[2.29,-3.39],[-7.77,4.58],[7.76,4.52]])plant(x,z,1.1);
+    box("Director’s walnut wall panel",timber,-6.41,1.45,-5.66,3.65,2.83,.11);
+    box("Meeting acoustic wall",acoustic,6.17,1.42,-5.69,3.7,2.73,.13);
+    for(let i=0;i<8;i++) box("Walnut acoustic division",timber,4.46+i*.465,1.44,-5.60,.030,2.63,.045);
+    ellipse("Conference ring light",lamp,5.96,2.86,-4.22,1.43,.49,.021,.047);
+    box("Director’s room task lighting",lamp,-6.38,2.91,-4.34,2.37,.037,.043);
+
   }
 
   function studio() {
@@ -232,20 +194,21 @@ export function buildCampus({ scene, shadows, lowDetail }) {
     box("White studio brand wall",plaster,-4.2,2.08,-4.78,5.45,1.19,.12);
     brand("GreenShift Studio brand wall logo","greenshift-logo.webp",-4.2,2.16,-4.71,4.68,.86);
     title("DIGITAL & DESIGN STUDIO",-4.2,1.63,-4.70,3.53,.45,"#22453d");
-    for(const z of [-2.97,-.45]){
-      table(-4.63,z,4.2,.81,true);
-      for(const dx of [-1.4,0,1.4])chair(-4.63+dx,z+.76,Math.PI);
-      box("Studio track light",lamp,-4.64,2.91,z,4.1,.032,.036);
+    for(const z of [-3.27,-.85]) {
+      box("Studio track light",lamp,-4.6,2.91,z,3.83,.032,.036);
     }
+    for (let i=0;i<16;i++) box("GreenShift walnut acoustic slat",timber,
+      -7.69+i*.466,1.71,-4.90,.055,2.54,.072);
+    box("Studio walnut ceiling raft",timber,-4.42,2.99,-1.88,5.58,.083,5.78);
+    for(let i=0;i<8;i++) box("Studio ceiling baffle",acoustic,-6.86+i*.69,2.876,-1.88,.083,.227,5.75);
     box("Physical sample screen",teal,.04,1.51,-3.49,.18,3.02,2.82);
     box("Materials library storage",timber,7.29,.76,-3.59,.80,1.52,2.46);
     samples(6.86,-3.59,2.3,true);
-    box("Prototype island",stone,4.64,.53,-.84,3.76,1.06,1.77);
-    box("Scaled model plinth",teal,4.55,1.11,-.83,2.48,.11,1.19);
-    for(const [x,z,w,h,d] of [[3.82,-.82,.78,.39,.69],[4.71,-.87,.88,.56,.66],[5.37,-.56,.40,.33,.41]]) {
-      box("Panelised villa model",stone,x,1.16+h/2,z,w,h,d);
-      box("Model roof",basalt,x,1.18+h,z,w+.07,.039,d+.06);
-      box("Model glazing",screens,x,1.16+h*.45,z+d/2+.003,w*.71,h*.50,.016);
+    box("Scaled model plinth",teal,4.16,1.036,-.83,2.43,.033,1.16);
+    for(const [x,z,w,h,d] of [[3.42,-.82,.78,.39,.69],[4.35,-.87,.88,.56,.66],[5.0,-.56,.40,.33,.41]]) {
+      box("Panelised villa model",stone,x,1.054+h/2,z,w,h,d);
+      box("Model roof",basalt,x,1.07+h,z,w+.07,.039,d+.06);
+      box("Model glazing",screens,x,1.054+h*.45,z+d/2+.003,w*.71,h*.50,.016);
     }
     box("Model gallery pendant",lamp,4.64,2.82,-.84,2.46,.05,.06);
     box("Collaborative pinboard",teal,4.66,1.91,-4.81,5.36,1.63,.15);
@@ -254,9 +217,7 @@ export function buildCampus({ scene, shadows, lowDetail }) {
       box("Pinned working drawing",plaster,3.11+i*1.01,1.83,-4.716,.73,.67,.026);
       for(let j=0;j<4;j++)box("Drawing graphite line",basalt,3.09+i*1.01,1.65+j*.092,-4.695,.47,.008,.006);
     }
-    box("Sample seating bench",timber,6.62,.45,2.49,1.75,.17,.8);
-    plant(6.77,3.87,1.4);
-    plant(-7.13,3.56,.99);
+
   }
 
   function workers() {
@@ -323,6 +284,14 @@ export function buildCampus({ scene, shadows, lowDetail }) {
       merged.freezeWorldMatrix();
       interior.push(merged);
       if(![glass,lamp].includes(mat))shadows?.addShadowCaster(merged);
+    }
+    for(const mesh of furnishings) {
+      for(let node=mesh.parent;node;node=node.parent) {
+        if(node.name===id+" furnished interior") {
+          interior.push(mesh);
+          break;
+        }
+      }
     }
     const light=new PointLight(id+" showroom fill",new Vector3(origin[0],origin[1]+2.76,origin[2]),scene);
     light.intensity=lowDetail?4.0:5.5;

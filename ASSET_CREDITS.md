@@ -9,7 +9,9 @@
 | Shore rock | [Rocky Terrain 02, Poly Haven](https://polyhaven.com/a/rocky_terrain_02) |
 | Photographic sky | [Kloofendal 38d Partly Cloudy (Pure Sky), Poly Haven](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky) |
 | Park and meadow surface | [Grass 004, ambientCG](https://ambientcg.com/view?id=Grass004) |
-| Male assembly installer rig and locomotion, adapted and hand-keyed in Blender | [Sam, Locomotion Collection, Innerscene (CC0)](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-sam-3d-person-animated-dc23800f) |
+| Assembly workers, rig, workwear and locomotion adapted in Blender | [Drew construction worker, Innerscene (CC0)](https://www.innerscene.com/tools/library/3d-parts/drew-3d-person-construction-worker-with-hard-hat-and-hi-vis-a4aa98af) and [Sam locomotion collection, Innerscene (CC0)](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-sam-3d-person-animated-dc23800f) |
+| GreenShift and Fjäll office furniture | [Innerscene mesh task chair (CC0)](https://www.innerscene.com/tools/library/3d-parts/office-task-chair-with-mesh-back-armless-dba987cc), original Veil of Light furnishings and campus furniture modelled in Blender |
+| Campus terrazzo and mineral plaster maps | Fjäll Group’s Shelter of Sky material library |
 | GreenShift logo, concept board and lobby artwork | Supplied GreenShift and Fjäll Group design references |
 | Rigged Fjäll Hall guests and idle motions | [Maya, Locomotion Collection](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-maya-3d-person-animated-1499b2fd) and [Hiker v1, tevy](https://tevy.dev/models/hiker), both CC0 |
 

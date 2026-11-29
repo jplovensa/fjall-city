@@ -285,17 +285,25 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   for (let y = .29; y < 2.6; y += .18) box("Panel joint reveal", chalk, 17.82, y, 13.27, .03, .025, 2.07);
 
   function label(name, text, x, y, z, width, height, colour = "#e5eee9") {
-    const texture = new DynamicTexture(name + " lettering", { width: 1024, height: 256 }, scene, true);
+    const textureHeight = 128;
+    const textureWidth = Math.round(textureHeight * width / height);
+    const texture = new DynamicTexture(name + " lettering", { width: textureWidth, height: textureHeight }, scene, true);
     texture.hasAlpha = true;
     texture.uScale = -1;
     texture.uOffset = 1;
     const ctx = texture.getContext();
-    ctx.clearRect(0, 0, 1024, 256);
-    ctx.font = "700 116px Arial";
+    ctx.clearRect(0, 0, textureWidth, textureHeight);
+    let font = name === "Public factory name" ? 94 : 72;
+    ctx.font = `700 ${font}px Arial`;
+    const fit = (textureWidth * .92) / ctx.measureText(text).width;
+    if (fit < 1) {
+      font *= fit;
+      ctx.font = `700 ${font}px Arial`;
+    }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = colour;
-    ctx.fillText(text, 512, 128, 998);
+    ctx.fillText(text, textureWidth / 2, textureHeight / 2);
     texture.update();
     const material = new StandardMaterial(name + " paint", scene);
     material.disableLighting = true;
@@ -328,8 +336,8 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   logoPlane.position.set(21.405, 7.58, -5.55);
   logoPlane.rotation.y = -Math.PI / 2;
   logoPlane.isPickable = false;
-  label("Public factory name", "EPS FACTORY", 21.389, 7.74, 7.55, 12.1, 1.62);
-  label("GX-100 facility sign", "GX-100 PANEL WORKS", 21.389, 7.14, 7.55, 11.1, .70, "#c6e5db");
+  label("Public factory name", "EPS FACTORY", 21.389, 7.79, 7.35, 10.35, 1.48);
+  label("GX-100 facility sign", "GX-100 PANEL WORKS", 21.389, 7.13, 7.35, 8.30, .67, "#c6e5db");
   label("Visitor entrance sign", "VISITOR ENTRANCE", 21.682, 5.106, -11.9, 4.99, .55);
   label("Interior bead station name", "BEAD HANDLING", -12.98, 5.37, -11.85, 5.9, 1.0);
   label("Interior finishing name", "BLOCK MOULDING & CUTTING", -5.95, 5.17, -2.29, 11.0, 1.15);

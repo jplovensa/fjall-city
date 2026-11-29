@@ -1,6 +1,6 @@
 """Author the EPS panel assembly exhibit and its two weighted workers in Blender.
 
-blender -b -t 8 -P tools/build_assembly_exhibit.py -- sam-unpacked.glb assembly.glb assembly.blend
+blender -b -t 8 -P tools/build_assembly_exhibit.py -- sam-unpacked.glb drew.glb assembly.glb assembly.blend
 """
 import math
 import sys
@@ -9,7 +9,10 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Vector, Quaternion
 
-source, game, master = map(lambda s: Path(s).resolve(), sys.argv[sys.argv.index("--") + 1:])
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fit_worker import fit_worker, keep_slots
+
+source, worker, game, master = map(lambda s: Path(s).resolve(), sys.argv[sys.argv.index("--") + 1:])
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(source))
 scene = bpy.context.scene
@@ -17,6 +20,7 @@ scene.render.fps = 24
 scene.frame_start, scene.frame_end = 0, 288
 original = next(item for item in scene.objects if item.type == "ARMATURE")
 
+original.rotation_mode = "XYZ"
 def sample_clip(label):
     action = next(clip for clip in bpy.data.actions if clip.name.startswith(label))
     original.animation_data_clear()
@@ -129,6 +133,11 @@ def add_helmet(rig, color, label):
     for poly in brim.data.polygons: poly.use_smooth=True
     parent_bone(brim,rig,"head")
 
+drew_meshes = fit_worker(worker, original, rest[0])
+original.animation_data_clear()
+for bone in original.pose.bones:
+    bone.matrix_basis = Matrix.Identity(4)
+
 for label, scale, garment, helmet in [
     ("Panel installer", .98, (1.0,.57,.13), (.93,.68,.105)),
     ("Assembly technician", 1.045, (.61,.91,.43), (.91,.93,.89)),
@@ -139,15 +148,23 @@ for label, scale, garment, helmet in [
     scene.collection.objects.link(rig)
     rig.rotation_mode = "XYZ"
     rig.scale *= scale
-    for obj in worker_meshes:
+    is_drew = label == "Panel installer"
+    wardrobe = [obj for obj in worker_meshes if obj.name.startswith(("male_casualsuit","shoes","Original skinned ankle"))]
+    parts = [(obj,True) for obj in drew_meshes] + [(obj,False) for obj in wardrobe] if is_drew else [(obj,False) for obj in worker_meshes]
+    for obj,transferred in parts:
         duplicate = obj.copy()
         duplicate.data = obj.data.copy()
         scene.collection.objects.link(duplicate)
         duplicate.name = label + " / " + obj.name
         duplicate.parent = rig
-        for modifier in duplicate.modifiers:
-            if modifier.type == "ARMATURE":
-                modifier.object = rig
+        if transferred:
+            duplicate.modifiers.new("Transferred worker skin", "ARMATURE").object = rig
+        else:
+            for modifier in duplicate.modifiers:
+                if modifier.type == "ARMATURE":
+                    modifier.object = rig
+            if is_drew and obj.name.startswith("male_casualsuit"):
+                keep_slots(duplicate, lambda name: "original bottom" in name)
         for index, material in enumerate(duplicate.data.materials):
             if "original top" in material.name:
                 duplicate.data.materials[index] = recolour(material,label+" high visibility workwear",garment)
@@ -156,14 +173,15 @@ for label, scale, garment, helmet in [
     for bone in rig.pose.bones:
         bone.rotation_mode="QUATERNION"
     bpy.context.view_layer.update()
-    add_helmet(rig,helmet,label)
-    for direction, y in [("chest", -.111), ("back", .108)]:
-        for x in [-.072,.072]:
-            band=box(label+" reflective "+direction+" tape",(x,y,1.277*scale),
-                     (.023,.009,.145*scale),tape,.003)
-            parent_bone(band,rig,"spine_03")
+    if not is_drew:
+        add_helmet(rig,helmet,label)
+        for direction, y in [("chest", -.134), ("back", .12)]:
+            for x in [-.072,.072]:
+                band=box(label+" reflective "+direction+" tape",(x,y,1.277*scale),
+                         (.023,.012,.145*scale),tape,.003)
+                parent_bone(band,rig,"spine_03")
     actors.append(rig)
-for obj in worker_meshes + [original]:
+for obj in worker_meshes + drew_meshes + [original]:
     bpy.data.objects.remove(obj,do_unlink=True)
 
 assembly = bpy.data.objects.new("Sliding composite panel",None)
@@ -236,6 +254,49 @@ def blend_pose(a, b, weight):
     return Matrix.LocRotScale(p.lerp(other_p,weight), q.slerp(other_q,weight),
                               scale.lerp(other_scale,weight))
 
+def actor_path(index, t):
+    align=range_t(t,3.5,7.7)
+    ending=range_t(t,10.25,12)
+    approach=range_t(t,.13,2.42 if index else 1.62)
+    shuffle=range_t(t,3.65,6.05)
+    if index:
+        return ((1.45-.16*approach-.490*shuffle-.055*align+.17*ending,
+                 -1.64+1.07*approach+.085*range_t(t,4.15,6.15)-.605*ending,0),
+                math.pi+.22+.13*align+.26*ending)
+    return ((-.55+.13*approach,-1.12+.55*approach-.30*ending,0),
+            math.pi-.19-.25*ending)
+
+# Foot contacts guide the root during the approach, side step and release.
+# Stationary stages use the donor's fixed stance while the upper body moves.
+footsteps = [
+    {"l":[(.15,.66),(10.52,11.15)], "r":[(.75,1.53),(11.17,11.86)]},
+    {"l":[(.14,.56),(1.18,1.63),(3.68,4.3),(5.06,5.61),(10.32,10.91)],
+     "r":[(.61,1.10),(1.70,2.38),(4.37,4.99),(5.62,6.15),(10.97,11.84)]},
+]
+feet = []
+for rig in actors:
+    for bone in rig.pose.bones:
+        bone.matrix_basis = rest[0][bone.name]
+    bpy.context.view_layer.update()
+    feet.append({side:rig.pose.bones["foot_"+side].matrix.copy() for side in ("l","r")})
+
+def step_goal(index, side, t, rig):
+    base=feet[index][side]
+    def contact(time):
+        location, yaw=actor_path(index,time)
+        return Vector(location)+Quaternion((0,0,1),yaw) @ (base.translation*rig.scale.z)
+    prior=0
+    for a,b in footsteps[index][side]:
+        if t<a:
+            break
+        if t<b:
+            progress=(t-a)/(b-a)
+            goal=contact(prior).lerp(contact(b),smoother(progress))
+            goal.z+=.082*math.sin(math.pi*progress)**2
+            return goal,math.sin(math.pi*progress)
+        prior=b
+    return contact(prior),0
+
 for frame in range(0,289,2):
     t=frame/24
     align=range_t(t,3.5,7.7)
@@ -257,15 +318,29 @@ for frame in range(0,289,2):
         walk_sample=gait[round(gait_time*12)%24]
         idle=rest[round(t*8)%24]
         for name,mat in idle.items():
-            rig.pose.bones[name].matrix_basis=blend_pose(mat,walk_sample[name],move)
-        shuffle=range_t(t,3.65,6.05)
-        if index:
-            rig.location=(1.45-.16*approach-.490*shuffle+.17*retreat,
-                          -1.64+1.07*approach-.52*retreat,0)
-            rig.rotation_euler.z=math.pi+.22+.13*align+.26*retreat
-        else:
-            rig.location=(-.55+.13*approach,-1.12+.55*approach-.30*retreat,0)
-            rig.rotation_euler.z=math.pi-.19-.25*retreat
+            held_pose = rest[0][name] if name.startswith(("thigh_","calf_","foot_","ball_")) else mat
+            rig.pose.bones[name].matrix_basis=blend_pose(held_pose,walk_sample[name],move)
+        location,yaw=actor_path(index,t)
+        rig.location=location
+        rig.rotation_euler.z=yaw
+        bpy.context.view_layer.update()
+        # Preserve the donor's knee arcs. During a step, correct the hips
+        # toward the supported foot with a bounded, blended root offset.
+        shift=Vector((0,0,0))
+        weight_total=0
+        for side in ("l","r"):
+            goal,lift=step_goal(index,side,t,rig)
+            distance=goal-rig.matrix_world@rig.pose.bones["foot_"+side].head
+            weight=(1-lift)**2
+            shift+=distance*weight
+            weight_total+=weight
+        if weight_total > 1e-5:
+            shift /= weight_total
+            shift.z=min(.031,max(-.025,shift.z))
+            if shift.length>.105:
+                shift=shift.normalized()*.105
+            rig.location += shift*.63
+            bpy.context.view_layer.update()
         checking=range_t(t,7.70,8.50)*(1-range_t(t,9.45,10.18))
         head=rig.pose.bones["head"]
         head.rotation_quaternion @= Quaternion((1,0,0),(-.055 if index else -.09)*checking)

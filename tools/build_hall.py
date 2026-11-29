@@ -71,7 +71,11 @@ def pillar(name, material, a, b, radius):
 def roof(x, z):
     u = (x + 4.25) / 18
     v = z / 9
-    return 10.8 + 1.65 * (1 - u*u) + .62*u*v + .47*v*v
+    return 10.25 + 2.78*math.cos(1.28*u) + .96*v*v + .92*u*v + .46*math.sin(math.pi*u)*v
+
+def edge_offset(x, z):
+    u = (x + 4.25) / 18
+    return z * (1.025 + .080*u*u + .065*math.cos(math.pi*u))
 
 def strip(name, material, x0, x1, z0, z1, top, depth, columns, rows=1):
     mesh = bpy.data.meshes.new(name)
@@ -83,7 +87,7 @@ def strip(name, material, x0, x1, z0, z1, top, depth, columns, rows=1):
             x = x0 + (x1 - x0) * col / columns
             for row in range(stride):
                 z = z0 + (z1 - z0) * row / rows
-                vertices.append(point(x, roof(x,z) + top + offset, z))
+                vertices.append(point(x, roof(x,z) + top + offset, edge_offset(x,z)))
     for col in range(columns):
         for row in range(rows):
             a = col * stride + row
@@ -120,15 +124,29 @@ for i in range(24):
 
 for z in (-8.14, 8.14):
     for x in (-18.6,-8.6,1.4,10.5):
-        pillar("Courtyard columns", aluminium, (x,6.405,z),(x,roof(x,z)-.36,z),.154)
+        pillar("Courtyard columns", aluminium, (x,6.405,z),
+               (x+(.20 if x<0 else -.20),roof(x,z)-.43,edge_offset(x,z)),.154)
         box("Limestone column shoes", stone, (x,6.53,z),(.51,.25,.51),.025)
         branch_x = x + (1.34 if x < 0 else -1.34)
+        branch_z=z-.48*math.copysign(1,z)
         pillar("Raking steel braces", aluminium, (x,roof(x,z)-1.37,z),
-               (branch_x,roof(branch_x,z-.48*math.copysign(1,z))-.40,z-.48*math.copysign(1,z)),.061)
+               (branch_x,roof(branch_x,branch_z)-.40,edge_offset(branch_x,branch_z)),.061)
 
 for z in (-5.42,0,5.42):
     strip("Concealed graphite lighting channels", aluminium, -20.9, 12.4, z-.042,z+.042, -.581,.062,42)
     strip("Warm linear light", light, -20.8, 12.3, z-.024,z+.024, -.639,.012,42)
+
+# The central oval outlines the suspended city mark without changing the
+# footprint or obstructing the hall’s pedestrian aisle.
+for i in range(72):
+    a,b=(2*math.pi*k/72 for k in (i,i+1))
+    def oval(t,y):
+        return (-4.15+2.25*math.cos(t),y,2.65*math.sin(t))
+    pillar("Suspended bronze halo",aluminium,oval(a,10.20),oval(b,10.20),.039)
+    pillar("Halo lighting",light,oval(a,10.16),oval(b,10.16),.018)
+for z in (-2.22,2.22):
+    pillar("Logo suspension",aluminium,(-4.15,9.91,z),(-4.15,roof(-4.15,z)-.40,z),.021)
+box("Fjäll City suspended sign backing",aluminium,(-4.15,9.59,0),(.16,1.03,4.74),.08)
 
 for x,z in ((-14.0,-5.85),(-4.85,5.85),(6.1,5.85),(6.1,-5.85)):
     for dx in (-1.08,1.08):

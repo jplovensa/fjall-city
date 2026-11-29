@@ -28,6 +28,7 @@ import { MeshoptCompression } from "@babylonjs/core/Meshes/Compression/meshoptCo
 import { vehicles } from "./driver.js";
 
 import { buildCampus } from "./campus.js";
+import { buildHallMark } from "./hall-mark.js";
 import { buildFactory } from "./factory.js";
 import { buildHallVisitors } from "./hall-visitors.js";
 import { buildVegetation } from "./vegetation.js";
@@ -141,8 +142,8 @@ export function makeWorld(canvas) {
 }
 
 async function loadFurnishedSites(scene) {
-  const buildings = await Promise.all(Object.values(showroomSites).map(async ({ asset, layers = [], plots }) => {
-    const containers = await Promise.all([asset, ...layers].map(name => LoadAssetContainerAsync(assets + name + ".glb", scene)));
+  const buildings = await Promise.all(Object.values(showroomSites).map(async ({ asset, version, layers = [], plots }) => {
+    const containers = await Promise.all([asset, ...layers].map(name => LoadAssetContainerAsync(assets + name + ".glb" + (version ? "?v=" + version : ""), scene)));
     const placements = plots.map(([x, y, z, yaw], index) => {
       const placement = new TransformNode(asset + " · plot " + (index + 1), scene);
       placement.position.set(x, y, z);
@@ -164,18 +165,19 @@ async function loadFurnishedSites(scene) {
 
 export async function loadWorld(world, progress) {
   const { scene, shadows } = world;
-  const [city, car, veil, showrooms] = await Promise.all([
+  const [city, car, veil, showrooms, interiors] = await Promise.all([
     SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=furnished-collection", scene, progress),
     SceneLoader.ImportMeshAsync("", assets, "fjall-gt.glb", scene),
     SceneLoader.ImportMeshAsync("", assets, "veil-of-light.glb", scene),
     loadFurnishedSites(scene),
+    SceneLoader.ImportMeshAsync("", assets, "campus-furnishings.glb", scene),
   ]);
   const waterMaterials = [];
   const ripple = new Texture(assets + "water-normal.png", scene);
   ripple.uScale = 1;
   ripple.vScale = 1;
 
-  for (const mesh of [...city.meshes, ...veil.meshes, ...showrooms]) {
+  for (const mesh of [...city.meshes, ...veil.meshes, ...showrooms, ...interiors.meshes]) {
     if (!mesh.getTotalVertices()) continue;
     mesh.isPickable = false;
     const ocean = /coastline and horizon/i.test(mesh.name);
@@ -221,7 +223,13 @@ export async function loadWorld(world, progress) {
   const glulam = scene.getMaterialByName("Oiled glulam | Fjäll Hall");
   if (glulam) applyMaps(glulam, "oak", { maps: "dn", normal: .27 });
   world.factoryLights = buildFactory(world);
-  buildCampus(world);
+  const furnitureFinishes = new Set(interiors.meshes.map(mesh => mesh.material).filter(Boolean));
+  for(const material of furnitureFinishes) {
+    if(material.name === "Campus desk walnut") applyMaps(material, "oak", { maps:"dn", normal:.31 });
+    if(material.name === "Campus gallery terrazzo") applyMaps(material, "campus-terrazzo", { maps:"dn", normal:.25 });
+  }
+  buildCampus(world, interiors.meshes);
+  buildHallMark(scene);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();
   const updateHallVisitors = buildHallVisitors(world);
