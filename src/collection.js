@@ -3,6 +3,13 @@ import { visitStarts } from "./visit-starts.js";
 import { makeVisitor } from "./visitor.js";
 import { makeFactoryExhibit } from "./factory-exhibit.js";
 
+const interiorTours = {
+  shelter: ["shelter-of-sky/"],
+  veil: ["veil-of-light/"],
+  forest: ["forest-sanctuary/"],
+  solara: ["solara-tide/?villa=estate", "solara-tide/?villa=one-bedroom", "solara-tide/?villa=two-bedroom"],
+};
+
 const shot = (label, from, to, centre, fov = .82) => ({
   label, from: Vector3.FromArray(from), to: Vector3.FromArray(to),
   centre: Vector3.FromArray(centre), fov,
@@ -83,7 +90,8 @@ export function makeCollectionTour(ui, world, actions) {
   const total = opening.reduce((value, item) => value + item.duration, 0);
   const camera = world.camera;
   const exhibit = makeFactoryExhibit(ui, world);
-  const visitor = makeVisitor(ui, world, { ...actions, isVisiting: () => actions.isVisiting() && !exhibit.active() });
+  const interior = ui["interior-dialog"];
+  const visitor = makeVisitor(ui, world, { ...actions, isVisiting: () => actions.isVisiting() && !exhibit.active() && !interior.open });
   const pose = (entry, t) => {
     const factor = context.matches ? 0 : t * t * (3 - 2 * t);
     camera.position.copyFrom(Vector3.Lerp(entry.from, entry.to, factor));
@@ -94,6 +102,17 @@ export function makeCollectionTour(ui, world, actions) {
   const makeButton = (label, click) => Object.assign(document.createElement("button"), { type: "button", textContent: label, onclick: click });
   const siteButtons = new Map(collection.map((place) => [place.id, makeButton(place.title, () => show(place.id))]));
   ui["site-list"].append(...siteButtons.values());
+  ui["interior-open"].addEventListener("click", () => {
+    const rooms = interiorTours[selection.id];
+    if (!rooms) return;
+    visitor.clearInput();
+    const url = "https://jplovensa.github.io/" + (rooms[view] ?? rooms[0]);
+    ui["interior-title"].textContent = selection.id === "solara" ? selection.views[view].label : selection.title;
+    ui["interior-link"].href = url;
+    ui["interior-frame"].src = url;
+    interior.showModal();
+  });
+  interior.addEventListener("close", () => ui["interior-frame"].removeAttribute("src"));
 
   function show(id = selection.id, index = 0) {
     const next = collection.find((entry) => entry.id === id);
@@ -101,6 +120,7 @@ export function makeCollectionTour(ui, world, actions) {
     exhibit.close();
     ui["tour-description"].hidden = false;
     ui["factory-actions"].hidden = id !== "factory";
+    ui["interior-open"].hidden = !interiorTours[id];
     const changedSite = selection !== next || !ui["tour-views"].childElementCount;
     selection = next;
     view = index;
@@ -140,6 +160,7 @@ export function makeCollectionTour(ui, world, actions) {
       else visitor.frame(dt);
     },
     close() {
+      interior.close();
       exhibit.close();
       visitor.close();
     },

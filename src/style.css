@@ -212,3 +212,23 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
   #demo-steps button { padding: 4px 5px; }
   #demo-copy { font-size: 11px; }
 }
+
+#interior-open { margin-top: 9px; }
+#interior-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(1500px, calc(100vw - 24px));
+  height: calc(100dvh - 24px);
+  max-width: none;
+  max-height: none;
+  border: 1px solid #dbe6d135;
+  border-radius: 8px;
+  background: #151e1b;
+  color: inherit;
+}
+#interior-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#interior-dialog::backdrop { background: #0c1312d9; }
+.interior-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 14px; }
+.interior-header h2 { flex: 1 1 156px; margin: 0; font-size: clamp(16px, 2vw, 23px); }
+.interior-header a { color: var(--muted); font-size: 12px; }
+#interior-frame { display: block; width: 100%; height: 100%; border: 0; }

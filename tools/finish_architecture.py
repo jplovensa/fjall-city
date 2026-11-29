@@ -5,6 +5,7 @@ import random
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from repair_veil_furniture import repair_veil_furniture
 
 
 def material(name, color, roughness=.72, metallic=0):
@@ -221,6 +222,10 @@ def rebuild_terrace_upholstery(obj):
 
 
 def finish_architecture(city):
+    veil = bpy.data.objects.get("Veil of Light")
+    if veil:
+        repair_veil_furniture(veil, material)
+        bpy.context.view_layer.update()
     for obj in list(bpy.context.scene.objects):
         if obj.type != "MESH":
             continue

@@ -300,6 +300,7 @@ function simulate(dt) {
 }
 
 function frame() {
+  if (ui["interior-dialog"].open) return;
   const dt = Math.min(world.engine.getDeltaTime() / 1000, .12);
   visualTime += dt;
   content.updateWater(visualTime);

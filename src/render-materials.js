@@ -60,7 +60,8 @@ export function refineCityMaterials(meshes, shadows) {
     const name = material.name.toLowerCase();
     if (/^glass \||clarity glazing|low-iron glass|observation glazing|reed glass|glass canopy/.test(name)) {
       if (!updated.has(material)) {
-        setArchitecturalGlass(material, [.74, .85, .86], name.includes("reed") ? .32 : .23);
+        const opacity = name === "glass | c0d5d4" ? .11 : name.includes("reed") ? .32 : .23;
+        setArchitecturalGlass(material, [.74, .85, .86], opacity);
         updated.add(material);
       }
       shadows?.removeShadowCaster(mesh);

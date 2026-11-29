@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. For a production package, run `npm run build` and serve the contents of `dist/` over HTTP. `npm run preview` serves that package locally. All runtime assets are local to the build.
+Open the local URL printed by Vite. For a production package, run `npm run build` and serve the contents of `dist/` over HTTP. `npm run preview` serves that package locally. The city scene assets are bundled with the build. The furnished room tours load from their own collection sites.
 
 | Control | Action |
 | --- | --- |
@@ -31,6 +31,8 @@ Choose **Orbit** to drag the view and scroll or pinch to zoom. Choose **Walkthro
 
 Solara Tide has separate viewpoints and walkthrough starts for the family estate, the waterfront one-bedroom villas and the two-bedroom villas. Forest Sanctuary uses its detailed wall triangles for movement inside the pavilion.
 
+**Explore furnished rooms** loads the original interactive model for the current building, including the selected Solara Tide villa. Closing the room view returns to the same city viewpoint.
+
 At the **Fjäll Group EPS Factory**, **Run the production line** follows bead receiving, pre-expansion, conditioning, block moulding, cooling and inspection, cutting, and pallet dispatch. **Watch panel assembly** follows two workers guiding a composite panel into a demonstration jig and checking the joint. Both exhibits have chapter selection, playback controls, and a timeline. The factory is a showroom concept with compressed stage timing.
 
 ## Blender pipeline
@@ -44,7 +46,7 @@ python tools/prepare_sky.py public/assets/coastal-sky.hdr
 node tools/optimize_city.mjs /tmp/fjall-city-assets/fjall-city.glb public/assets/fjall-city.glb
 ```
 
-The game GLB keeps the architectural geometry and reduces the polygon count of the crowd for real-time rendering. The editable Blender scene keeps the full-detail crowd. If you change the road geometry, regenerate the navigation and road map assets and check the quest markers and minimap route against the new roads.
+The game GLB preserves full-precision positions when compressing the scene. It removes placeholder tree meshes superseded by the scanned planting and reduces the distant crowd for real-time rendering. The editable Blender scene keeps the full-detail crowd. If you change the road geometry, regenerate the navigation and road map assets and check the quest markers and minimap route against the new roads.
 
 `tools/repair_collection.py` audits named collection meshes and removes coincident or degenerate faces before a Blender bake. Keep walk-zone geometry in sync with the repaired file. To regenerate the assembly animation, use `tools/unpack_worker.mjs` on the rigged GLB, bake the two workers and panel with `tools/build_assembly_exhibit.py`, then run `tools/optimize_assembly.mjs` on the exported GLB.
 

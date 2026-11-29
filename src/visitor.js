@@ -202,6 +202,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
   }
 
   return {
+    clearInput,
     select(nextEntry, nextStart) {
       const retainWalk = moveMode !== "orbit";
       entry = nextEntry;
