@@ -173,20 +173,6 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
 #visit-status { color: var(--acid); }
 #walk-reticle { position: fixed; left: 50%; top: 50%; z-index: 1; width: 5px; height: 5px;
   border: 1px solid #ffffffb0; background: #0b211c40; border-radius: 50%; pointer-events: none; }
-.walk-dpad { display: none; }
-@media (pointer: coarse) {
-  .walk-dpad {
-    display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px);
-    gap: 4px; position: fixed; bottom: max(173px, calc(env(safe-area-inset-bottom) + 161px)); left: 13px;
-  }
-  .walk-dpad button { padding: 0; font-size: 13px; touch-action: none; }
-  .walk-dpad button:first-child { grid-column: 2; }
-  .walk-dpad button:nth-child(2) { grid-column: 1; }
-}
-@media (pointer: coarse) and (orientation: landscape) {
-  .walk-dpad { left: auto; right: 13px; bottom: 86px; grid-template-columns: repeat(3,38px); grid-template-rows: repeat(2,38px); }
-}
-
 .factory-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
 .factory-actions button { font-size: 11px; padding: 8px 9px; min-height: 34px; }
 .factory-demo { position: fixed; top: 86px; left: 32px; width: min(380px, calc(100vw - 54px)); max-height: calc(100dvh - 180px); overflow: auto; padding: 16px; }
@@ -258,4 +244,83 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
 body:has(.factory-demo[data-kind="assembly"]) .vignette {
   background: radial-gradient(ellipse at 54% 45%, transparent 29%, #0813162c 68%, #050c118c 100%),
     linear-gradient(180deg, #101a2477, transparent 23%, transparent 75%, #0c131acf);
+}
+
+/* Keep the scene visible between touches. Tour panels open one at a time. */
+.mobile-tour-bar, #objective-toggle, .joystick { display: none; }
+@media (pointer: coarse), (max-width: 670px) {
+  body { --touch-left: max(12px, env(safe-area-inset-left)); --touch-right: max(12px, env(safe-area-inset-right));
+    --touch-bottom: max(12px, env(safe-area-inset-bottom)); --stick-size: clamp(76px, 15dvh, 114px); }
+  .joystick {
+    position: relative; display: grid; place-items: center;
+    width: var(--stick-size); height: var(--stick-size);
+    border: 1px solid #c7e8dc85; border-radius: 50%;
+    background: #10212080; touch-action: none; user-select: none; pointer-events: auto;
+  }
+  .joystick span {
+    width: 40%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+    border: 1px solid #c7e8dc9c; background: #8bd2c487;
+    box-shadow: 0 3px 12px #070e1499;
+  }
+  .joystick[data-active] { background: #203d38b8; }
+  #walk-stick { position: fixed; z-index: 2; left: var(--touch-left); bottom: var(--touch-bottom); }
+  .mobile-tour-bar {
+    position: fixed; z-index: 3; right: var(--touch-right); bottom: var(--touch-bottom);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .mobile-tour-bar button { min-height: 44px; padding: 8px 10px; }
+  .mobile-tour-bar button[aria-expanded="true"] { background: #265246; border-color: #83c8b0; }
+  #tour .collection-dock, #tour .tour-description {
+    display: none; position: fixed; z-index: 3; width: min(420px, calc(100% - var(--touch-left) - var(--touch-right)));
+    inset: auto var(--touch-right) calc(var(--touch-bottom) + 54px) auto;
+    max-height: 44dvh; overflow: auto; overscroll-behavior: contain; padding: 12px;
+  }
+  #tour[data-panel="views"] .tour-description, #tour[data-panel="places"] .collection-dock { display: block; }
+  #tour[data-panel="views"] #walk-stick, #tour[data-panel="places"] #walk-stick { display: none; }
+  .site-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-list button, .tour-views button, .visit-controls button { min-height: 42px; }
+  .tour-description h1 { font-size: 25px; margin: 6px 0; }
+  .touch { inset: auto var(--touch-right) var(--touch-bottom) var(--touch-left); }
+  .touch .drive-stick { flex-direction: column; align-items: center; gap: 4px; }
+  .stick-hint { font-size: 9px; color: #f0f7f5; text-shadow: 0 1px 5px #000; }
+  .touch .pedals { gap: 8px; }
+  .touch .pedals button { min-width: 53px; min-height: 46px; }
+  #game-controls[data-control="walk"] [data-key="Space"] { display: none; }
+  .map-panel { width: clamp(67px, 18vw, 100px); left: var(--touch-left); bottom: calc(var(--touch-bottom) + var(--stick-size) + 23px); }
+  .map-panel p { display: none; }
+  .vehicle-readout { right: var(--touch-right); bottom: calc(var(--touch-bottom) + 57px); }
+  .vehicle-readout .speed { font-size: 32px; }
+  #prompt { bottom: calc(var(--touch-bottom) + var(--stick-size) + 27px); padding: 6px 8px; font-size: 11px; }
+  .mission {
+    top: max(58px, calc(env(safe-area-inset-top) + 51px)); left: var(--touch-left);
+    max-width: min(255px, calc(100% - 25px)); padding: 7px 8px 6px;
+  }
+  .mission:not(.details-open) #mission-details { display: none; }
+  .mission h2 { margin-top: 2px; font-size: 14px; }
+  #objective-toggle { display: block; padding: 4px 6px; margin-top: 4px; font-size: 10px; }
+  .launch {
+    left: var(--touch-left); bottom: var(--touch-bottom);
+    width: min(410px, calc(100% - var(--touch-left) - var(--touch-right)));
+    max-height: 57dvh; overflow: auto; overscroll-behavior: contain; padding: 14px;
+  }
+  .launch h1 { font-size: clamp(33px, 10vw, 47px); margin: 7px 0; }
+  #garage { margin-top: 9px; }
+  .launch-actions { margin-top: 10px; }
+  .factory-demo {
+    top: auto; left: var(--touch-left); bottom: var(--touch-bottom);
+    width: min(350px, calc(100% - var(--touch-left) - var(--touch-right))); max-height: 40dvh;
+  }
+  .factory-demo[data-kind="assembly"] { bottom: var(--touch-bottom); }
+}
+@media (max-height: 480px) and (orientation: landscape) and (pointer: coarse) {
+  .launch > p:not(.kicker):not(.load) { display: none; }
+  .factory-demo { width: min(350px, 46vw); max-height: 50dvh; }
+}
+@media (pointer: coarse), (max-width: 670px) {
+  .tour-feedback { position: fixed; left: var(--touch-left); bottom: calc(var(--touch-bottom) + 53px);
+    z-index: 3; max-width: calc(100% - 24px); margin: 0; padding: 7px 10px; background: var(--panel); }
+  #tour:has(#walk-stick:not([hidden])) .tour-feedback { bottom: calc(var(--touch-bottom) + var(--stick-size) + 6px); }
+}
+@media (pointer: fine) and (min-width: 671px) {
+  .tour-feedback { position: fixed; top: 55px; left: 32px; margin: 0; }
 }

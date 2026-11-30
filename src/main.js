@@ -1,5 +1,6 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { makeCollectionTour } from "./collection.js";
+import { makeJoystick } from "./joystick.js";
 import { Driver, vehicles } from "./driver.js";
 import { Minimap } from "./minimap.js";
 import { CityNavigation } from "./navigation.js";
@@ -12,6 +13,7 @@ import "./style.css";
 const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map((el) => [el.id, el]));
 document.documentElement.style.setProperty("--poster", `url("${assets}solar-courtyard.jpg")`);
 const keys = new Set();
+const driveStick = makeJoystick(ui["drive-stick"]);
 const blockedKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"]);
 const quest = new SolarRun();
 const driver = new Driver();
@@ -47,6 +49,7 @@ function hideDriving() {
   for (const name of ["view", "reset", "pause", "hud", "game-controls", "mission"]) ui[name].hidden = true;
   paused = false;
   keys.clear();
+  driveStick.reset();
   setPrompt("");
   content.root.setEnabled(false);
   content.gate.setEnabled(false);
@@ -101,6 +104,7 @@ function placeAt(point, toward) {
   player.set(driver.x, driver.y + 1.68, driver.z);
   walkYaw = driver.yaw;
   driving = true;
+  updateTouchMode();
   content.place(driver);
   updateCamera(1, true);
 }
@@ -125,9 +129,12 @@ function begin(active) {
   setCockpit(false);
   setPrompt("");
   keys.clear();
+  driveStick.reset();
   ui.launch.hidden = true;
   for (const name of ["view", "reset", "pause", "hud", "game-controls"]) ui[name].hidden = false;
   ui.mission.hidden = !active;
+  ui.mission.classList.remove("details-open");
+  ui["objective-toggle"].setAttribute("aria-expanded", "false");
   updateHud();
 }
 
@@ -167,6 +174,7 @@ function pause() {
   if (mode !== "play") return;
   paused = !paused;
   keys.clear();
+  driveStick.reset();
   ui.pause.setAttribute("aria-label", paused ? "Resume game" : "Pause game");
   if (paused) modal("Paused", "The mission clock is stopped.", "Resume");
   else {
@@ -189,6 +197,7 @@ function end() {
   content.gate.setEnabled(false);
   content.setCockpit(false);
   keys.clear();
+  driveStick.reset();
 }
 
 function interact() {
@@ -203,6 +212,7 @@ function interact() {
   }
   if (!driving && Math.hypot(player.x - driver.x, player.z - driver.z) < 3.1) {
     driving = true;
+    updateTouchMode();
     setCockpit(cockpit);
   } else if (driving && Math.abs(driver.speed) < 2) {
     const x = driver.x + Math.cos(driver.yaw) * 1.55;
@@ -213,8 +223,16 @@ function interact() {
     driver.speed = 0;
     walkYaw = driver.yaw;
     driving = false;
+    updateTouchMode();
     setCockpit(cockpit);
   }
+}
+
+function updateTouchMode() {
+  driveStick.reset();
+  ui["game-controls"].dataset.control = driving ? "drive" : "walk";
+  ui["drive-stick"].setAttribute("aria-label", driving ? "Drive joystick" : "Walk and turn joystick");
+  ui["stick-hint"].textContent = driving ? "Drive · Steer" : "Walk · Turn";
 }
 
 function walk(dt) {
@@ -288,10 +306,10 @@ function updateHud() {
 }
 
 function simulate(dt) {
-  input.forward = keys.has("KeyW") || keys.has("ArrowUp");
-  input.back = keys.has("KeyS") || keys.has("ArrowDown");
-  input.left = keys.has("KeyA") || keys.has("ArrowLeft");
-  input.right = keys.has("KeyD") || keys.has("ArrowRight");
+  input.forward = keys.has("KeyW") || keys.has("ArrowUp") ? 1 : Math.max(0, -driveStick.y);
+  input.back = keys.has("KeyS") || keys.has("ArrowDown") ? 1 : Math.max(0, driveStick.y);
+  input.left = keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : Math.max(0, -driveStick.x);
+  input.right = keys.has("KeyD") || keys.has("ArrowRight") ? 1 : Math.max(0, driveStick.x);
   input.brake = keys.has("Space");
   if (driving) driftScore += driver.step(dt, input, navigation, vehicles[vehicle]);
   else walk(dt);
@@ -334,6 +352,12 @@ function load(url, method) {
 }
 
 function connectControls() {
+  ui["objective-toggle"].addEventListener("click", () => {
+    const button = ui["objective-toggle"];
+    const expanded = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!expanded));
+    ui.mission.classList.toggle("details-open", !expanded);
+  });
   ui.home.addEventListener("click", showMenu);
   ui.explore.addEventListener("click", showTour);
   ui["collection-link"].addEventListener("click", showTour);

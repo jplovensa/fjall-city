@@ -22,8 +22,8 @@ export class Driver {
     const steering = input.left - input.right;
     const reverse = this.speed < -.2;
     this.steer += (steering - this.steer) * Math.min(1, dt * 9);
-    if (input.forward) this.speed += (reverse ? 17 : tuning.acceleration) * dt;
-    if (input.back) this.speed -= (this.speed > .3 ? 17 : 3.6) * dt;
+    if (input.forward) this.speed += (reverse ? 17 : tuning.acceleration) * input.forward * dt;
+    if (input.back) this.speed -= (this.speed > .3 ? 17 : 3.6) * input.back * dt;
     if (!input.forward && !input.back) this.speed *= Math.exp(-1.02 * dt);
     if (input.brake) this.speed *= Math.exp(-1.1 * dt);
     this.speed = clamp(this.speed, -5.5, tuning.speed);

@@ -116,10 +116,27 @@ export function makeCollectionTour(ui, world, actions) {
   const villa = ui["villa-select"];
   villa.addEventListener("change", () => show("solara", selection.views.findIndex(entry => entry.group === villa.value)));
 
+  function mobilePanel(panel) {
+    ui.tour.dataset.panel = panel;
+    ui["mobile-views"].setAttribute("aria-expanded", String(panel === "views"));
+    ui["mobile-places"].setAttribute("aria-expanded", String(panel === "places"));
+    visitor.clearInput();
+  }
+  for (const panel of ["views", "places"]) {
+    ui["mobile-" + panel].addEventListener("click", () =>
+      mobilePanel(ui.tour.dataset.panel === panel ? "" : panel));
+  }
+  for (const id of ["mobile-walk", "visit-walk", "visit-orbit"]) {
+    ui[id].addEventListener("click", () => mobilePanel(""));
+  }
+
   function show(id = selection.id, index = 0) {
     const next = collection.find((entry) => entry.id === id);
     if (!next) return;
     exhibit.close();
+    mobilePanel("");
+    ui["mobile-tour-bar"].hidden = false;
+    ui["collection-dock"].hidden = false;
     ui["tour-description"].hidden = false;
     ui["factory-actions"].hidden = id !== "factory";
     const selectedGroup = id === "solara" ? next.views[index].group : undefined;
@@ -152,7 +169,10 @@ export function makeCollectionTour(ui, world, actions) {
   function openExhibit(kind) {
     visitor.close();
     ui["tour-description"].hidden = true;
-    ui["walk-dpad"].hidden = true;
+    mobilePanel("");
+    ui["mobile-tour-bar"].hidden = true;
+    ui["collection-dock"].hidden = true;
+    ui["walk-stick"].hidden = true;
     ui["walk-reticle"].hidden = true;
     exhibit.open(kind);
   }
@@ -160,7 +180,9 @@ export function makeCollectionTour(ui, world, actions) {
   ui["demo-assembly"].addEventListener("click", () => openExhibit("assembly"));
   ui["demo-close"].addEventListener("click", () => show(selection.id, view));
   window.addEventListener("keydown", (event) => {
-    if (event.code === "Escape" && exhibit.active()) show(selection.id, view);
+    if (event.code !== "Escape") return;
+    if (exhibit.active()) show(selection.id, view);
+    else if (ui.tour.dataset.panel) mobilePanel("");
   });
 
   return {

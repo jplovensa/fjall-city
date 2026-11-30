@@ -1,5 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 
+import { makeJoystick } from "./joystick.js";
+
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const HEIGHT = 1.66;
 const LOOK_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyQ", "KeyE"]);
@@ -9,6 +11,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
   const camera = world.camera, canvas = ui.city;
   const pressed = new Set(), pointers = new Map();
   const target = new Vector3();
+  const stick = makeJoystick(ui["walk-stick"]);
   let entry, start, zone;
   let moveMode = "orbit";
   let walkRequest = 0;
@@ -22,9 +25,12 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
     ui["visit-status"].textContent = message;
     ui["visit-status"].hidden = !message;
     ui["visit-hint"].textContent = moveMode === "walk"
-      ? (matchMedia("(pointer: coarse)").matches ? "Use the arrows to walk. Drag the view to look around." : "WASD to walk · Drag to look · Esc for orbit")
+      ? (matchMedia("(pointer: coarse)").matches ? "Use the joystick to walk. Drag the view to look around." : "WASD to walk · Drag to look · Esc for orbit")
       : "Drag to orbit · Scroll or pinch to zoom";
-    ui["walk-dpad"].hidden = moveMode !== "walk";
+    ui["walk-stick"].hidden = moveMode !== "walk";
+    ui["mobile-walk"].textContent = moveMode === "walk" ? "Orbit" : "Walk";
+    ui["mobile-walk"].setAttribute("aria-pressed", String(moveMode === "walk"));
+    ui["mobile-walk"].disabled = moveMode === "loading";
     ui["walk-reticle"].hidden = moveMode !== "walk";
     ui["visit-zoom"].hidden = moveMode !== "orbit";
     ui["visit-reset"].disabled = moveMode === "loading";
@@ -33,6 +39,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
   function clearInput() {
     pressed.clear();
     pointers.clear();
+    stick.reset();
   }
 
   function orbit() {
@@ -102,15 +109,15 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
   }
 
   function drawWalk(dt) {
-    const f = (pressed.has("KeyW") || pressed.has("ArrowUp")) - (pressed.has("KeyS") || pressed.has("ArrowDown"));
-    const r = pressed.has("KeyD") - pressed.has("KeyA");
+    const f = (pressed.has("KeyW") || pressed.has("ArrowUp")) - (pressed.has("KeyS") || pressed.has("ArrowDown")) - stick.y;
+    const r = pressed.has("KeyD") - pressed.has("KeyA") + stick.x;
     const turn = (pressed.has("KeyQ") || pressed.has("ArrowLeft")) - (pressed.has("KeyE") || pressed.has("ArrowRight"));
     heading += turn * dt * 1.50;
     if (f || r) {
       const speed = pressed.has("ShiftLeft") || pressed.has("ShiftRight") ? 3.15 : 1.83;
       // At low frame rates, short substeps prevent tunnelling through narrow walls.
       const slices = Math.max(1, Math.ceil(dt / .025));
-      const pace = dt * speed / (Math.hypot(f, r) * slices);
+      const pace = dt * speed / (Math.max(1, Math.hypot(f, r)) * slices);
       const dx = (f * Math.sin(heading) - r * Math.cos(heading)) * pace;
       const dz = (f * Math.cos(heading) + r * Math.sin(heading)) * pace;
       for (let k = 0; k < slices; k++) {
@@ -183,23 +190,16 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
       zoom(event.code === "Equal" ? .81 : 1.23);
       return;
     }
-    if (!LOOK_KEYS.has(event.code) && !MOVE_KEYS.has(event.code)) return;
+    if (event.target.closest("select, input") || (!LOOK_KEYS.has(event.code) && !MOVE_KEYS.has(event.code))) return;
     event.preventDefault();
     pressed.add(event.code);
   });
   window.addEventListener("keyup", (event) => pressed.delete(event.code));
   window.addEventListener("blur", clearInput);
-  for (const button of ui["walk-dpad"].querySelectorAll("[data-walk-key]")) {
-    const key = button.dataset.walkKey;
-    button.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      pressed.add(key);
-    });
-    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
-      button.addEventListener(event, () => pressed.delete(key));
-    }
-  }
+  ui["mobile-walk"].addEventListener("click", () => {
+    if (moveMode === "walk") orbit();
+    else walk();
+  });
 
   return {
     clearInput,
@@ -216,6 +216,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
       moveMode = "orbit";
       zone = null;
       clearInput();
+      ui["visit-status"].hidden = true;
     },
     frame(dt) {
       if (moveMode === "walk") drawWalk(dt);

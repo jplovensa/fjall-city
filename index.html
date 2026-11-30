@@ -58,7 +58,6 @@
           <button id="visit-reset" type="button">Reset view</button>
         </div>
         <p id="visit-hint" class="visit-hint"></p>
-        <p id="visit-status" class="visit-hint" role="status" hidden></p>
         <div id="factory-actions" class="factory-actions" hidden>
           <button id="demo-production" type="button" class="primary">Run the GX-100 production line</button>
           <button id="demo-assembly" type="button">Watch panel assembly</button>
@@ -81,14 +80,15 @@
           <input id="demo-scrub" type="range" min="0" max="1" step=".025" value="0" aria-label="Demonstration timeline">
         </div>
       </section>
+      <p id="visit-status" class="visit-hint tour-feedback" role="status" hidden></p>
       <div id="walk-reticle" aria-hidden="true" hidden></div>
-      <div id="walk-dpad" class="walk-dpad" aria-label="Walk controls" hidden>
-        <button type="button" data-walk-key="KeyW" aria-label="Walk forward">▲</button>
-        <button type="button" data-walk-key="KeyA" aria-label="Step left">◀</button>
-        <button type="button" data-walk-key="KeyS" aria-label="Walk backward">▼</button>
-        <button type="button" data-walk-key="KeyD" aria-label="Step right">▶</button>
+      <div id="walk-stick" class="joystick" aria-label="Walk joystick" hidden><span></span></div>
+      <div id="mobile-tour-bar" class="mobile-tour-bar" hidden>
+        <button id="mobile-walk" type="button" aria-pressed="false">Walk</button>
+        <button id="mobile-places" type="button" aria-expanded="false" aria-controls="collection-dock">Places</button>
+        <button id="mobile-views" type="button" aria-expanded="false" aria-controls="tour-description">Views</button>
       </div>
-      <nav class="panel collection-dock" aria-label="Fjäll collection">
+      <nav id="collection-dock" class="panel collection-dock" aria-label="Fjäll collection">
         <p class="kicker">Explore the collection</p>
         <div id="site-list" class="site-list"></div>
       </nav>
@@ -113,8 +113,11 @@
     <section id="mission" class="panel mission" hidden aria-label="Current objective">
       <div class="mission-top"><p id="stage" class="kicker"></p><time id="timer"></time></div>
       <h2 id="objective"></h2>
-      <p id="instruction" aria-live="polite"></p>
-      <p id="distance"></p>
+      <div id="mission-details">
+        <p id="instruction" aria-live="polite"></p>
+        <p id="distance"></p>
+      </div>
+      <button id="objective-toggle" type="button" aria-label="Mission details" aria-expanded="false" aria-controls="mission-details">Details</button>
     </section>
     <section id="hud" hidden aria-label="Driving instruments">
       <div class="map-panel">
@@ -130,15 +133,13 @@
     <div id="game-controls" hidden>
       <p class="keyboard"><kbd>WASD</kbd> Move <kbd>Space</kbd> Handbrake <kbd>E</kbd> Interact / exit</p>
       <div class="touch">
-        <div class="steer">
-          <button type="button" data-key="KeyA" aria-label="Steer left">◀</button>
-          <button type="button" data-key="KeyD" aria-label="Steer right">▶</button>
+        <div class="drive-stick">
+          <div id="drive-stick" class="joystick" aria-label="Drive joystick"><span></span></div>
+          <span id="stick-hint" class="stick-hint">Drive · Steer</span>
         </div>
         <div class="pedals">
           <button type="button" data-action="interact" aria-label="Interact or enter or exit">USE</button>
           <button type="button" data-key="Space" aria-label="Handbrake">HB</button>
-          <button type="button" data-key="KeyS" aria-label="Brake or reverse">▼</button>
-          <button type="button" data-key="KeyW" aria-label="Accelerate">▲</button>
         </div>
       </div>
     </div>
