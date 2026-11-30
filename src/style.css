@@ -375,3 +375,38 @@ body:has(.factory-demo[data-kind="assembly"]) .vignette {
   .job-dialog { padding: 14px; }
   .job-dialog button { min-height: 44px; }
 }
+
+.trial-panel {
+  position: fixed; z-index: 3; bottom: 24px; left: 50%; transform: translateX(-50%);
+  width: min(428px, calc(100% - 30px)); padding: 13px 16px; background: #12201def;
+}
+.trial-panel h2 { font-size: 18px; margin: 0 0 6px; }
+#trial-info, #trial-warning, #job-cargo { color: #d8e8e3; font-size: 12px; line-height: 1.4; }
+#trial-warning:not(:empty) { margin-top: 5px; color: #f5c878; }
+#job-cargo { margin-top: 5px; color: #f5c878; }
+#trial-meter { height: 12px; margin-top: 10px; position: relative; background: #0a1513; border: 1px solid #6a837c; }
+#trial-fill { position: absolute; height: 100%; background: #8ed5b8; }
+#trial-dial { display: none; }
+.trial-panel[data-type="pulse"] #trial-dial { display: block; position: absolute; width: 3px; top: -2px; bottom: -2px; background: #fff5df; }
+.trial-panel[data-type="pulse"] #trial-meter {
+  background: linear-gradient(to right, #101f1c var(--window-start), #f5c878 var(--window-start) var(--window-end), #101f1c var(--window-end));
+}
+#trial-slider-wrap { display: grid; gap: 4px; font-size: 11px; margin-top: 7px; }
+#trial-slider { width: 100%; accent-color: #f5c878; }
+#trial-cards { display: flex; gap: 6px; margin-top: 7px; }
+#trial-cards button { flex: 1; }
+#trial-cards button:nth-child(1) { border-color: #f5c878; }
+#trial-cards button:nth-child(2) { border-color: #62cbb8; }
+#trial-cards button:nth-child(3) { border-color: #81aaff; }
+#trial-submit, #trial-preview { margin-top: 7px; }
+#trial-crosshair {
+  position: fixed; z-index: 1; pointer-events: none; left: 50%; top: 50%; translate: -50% -50%;
+  width: 37px; height: 37px; border: 1px solid #f5c878; border-radius: 50%;
+}
+@media (pointer: coarse), (max-width: 670px) {
+  .trial-panel { bottom: var(--touch-bottom); left: auto; transform: none; right: var(--touch-right);
+    width: min(286px, calc(100% - var(--stick-size) - 35px)); padding: 8px 10px; }
+  .trial-panel h2 { font-size: 14px; }
+  #trial-submit, #trial-preview, #trial-cards button { min-height: 42px; padding: 6px 7px; }
+  #trial-info, #trial-warning { font-size: 11px; }
+}

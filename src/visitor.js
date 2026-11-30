@@ -7,7 +7,7 @@ const HEIGHT = 1.66;
 const LOOK_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyQ", "KeyE"]);
 const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight"]);
 
-export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob }) {
+export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob, movementLocked }) {
   const camera = world.camera, canvas = ui.city;
   const pressed = new Set(), pointers = new Map();
   const target = new Vector3();
@@ -114,7 +114,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
     const r = pressed.has("KeyD") - pressed.has("KeyA") + stick.x;
     const turn = (pressed.has("KeyQ") || pressed.has("ArrowLeft")) - (pressed.has("KeyE") || pressed.has("ArrowRight"));
     heading += turn * dt * 1.50;
-    if (f || r) {
+    if ((f || r) && !movementLocked()) {
       const speed = pressed.has("ShiftLeft") || pressed.has("ShiftRight") ? 3.15 : 1.83;
       // At low frame rates, short substeps prevent tunnelling through narrow walls.
       const slices = Math.max(1, Math.ceil(dt / .025));
@@ -204,6 +204,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
 
   return {
     clearInput,
+    levelLook() { pitch = 0; drawWalk(0); },
     walkState: () => moveMode === "walk" ? { x, y: ground, z, heading } : null,
     canReach([a, h, b]) {
       if (moveMode !== "walk" || Math.abs(h - ground) > .48 || Math.hypot(x - a, z - b) > 1.25) return false;

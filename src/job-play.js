@@ -4,6 +4,8 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { buildingJobs } from "./building-jobs.js";
+import { jobChallenges } from "./job-challenges.js";
+import { makeJobTrials } from "./job-trials.js";
 import routes from "./job-routes.json" with { type: "json" };
 
 const storageKey = "fjall-city-building-jobs-v1";
@@ -31,7 +33,8 @@ function checkpoint(scene, guide = false) {
   return root;
 }
 
-export function makeBuildingJobs(ui, scene, visitor, actions) {
+export function makeBuildingJobs(ui, { scene, camera }, visitor, actions) {
+  const trials = makeJobTrials(ui, scene, camera);
   const dialog = ui["job-dialog"];
   const bearing = ui["job-bearing"];
   const marker = checkpoint(scene);
@@ -67,6 +70,7 @@ export function makeBuildingJobs(ui, scene, visitor, actions) {
   function reset() {
     request++;
     run = null;
+    trials.reset();
     marker.setEnabled(false);
     waypointMarker.setEnabled(false);
     ui["job-hud"].hidden = true;
@@ -119,7 +123,7 @@ export function makeBuildingJobs(ui, scene, visitor, actions) {
 
   async function start(job) {
     close();
-    run = { job, status: "loading", stage: 0, elapsed: 0, points: 0, notes: [], ready: false, demo: false };
+    run = { job, status: "loading", stage: 0, elapsed: 0, points: 0, penalty: 0, notes: [], ready: false, demo: false };
     const token = ++request;
     ui.tour.dataset.job = "active";
     ui["job-hud"].hidden = false;
@@ -160,9 +164,10 @@ export function makeBuildingJobs(ui, scene, visitor, actions) {
     ui["job-action"].hidden = true;
   }
 
-  function report(success) {
+  function report(success, reason = "Deadline missed") {
     const { job, elapsed, points, notes } = run;
     run.status = success ? "complete" : "failed";
+    trials.reset();
     run.ready = false;
     marker.setEnabled(false);
     waypointMarker.setEnabled(false);
@@ -170,9 +175,9 @@ export function makeBuildingJobs(ui, scene, visitor, actions) {
     ui["job-clock"].textContent = "";
     ui["job-note"].textContent = "";
     ui["job-stage"].textContent = job.title;
-    ui["job-objective"].textContent = success ? "Job complete" : "Deadline missed";
+    ui["job-objective"].textContent = success ? "Job complete" : reason;
 
-    const score = 70 + points + (elapsed <= job.target ? 10 : 0);
+    const score = Math.max(0, 70 + points - run.penalty + (elapsed <= job.target ? 10 : 0));
     const rank = score >= 93 ? "A" : score >= 83 ? "B" : "C";
     if (success) {
       const previous = best[job.id];
@@ -189,8 +194,9 @@ export function makeBuildingJobs(ui, scene, visitor, actions) {
       summary.append(line);
     }
     const next = buildingJobs[buildingJobs.indexOf(job) + 1];
-    const openReport = () => panel(job.place, success ? "Job complete" : "Deadline missed",
-      success ? `Rank ${rank} · ${score} points · ${clock(elapsed)}` : "The arrival window closed. You can run the route again.",
+    const openReport = () => panel(job.place, success ? "Job complete" : reason,
+      success ? `Rank ${rank} · ${score} points · ${clock(elapsed)}` : reason === "Cargo damaged" ? "The case took too much strain. Walk the route to keep it intact."
+        : "The arrival window closed. You can run the route again.",
       [summary], [
         ...(success && next ? [button("Next job", () => briefing(next), true)] : []),
         button(success ? "Replay job" : "Retry job", () => start(job), !success),
@@ -216,27 +222,57 @@ export function makeBuildingJobs(ui, scene, visitor, actions) {
 
   function interact() {
     if (dialog.open || !run || run.demo) return;
+    if (trials.active()) { trials.submit(); return; }
     if (run.openReport) { run.openReport(); return; }
     if (!run.ready || !visitor.canReach(run.point)) return;
     visitor.clearInput();
     const step = run.job.steps[run.stage];
-    if (step.options) {
-      panel(step.name, step.action, step.question, [], step.options.map(option =>
-        button(option.label, () => { closeDialog(); advance(option); })));
-    } else if (step.demo) {
-      run.demo = true;
-      ui["job-hud"].hidden = true;
-      marker.setEnabled(false);
-      waypointMarker.setEnabled(false);
-      actions.openDemo(step.demo, recorded => {
-        if (!run) return;
-        run.demo = false;
-        ui["job-hud"].hidden = false;
-        marker.setEnabled(true);
-        if (recorded) advance();
-      });
-    } else advance();
+    run.penalty += trials.finishCarry();
+    const config = jobChallenges[run.job.id]?.[run.stage];
+    const pass = () => {
+      if (step.options) {
+        panel(step.name, step.action, step.question, [], step.options.map(option =>
+          button(option.label, () => { closeDialog(); advance(option); })));
+      } else advance();
+    };
+    if (!config) { pass(); return; }
+    if (config.type === "pickup") {
+      trials.take(config, visitor.walkState());
+      pass();
+      return;
+    }
+    if (config.type === "issue") {
+      const [first, second] = trials.issueCards();
+      panel("Access desk", "Keycards issued", `First suite · ${first} / Second suite · ${second}`, [], [
+        button("Take keycards", () => { closeDialog(); pass(); }, true),
+      ]);
+      return;
+    }
+    ui["job-action"].hidden = true;
+    bearing.hidden = true;
+    marker.setEnabled(false);
+    waypointMarker.setEnabled(false);
+    if (config.type === "align") visitor.levelLook();
+    ui["trial-preview"].hidden = !step.demo;
+    trials.start(config, actions.subject(step.view), pass, (points, seconds = 0) => {
+      run.penalty += points;
+      run.elapsed += seconds;
+    });
   }
+
+  ui["trial-preview"].addEventListener("click", () => {
+    const step = run?.job.steps[run.stage];
+    if (!step?.demo || !trials.active()) return;
+    run.demo = true;
+    ui["job-hud"].hidden = true;
+    ui["trial-panel"].hidden = true;
+    actions.openDemo(step.demo, () => {
+      if (!run) return;
+      run.demo = false;
+      ui["job-hud"].hidden = false;
+      ui["trial-panel"].hidden = false;
+    });
+  });
 
   function frame(dt) {
     if (run?.status !== "active" || dialog.open || run.demo) return;
@@ -250,6 +286,9 @@ export function makeBuildingJobs(ui, scene, visitor, actions) {
     const time = run.job.deadline ? Math.ceil(run.job.deadline - run.elapsed) : Math.floor(run.elapsed);
     const display = clock(time);
     if (ui["job-clock"].textContent !== display) ui["job-clock"].textContent = display;
+    trials.frame(dt, position);
+    if (trials.cargoDamaged()) { report(false, "Cargo damaged"); return; }
+    if (trials.active()) return;
     const near = distance(position, run.point) < 1.35 && visitor.canReach(run.point);
     if (near !== run.ready) {
       run.ready = near;
@@ -270,6 +309,11 @@ export function makeBuildingJobs(ui, scene, visitor, actions) {
   ui["job-dialog-close"].addEventListener("click", closeDialog);
   ui["job-action"].addEventListener("click", interact);
   window.addEventListener("keydown", event => {
+    if (!dialog.open && actions.isVisiting() && !run?.demo && trials.active() && /^Digit[1-3]$/.test(event.code) && !event.repeat) {
+      event.preventDefault();
+      trials.submit(Number(event.code.at(-1)) - 1);
+      return;
+    }
     if ((event.code !== "KeyF" && event.code !== "Escape") || !run || dialog.open || event.repeat || !actions.isVisiting()) return;
     event.preventDefault();
     if (event.code === "KeyF") interact();
@@ -280,6 +324,7 @@ export function makeBuildingJobs(ui, scene, visitor, actions) {
     openBoard, close, frame,
     active: () => Boolean(run),
     paused: () => dialog.open,
+    movementLocked: trials.movementLocked,
     openPlace(site, zone) {
       const job = buildingJobs.find(entry => entry.site === site && (!entry.zone || zone === entry.zone));
       if (job) briefing(job);

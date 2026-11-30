@@ -10,7 +10,7 @@ export const buildingJobs = [
     start: 0,
     steps: [
       mark("Courtyard entrance", "Collect the opening checklist", 1),
-      mark("Under the solar canopy", "Check the shaded meeting area", 1, { feet: [-12, 6.42, -2] }),
+      mark("Under the solar canopy", "Survey the canopy sightlines", 1, { feet: [-12, 6.42, -2] }),
       mark("Guest arrival", "Send the first tour group", 0, { question: "The courtyard is filling up. Where should the group wait before they enter?", options: [
         option("Meet them under the canopy", "The courtyard host confirms a shaded area clear of the main aisle.", 20),
         option("Hold the group at the entrance", "The tour can still start, but the host will need to stagger arrivals.", 5),
@@ -22,7 +22,7 @@ export const buildingJobs = [
     brief: "The owner is early. Walk the villa and decide how to handle a finish sample that arrived in the wrong shade.",
     start: 0,
     steps: [
-      mark("Living and dining", "Log the lighting check", 1),
+      mark("Living and dining", "Pick up the finish sample", 1),
       mark("Kitchen", "Compare the finish sample", 2, { feet: [-26.35, 8.22, 60.82], question: "The sample is close, but it differs from the approved finish. The owner is already on the way.", options: [
         option("Flag it and show the approved sample", "The handover stays on schedule. The finish goes on the snag list with a clear owner.", 20, 3),
         option("Request a fresh sample before sign-off", "The owner accepts the delay. Bring the corrected brief to the bedroom checkpoint.", 12, 2),
@@ -36,7 +36,7 @@ export const buildingJobs = [
     brief: "A client wants daylight and privacy during dinner. Walk the approach and test a screen setting from inside the villa.",
     start: 0,
     steps: [
-      mark("Entry screen", "Check the view in from the approach", 1, { feet: [18.18, 7.24, 71.45] }),
+      mark("Entry screen", "Frame the entrance sightlines", 1, { feet: [18.18, 7.24, 71.45] }),
       mark("Living room", "Review the privacy settings", 2, { question: "What setting meets the brief while the room is lit from inside?", options: [
         option("Close the street-facing screen and keep the courtyard side open", "The street-facing view is screened while the room still faces the courtyard.", 20),
         option("Open both screens", "The room has a good outlook. The client asks for another privacy check.", 5),
@@ -50,7 +50,7 @@ export const buildingJobs = [
     start: 0,
     steps: [
       mark("Pool courtyard", "Check the dry route around the pool", 1),
-      mark("Lodge", "Confirm the lounge is ready", 2),
+      mark("Lodge", "Pick up the welcome tray", 2),
       mark("Kitchen pavilion", "Check with the host", 3, { question: "One suite is still being prepared. Where should the host receive the group?", options: [
         option("Receive everyone in the lodge", "The group has somewhere to sit while the suite is prepared.", 20),
         option("Ask them to wait on the walkway", "The host can do it, but the decks and circulation will be busier.", 5),
@@ -64,7 +64,7 @@ export const buildingJobs = [
     start: 4,
     steps: [
       mark("Great room", "Collect the host’s checklist", 1),
-      mark("Estate kitchen", "Confirm the dinner setup", 2, { question: "The terrace is being set for dinner. Where should the arrival briefing happen?", options: [
+      mark("Estate kitchen", "Set up the demonstration panel", 2, { question: "The terrace is being set for dinner. Where should the arrival briefing happen?", options: [
         option("Brief the family in the great room", "The family can settle in and the terrace team can finish the setup.", 20),
         option("Take everyone straight to the terrace", "The family gets the view first, but some of the setup has to wait.", 5),
       ] }),
@@ -77,7 +77,7 @@ export const buildingJobs = [
     start: 5,
     steps: [
       mark("Living room", "Check the guest arrival lighting", 6),
-      mark("Bedroom", "Check the bedside controls", 7, { question: "The guests asked for a dark bedroom. What do you leave on for the arrival?", options: [
+      mark("Bedroom", "Capture the bedside sightline", 7, { question: "The guests asked for a dark bedroom. What do you leave on for the arrival?", options: [
         option("Keep the entry lights on and leave the bedroom dimmed", "The guests can find the room and keep the sleep area quiet.", 20),
         option("Leave every room fully lit", "The villa is easy to navigate, but the bedroom setting needs another adjustment.", 5),
       ] }),
@@ -89,9 +89,9 @@ export const buildingJobs = [
     brief: "Two guests arrive separately. Collect the suite assignments and verify both rooms before sending the access instructions.",
     start: 8,
     steps: [
-      mark("Living room", "Collect the guest assignments", 9),
-      mark("First suite", "Check the first room and tag its key", 10),
-      mark("Second suite", "Check the second room and tag its key", 11, { question: "The first guest arrives before the second. What access do you send?", options: [
+      mark("Living room", "Collect two guest keycards", 9),
+      mark("First suite", "Test the first suite’s lock", 10),
+      mark("Second suite", "Test the second suite’s lock", 11, { question: "The first guest arrives before the second. What access do you send?", options: [
         option("Send each guest their own suite details", "Both guests can check in independently without mixing up the rooms.", 20),
         option("Send the same room instructions to both", "The host has to intervene to correct the key assignments.", 5),
       ] }),
@@ -103,12 +103,12 @@ export const buildingJobs = [
     brief: "A sample panel is due for a client. Review the production line and the assembly joint before releasing the demonstration batch.",
     start: 0,
     steps: [
-      mark("Production floor", "Run the production simulation", 1, { demo: "production" }),
+      mark("Production floor", "Calibrate the virtual production station", 1, { demo: "production" }),
       mark("Material bench", "Read the GX-100 cutaway", 2, { question: "What goes on either side of the EPS core in the demonstration layup?", options: [
         option("Fibreglass reinforcement and Kalci board facings bonded with PU adhesive", "The build-up matches the GX-100 exhibit.", 20),
         option("A second EPS board and a surface coating", "The material host flags the missing reinforcement and facings.", 5),
       ] }),
-      mark("Assembly bay", "Run the assembly demonstration", 3, { demo: "assembly" }),
+      mark("Assembly bay", "Fit the GX-100 sample", 3, { demo: "assembly" }),
       mark("Dispatch point", "Release the demonstration batch", 0),
     ],
   },
@@ -118,7 +118,7 @@ export const buildingJobs = [
     start: 0,
     steps: [
       mark("Digital workstation", "Collect the latest design brief", 1),
-      mark("Prototype gallery", "Compare the model with the prototype", 2, { question: "The prototype and export show different panel openings. Which file goes to production?", options: [
+      mark("Prototype gallery", "Align the model with the prototype", 2, { question: "The prototype and export show different panel openings. Which file goes to production?", options: [
         option("Hold both and issue one coordinated revision", "The studio publishes a single checked revision before the factory starts.", 20),
         option("Send the most recent export immediately", "Production is queued, but the opening discrepancy still needs a correction.", 5),
       ] }),
@@ -131,7 +131,7 @@ export const buildingJobs = [
     start: 0,
     steps: [
       mark("Break area", "Check the seating and circulation", 1),
-      mark("Water and lockers", "Check the water point and locker access", 2, { question: "A delivery is occupying the way to the water point. What should the shift lead do first?", options: [
+      mark("Water and lockers", "Collect the crew supply case", 2, { question: "A delivery is occupying the way to the water point. What should the shift lead do first?", options: [
         option("Clear and reopen the access route", "The incoming crew can reach the water point and lockers.", 20),
         option("Ask the crew to wait for a later delivery window", "The delivery can continue, but the incoming shift loses access during the break.", 5),
       ] }),
@@ -144,7 +144,7 @@ export const buildingJobs = [
     start: 1,
     steps: [
       mark("Open office", "Get the updated delivery status", 6),
-      mark("Materials studio", "Check the available sample", 3),
+      mark("Materials studio", "Pick up the client sample case", 3),
       mark("Meeting room", "Give the client a handover plan", 5, { question: "The finished panels are a day late. The client still needs to inspect the completed rooms today.", options: [
         option("Hand over the ready rooms and agree a written delivery update", "The client can inspect today. The deferred items and next update are documented.", 20, 4),
         option("Reschedule the full handover with the client’s agreement", "The team avoids a split handover. The client loses today’s inspection slot. Confirm the replacement date before notifying reception.", 12, 3),

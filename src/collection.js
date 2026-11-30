@@ -108,9 +108,11 @@ export function makeCollectionTour(ui, world, actions) {
     ...actions,
     isVisiting: () => actions.isVisiting() && !exhibit.active() && !jobs.paused(),
     isOnJob: () => jobs.active(),
+    movementLocked: () => jobs.movementLocked(),
   });
-  const jobs = makeBuildingJobs(ui, world.scene, visitor, {
+  const jobs = makeBuildingJobs(ui, world, visitor, {
     isVisiting: actions.isVisiting,
+    subject: viewIndex => selection.views[viewIndex].centre.asArray(),
     enter: job => show(job.site, job.start, true),
     returnToTour: () => show(selection.id, view),
     openDemo: (kind, result) => openExhibit(kind, result),
@@ -190,7 +192,7 @@ export function makeCollectionTour(ui, world, actions) {
     ui["walk-stick"].hidden = true;
     ui["walk-reticle"].hidden = true;
     ui["demo-close"].textContent = onResult ? "Back to job" : "Back to tour";
-    exhibit.open(kind, onResult ? () => closeExhibit(true) : undefined);
+    exhibit.open(kind);
   }
 
   function closeExhibit(recorded = false) {

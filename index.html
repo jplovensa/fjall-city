@@ -87,9 +87,27 @@
         <div class="job-hud-meta"><p id="job-stage" class="kicker"></p><time id="job-clock"></time></div>
         <h2 id="job-objective" aria-live="polite"></h2>
         <p id="job-note"></p>
+        <p id="job-cargo" hidden></p>
         <p id="job-bearing" aria-hidden="true"><span>↑</span><span></span></p>
         <button id="job-action" type="button" class="job-action" hidden></button>
       </section>
+      <section id="trial-panel" class="panel trial-panel" hidden aria-label="Current challenge">
+        <h2 id="trial-title"></h2>
+        <p id="trial-info"></p>
+        <div id="trial-meter" aria-hidden="true"><span id="trial-fill"></span><span id="trial-dial"></span></div>
+        <label id="trial-slider-wrap" hidden>Specimen rotation
+          <input id="trial-slider" type="range" min="0" max="100" value="50">
+        </label>
+        <div id="trial-cards" hidden>
+          <button type="button">Amber</button>
+          <button type="button">Teal</button>
+          <button type="button">Blue</button>
+        </div>
+        <p id="trial-warning" role="status"></p>
+        <button id="trial-preview" type="button" hidden>View simulation</button>
+        <button id="trial-submit" class="primary" type="button">Confirm</button>
+      </section>
+      <div id="trial-crosshair" aria-hidden="true" hidden></div>
       <p id="visit-status" class="visit-hint tour-feedback" role="status" hidden></p>
       <div id="walk-reticle" aria-hidden="true" hidden></div>
       <div id="walk-stick" class="joystick" aria-label="Walk joystick" hidden><span></span></div>
