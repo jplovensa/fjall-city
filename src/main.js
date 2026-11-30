@@ -341,7 +341,8 @@ function frame() {
     collectionTour.renderTour(dt);
   }
   content.updateVegetation();
-  updateCrowds(dt);
+  const onFoot = (mode === "tour" && !ui["walk-reticle"].hidden) || (mode === "play" && !paused && !driving);
+  updateCrowds(dt, onFoot);
   world.scene.render();
 }
 

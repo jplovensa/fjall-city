@@ -1,5 +1,5 @@
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -7,21 +7,20 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { assetRoot } from "./render-materials.js";
 import { crowdSites, placeCrowdActor } from "./crowd-sites.js";
+import { createCrowdMotion } from "./crowd-motion.js";
 
 const wardrobe = {
-  maya: { height: 1.67, stride: 1.24, clothing: /full-length top/i,
+  maya: { height: 1.67, clothing: /full-length top/i,
     colours: [[.22, .075, .15], [.075, .21, .19], [.34, .16, .10]] },
-  sam: { height: 1.79, stride: 1.36, clothing: /original top/i,
+  sam: { height: 1.79, clothing: /original top/i,
     colours: [[.15, .22, .18], [.12, .19, .33], [.32, .24, .16]] },
-  harper: { height: 1.74, stride: 1.30, clothing: /business fabric/i,
+  harper: { height: 1.74, clothing: /business fabric/i,
     colours: [[1, 1, 1], [.74, .86, 1], [1, .86, .70]] },
-  worker: { height: 1.78, stride: 1.36, clothing: /high visibility workwear/i,
+  worker: { height: 1.78, clothing: /high visibility workwear/i,
     colours: [[.66, .78, .18], [.86, .43, .095], [.48, .74, .30]] },
   hiker: { height: 1.76 },
 };
 const skin = [[1, 1, 1], [.76, .66, .58], [.53, .42, .35]];
-const mix = (a, b, t) => a + (b - a) * t;
-const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
 function makeContactMaterial(scene) {
   const texture = new DynamicTexture("Crowd contact shadows", 64, scene, true);
@@ -42,74 +41,17 @@ function makeContactMaterial(scene) {
   return material;
 }
 
-function trackList(groups) {
-  const idle = groups.find(({ name }) => /idle$/i.test(name));
-  const walk = groups.find(({ name }) => /walk$/i.test(name));
-  const byTarget = new Map();
-  for (const { target, animation } of walk?.targetedAnimations ?? []) {
-    if (!byTarget.has(target)) byTarget.set(target, new Map());
-    byTarget.get(target).set(animation.targetProperty, animation);
-  }
-  const sample = animation => {
-    const keys = animation.getKeys();
-    const first = keys[0].frame;
-    const last = keys.at(-1).frame;
-    return (phase) => animation.evaluate(mix(first, last, phase));
-  };
-  return (idle?.targetedAnimations ?? []).map(({ target, animation }) => {
-    const key = animation.targetProperty;
-    const moving = byTarget.get(target)?.get(key);
-    return { target, key, rest: sample(animation), step: moving ? sample(moving) : null };
-  });
-}
-
-function setPose(actor, seconds, distance, pace) {
-  const idle = (seconds * actor.idleSpeed / 6 + actor.phase) % 1;
-  const gait = actor.stride ? (distance / actor.stride) % 1 : 0;
-  for (const { target, key, rest, step } of actor.tracks) {
-    const base = rest(idle);
-    const value = step && pace > 0
-      ? (key === "rotationQuaternion" ? Quaternion.Slerp(base, step(gait), pace) : Vector3.Lerp(base, step(gait), pace))
-      : base;
-    target[key].copyFrom(value);
-  }
-}
-
-function moveActor(actor, seconds, walking) {
-  const { root, contact, point, to, yaw, length, heights, offset, phase } = actor;
-  let travel = 0, pace = 0, angle = yaw;
-  if (length) {
-    const speed = 1.02 + phase * .16;
-    const duration = length / speed;
-    const pause = 2.3 + 1.4 * phase;
-    const half = duration + pause;
-    const time = (seconds + half * 2 * phase) % (half * 2);
-    const reverse = time >= half;
-    const leg = time % half;
-    const fraction = Math.min(1, leg / duration);
-    const progress = reverse ? 1 - fraction : fraction;
-    const floorIndex = progress * (heights.length - 1);
-    const floor = mix(heights[Math.floor(floorIndex)], heights[Math.ceil(floorIndex)], floorIndex % 1);
-    const x = mix(point[0], to[0], progress), z = mix(point[2], to[2], progress);
-    root.position.set(x, floor + offset, z);
-    contact?.position.set(x, floor + .016, z);
-    angle += (reverse ? Math.PI : 0) + Math.PI * smooth((leg - duration - .5) / 1.05);
-    travel = fraction * length;
-    pace = smooth(leg / .32) * smooth((duration - leg) / .35);
-  }
-  root.rotation.y = angle;
-  setPose(actor, seconds, travel, walking ? pace : 0);
-}
-
 export function buildCrowds(world, city, loadZone) {
   const { scene, camera, lowDetail, shadows, factoryLights } = world;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const localForward = Vector3.Forward(scene.useRightHandedSystem);
+  const cameraAt = new Vector3();
   const models = new Map(), finishes = new Map();
   const contactMaterial = lowDetail ? makeContactMaterial(scene) : null;
   const sites = crowdSites.map(site => ({ ...site, pending: false }));
   const population = [];
   let visible = [];
-  let elapsed = 0, selectionTime = 1;
+  let elapsed = 0, selectionTime = 1, nextGreeting = 0;
 
   function modelFor(name) {
     if (!models.has(name)) {
@@ -173,11 +115,9 @@ export function buildCrowds(world, city, loadZone) {
       contact.rotation.x = Math.PI / 2;
       contact.isPickable = false;
     }
-    Object.assign(actor, {
-      root, contact, offset, tracks: trackList(copy.animationGroups),
-      stride: (outfit.stride ?? 0) * scale, clock: 0, idleSpeed: .86 + phase * .23,
-    });
-    moveActor(actor, 0, false);
+    Object.assign(actor, { root, contact, offset, clock: 0, nextGreeting: 0 });
+    actor.motion = createCrowdMotion(actor, copy.animationGroups);
+    actor.motion.pose(0, false);
   }
 
   async function loadSite(site) {
@@ -207,7 +147,7 @@ export function buildCrowds(world, city, loadZone) {
   }
 
   const viewDistance = lowDetail ? 58 : 82;
-  return function updateCrowds(dt) {
+  return function updateCrowds(dt, onFoot) {
     elapsed += dt;
     selectionTime += dt;
     if (selectionTime >= .28) {
@@ -239,15 +179,24 @@ export function buildCrowds(world, city, loadZone) {
     if (reducedMotion.matches) return;
     for (const [i, { actor, range }] of visible.entries()) {
       const close = range < (lowDetail ? 25 : 40) ** 2 && i < (lowDetail ? 6 : 12);
-      if (close) {
-        actor.clock += dt;
-        moveActor(actor, actor.clock, true);
-        actor.moving = true;
-      } else if (actor.moving) {
-        // Keep the last position while the crowd is distant.
-        setPose(actor, actor.clock, 0, 0);
-        actor.moving = false;
+      if (!close) continue;
+      actor.clock += dt;
+      if (actor.greeting && actor.clock - actor.greeting.start > 1.86) actor.greeting = null;
+      if (onFoot && !actor.greeting && actor.motion.canGreet && elapsed >= nextGreeting && elapsed >= actor.nextGreeting) {
+        const { x, y, z } = actor.root.position;
+        const dx = camera.position.x - x, dz = camera.position.z - z, distance = Math.hypot(dx, dz);
+        camera.getDirectionToRef(localForward, cameraAt);
+        const visibleToPlayer = dx * cameraAt.x + dz * cameraAt.z < -.48 * distance;
+        const height = camera.position.y - y;
+        const angle = Math.atan2(dx, dz) - actor.root.rotation.y;
+        const look = Math.atan2(Math.sin(angle), Math.cos(angle));
+        if (distance > 2.1 && distance < 8 && height > .5 && height < 2.6 && visibleToPlayer && Math.abs(look) < 1.04) {
+          actor.greeting = { start: actor.clock + .14 + actor.phase * .48, look };
+          actor.nextGreeting = elapsed + 23 + 12 * actor.phase;
+          nextGreeting = elapsed + 5.6;
+        }
       }
+      actor.motion.pose(actor.clock, true, actor.greeting);
     }
   };
 }
