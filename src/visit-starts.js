@@ -20,6 +20,7 @@ const campusStarts = id => campus[id].rooms.map(([, , target, feet]) => {
 });
 
 export const visitStarts = {
+  lab: campusStarts("lab"),
   studio: campusStarts("studio"),
   office: campusStarts("office"),
   workers: campusStarts("workers"),

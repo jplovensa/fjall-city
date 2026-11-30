@@ -27,6 +27,7 @@ import { MeshoptCompression } from "@babylonjs/core/Meshes/Compression/meshoptCo
 
 import { vehicles } from "./driver.js";
 
+import { buildMaterialsLab } from "./materials-lab.js";
 import { buildCampus } from "./campus.js";
 import { buildHallMark } from "./hall-mark.js";
 import { buildFactory } from "./factory.js";
@@ -228,6 +229,7 @@ export async function loadWorld(world, progress) {
     if(material.name === "Campus gallery terrazzo") applyMaps(material, "campus-terrazzo", { maps:"dn", normal:.25 });
   }
   buildCampus(world, interiors.meshes);
+  world.materialExhibits = buildMaterialsLab(world);
   buildHallMark(scene);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();

@@ -53,6 +53,10 @@ export const crowdSites = [
       })),
     };
   })),
+  { name: "Materials Lab", zone: "campus", cast: [
+    ...pair(campusPoint("lab", [-7.2, 0, -3.52]), 1.53, ["maya", "sam"], [2, 0]),
+    standing("harper", campusPoint("lab", [6.4, 0, 3.59]), -.18, 1),
+  ] },
   { name: "Fjäll Group Office", zone: "campus", cast: [
     ...pair(campusPoint("office", [0, 0, 3.5]), 1.57, ["harper", "sam"]),
     standing("maya", campusPoint("office", [5.4, 0, 1.62]), -.65, 2),

@@ -59,12 +59,38 @@
           <button id="visit-reset" type="button">Reset view</button>
         </div>
         <p id="visit-hint" class="visit-hint"></p>
+        <div id="lab-actions" class="factory-actions" hidden>
+          <button id="lab-ror" type="button" class="primary">Explore RoR roofing</button>
+          <button id="lab-bemmels" type="button">Explore BEMMELS</button>
+        </div>
         <button id="place-job" type="button">Play building job</button>
         <div id="factory-actions" class="factory-actions" hidden>
           <button id="demo-production" type="button" class="primary">Run the GX-100 production line</button>
           <button id="demo-assembly" type="button">Watch panel assembly</button>
         </div>
       </div>
+      <section id="lab-exhibit" class="panel factory-demo lab-exhibit" aria-labelledby="lab-product" hidden>
+        <div class="demo-header">
+          <p class="kicker">Materials Lab</p>
+          <button id="lab-close" type="button">Back to lab</button>
+        </div>
+        <h2 id="lab-product"></h2>
+        <div class="lab-stage-line">
+          <h3 id="lab-stage" aria-live="polite"></h3>
+          <span id="lab-stage-count"></span>
+        </div>
+        <p id="lab-copy"></p>
+        <div id="lab-steps" aria-label="Process stages"></div>
+        <div class="demo-transport">
+          <button id="lab-play" type="button">Play process</button>
+          <button id="lab-share" type="button">Copy exhibit link</button>
+          <span id="lab-share-status" role="status"></span>
+        </div>
+        <input id="lab-progress" type="range" min="0" max="1" step=".025" value="0" aria-label="Stage timeline">
+        <input id="lab-link-fallback" type="url" aria-label="Exhibit link" readonly hidden>
+        <p class="lab-spec">Illustrative material study. Final build-ups and connections follow your approved project specification.</p>
+      </section>
+      <button id="lab-near" class="primary" type="button" hidden></button>
       <section id="factory-demo" class="panel factory-demo" aria-labelledby="demo-title" hidden>
         <div class="demo-header">
           <p class="kicker" id="demo-type"></p>
@@ -131,8 +157,9 @@
         <label><input type="radio" name="vehicle" value="touring"><span>Touring <small>Basalt</small></span></label>
       </fieldset>
       <div class="launch-actions">
-        <button id="jobs-open" type="button" class="primary" disabled>Play building jobs</button>
-        <button id="explore" type="button" disabled>Explore the collection</button>
+        <button id="explore" class="primary" type="button" disabled>Explore the collection</button>
+        <button id="materials-link" type="button" disabled>Visit Materials Lab</button>
+        <button id="jobs-open" type="button" disabled>Play building jobs</button>
         <button id="start" type="button" hidden>Start The Solar Run</button>
         <button id="roam" type="button" hidden>Free drive</button>
       </div>

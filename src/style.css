@@ -136,7 +136,7 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
 .tour-views { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
 .tour-views button { padding: 8px 9px; font-size: 11px; }
 .collection-dock { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); left: 32px; right: 32px; max-width: 1090px; margin: 0 auto; padding: 12px 16px; }
-.site-list { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; margin-top: 9px; }
+.site-list { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; margin-top: 9px; }
 .site-list button { min-height: 40px; min-width: 0; line-height: 1.25; padding: 6px 7px; font-size: 11px; }
 @media (max-width: 670px) {
   .topbar { left: 13px; right: 13px; }
@@ -409,4 +409,25 @@ body:has(.factory-demo[data-kind="assembly"]) .vignette {
   .trial-panel h2 { font-size: 14px; }
   #trial-submit, #trial-preview, #trial-cards button { min-height: 42px; padding: 6px 7px; }
   #trial-info, #trial-warning { font-size: 11px; }
+}
+
+.lab-exhibit { width: min(366px, calc(100% - 28px)); }
+.lab-stage-line { display: flex; align-items: baseline; gap: 8px; justify-content: space-between; }
+.lab-stage-line h3 { margin: 2px 0 4px; font-size: 15px; }
+#lab-stage-count { color: #a7c4b9; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 11px; }
+#lab-steps { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+#lab-steps button { padding: 7px 9px; font-size: 11px; }
+#lab-progress, #lab-link-fallback { width: 100%; margin: 5px 0; accent-color: #9bd8bf; }
+#lab-link-fallback { padding: 6px; }
+#lab-share-status { font-size: 11px; color: #9bd8bf; }
+.lab-exhibit .lab-spec { color: #b4c9c2; font-size: 11px; margin-top: 4px; }
+#lab-near { position: fixed; z-index: 2; right: 32px; bottom: 118px; }
+@media (pointer: fine) and (min-width: 671px) {
+  #lab-near::after { content: "F"; margin-left: 8px; font-size: 10px; padding: 1px 4px; border: 1px solid; border-radius: 3px; }
+}
+@media (pointer: coarse), (max-width: 670px) {
+  #lab-near { right: var(--touch-right); bottom: calc(var(--touch-bottom) + 56px); min-height: 44px; }
+  .lab-exhibit { max-height: 44dvh; }
+  #lab-steps button { min-height: 39px; }
+  #tour[data-panel="views"] #lab-near, #tour[data-panel="places"] #lab-near { display: none; }
 }

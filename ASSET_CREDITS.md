@@ -18,3 +18,5 @@
 [Poly Haven](https://polyhaven.com/license) and [ambientCG](https://docs.ambientcg.com/license/) distribute these source assets under CC0. The game uses reduced textures and geometry, plus derived leaf and palm-frond atlases. Inter is bundled under the SIL Open Font License through Fontsource.
 
 The city model and logo are Fjäll Group assets. The EPS factory is a visual concept model created for this tour.
+
+The Materials Lab’s RoR and BEMMELS scenes are original illustrative models based on the material, preparation and application descriptions in *Fjäll Group Corporate Profile_v2* (November 2026). The models depict representative samples and interfaces.

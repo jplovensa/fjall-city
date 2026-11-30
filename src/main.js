@@ -66,20 +66,20 @@ function showMenu() {
   ui["collection-link"].hidden = true;
   ui["launch-kicker"].textContent = "The Fjäll Group collection";
   ui["launch-title"].textContent = "Fjäll City";
-  ui["launch-copy"].textContent = "Tour the villas, follow the GX-100 production line and visit the Fjäll Group campus.";
+  ui["launch-copy"].textContent = "Tour the villas, explore RoR and BEMMELS in the Materials Lab, and visit the GX-100 factory.";
   ui.start.textContent = "Start The Solar Run";
-  for (const item of [ui.explore, ui.start, ui.roam, ui.garage, ui["replay-intro"]]) item.hidden = false;
+  for (const item of [ui.explore, ui["materials-link"], ui.start, ui.roam, ui.garage, ui["replay-intro"]]) item.hidden = false;
   collectionTour.renderMenu();
 }
 
-function showTour() {
+function showTour(site) {
   setMode("tour");
   hideDriving();
   ui.launch.hidden = true;
   ui.intro.hidden = true;
   ui.tour.hidden = false;
   ui["collection-link"].hidden = true;
-  collectionTour.show();
+  collectionTour.show(typeof site === "string" ? site : undefined);
 }
 
 function playIntro() {
@@ -363,6 +363,7 @@ function connectControls() {
   });
   ui.home.addEventListener("click", showMenu);
   ui.explore.addEventListener("click", showTour);
+  ui["materials-link"].addEventListener("click", () => showTour("lab"));
   const openJobs = () => {
     if (mode !== "tour") showTour();
     collectionTour.openJobs();
@@ -449,8 +450,14 @@ try {
   document.body.classList.add("ready");
   ui.explore.disabled = false;
   ui["jobs-open"].disabled = false;
+  ui["materials-link"].disabled = false;
   ui.load.hidden = true;
-  if (collectionTour.reducedMotion()) showMenu();
+  const labLink = new URLSearchParams(location.search).get("lab");
+  if (labLink === "ror" || labLink === "bemmels") {
+    showTour("lab");
+    collectionTour.openMaterial(labLink);
+  } else if (labLink === "visit") showTour("lab");
+  else if (collectionTour.reducedMotion()) showMenu();
   else playIntro();
   world.engine.runRenderLoop(frame);
 } catch (error) {

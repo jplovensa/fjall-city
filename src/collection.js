@@ -3,6 +3,8 @@ import { visitStarts } from "./visit-starts.js";
 import { makeVisitor } from "./visitor.js";
 import { makeFactoryExhibit } from "./factory-exhibit.js";
 import { makeBuildingJobs } from "./job-play.js";
+import { makeMaterialsLabTour } from "./materials-lab-tour.js";
+import { materialLab, specimenBays } from "./materials-lab-site.js";
 import { veilPoint } from "./veil-site.js";
 import { campus, campusPoint } from "./campus-site.js";
 import { showroomPointAt, showroomRooms, solaraSites } from "./showroom-sites.js";
@@ -71,6 +73,11 @@ export const collection = [
     ],
   },
   {
+    id: "lab", title: "Materials Lab", category: "Before you build",
+    description: "Walk through the roof and structural exhibits to see how RoR roofing and BEMMELS profiles take shape.",
+    views: campusShots("lab"),
+  },
+  {
     id: "studio", title: "GreenShift Studio", category: "Digital and design",
     description: "Fjäll Group’s digital and design studio brings workstation development, material samples and physical prototypes together.",
     views: campusShots("studio"),
@@ -103,10 +110,12 @@ export function makeCollectionTour(ui, world, actions) {
   const total = opening.reduce((value, item) => value + item.duration, 0);
   const camera = world.camera;
   const exhibit = makeFactoryExhibit(ui, world);
+  const lab = makeMaterialsLabTour(ui, world);
+  let nearbyMaterial;
   let finishDemo;
   const visitor = makeVisitor(ui, world, {
     ...actions,
-    isVisiting: () => actions.isVisiting() && !exhibit.active() && !jobs.paused(),
+    isVisiting: () => actions.isVisiting() && !exhibit.active() && !lab.active() && !jobs.paused(),
     isOnJob: () => jobs.active(),
     movementLocked: () => jobs.movementLocked(),
   });
@@ -149,11 +158,16 @@ export function makeCollectionTour(ui, world, actions) {
     if (!next) return;
     finishDemo = undefined;
     exhibit.close();
+    lab.close();
+    nearbyMaterial = undefined;
+    ui["lab-near"].hidden = true;
     mobilePanel("");
     ui["mobile-tour-bar"].hidden = false;
     ui["collection-dock"].hidden = false;
     ui["tour-description"].hidden = false;
     ui["factory-actions"].hidden = id !== "factory";
+    ui["lab-actions"].hidden = id !== "lab";
+    ui["place-job"].hidden = id === "lab";
     const selectedGroup = id === "solara" ? next.views[index].group : undefined;
     villa.hidden = id !== "solara";
     if (selectedGroup) villa.value = selectedGroup;
@@ -209,12 +223,53 @@ export function makeCollectionTour(ui, world, actions) {
     callback(recorded);
   }
 
+  function openMaterial(key) {
+    if (selection.id !== "lab") return;
+    visitor.clearInput();
+    mobilePanel("");
+    ui["tour-description"].hidden = true;
+    ui["mobile-tour-bar"].hidden = true;
+    ui["collection-dock"].hidden = true;
+    ui["walk-stick"].hidden = true;
+    ui["walk-reticle"].hidden = true;
+    ui["lab-near"].hidden = true;
+    lab.open(key);
+  }
+
+  function closeMaterial() {
+    const key = lab.active();
+    show("lab", key === "ror" ? 1 : 2);
+  }
+
+  function findExhibit() {
+    const position = selection.id === "lab" && visitor.walkState();
+    const [x,,z] = materialLab.origin;
+    const close = position && Object.entries(specimenBays).find(([, [a,,b]]) =>
+      Math.hypot(x + a - position.x, z + b - 2.7 - position.z) < 1.6);
+    const key = close ? close[0] : undefined;
+    if (key === nearbyMaterial) return;
+    nearbyMaterial = key;
+    ui["lab-near"].hidden = !key;
+    if (key) ui["lab-near"].textContent = key === "ror" ? "Inspect RoR roofing" : "Inspect BEMMELS";
+  }
+
+  ui["lab-ror"].addEventListener("click",()=>openMaterial("ror"));
+  ui["lab-bemmels"].addEventListener("click",()=>openMaterial("bemmels"));
+  ui["lab-close"].addEventListener("click",closeMaterial);
+  ui["lab-near"].addEventListener("click",()=>{ if (nearbyMaterial) openMaterial(nearbyMaterial); });
+
   ui["demo-production"].addEventListener("click", () => openExhibit("production"));
   ui["demo-assembly"].addEventListener("click", () => openExhibit("assembly"));
   ui["demo-close"].addEventListener("click", () => closeExhibit());
   ui["place-job"].addEventListener("click", () => jobs.openPlace(selection.id, selection.views[view].group));
   window.addEventListener("keydown", (event) => {
-    if (event.code !== "Escape" || jobs.paused()) return;
+    if (jobs.paused() || !actions.isVisiting()) return;
+    if (event.code === "KeyF" && nearbyMaterial && !event.repeat && !lab.active()) {
+      openMaterial(nearbyMaterial);
+      return;
+    }
+    if (event.code !== "Escape") return;
+    if (lab.active()) { closeMaterial(); return; }
     if (exhibit.active()) closeExhibit();
     else if (ui.tour.dataset.panel) mobilePanel("");
   });
@@ -223,17 +278,23 @@ export function makeCollectionTour(ui, world, actions) {
     reducedMotion: () => context.matches,
     show,
     openJobs: jobs.openBoard,
+    openMaterial,
     renderMenu() { pose(collection[0].views[0], 0); },
     renderTour(dt) {
       if (jobs.paused()) return;
-      if (exhibit.active()) exhibit.frame(dt);
+      if (lab.active()) lab.frame(dt);
+      else if (exhibit.active()) exhibit.frame(dt);
       else {
         visitor.frame(dt);
+        findExhibit();
         jobs.frame(dt);
       }
     },
     close() {
       jobs.close();
+      lab.close();
+      nearbyMaterial = undefined;
+      ui["lab-near"].hidden = true;
       finishDemo = undefined;
       exhibit.close();
       visitor.close();

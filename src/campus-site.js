@@ -1,7 +1,9 @@
+import { materialLab, materialLabWalls } from "./materials-lab-site.js";
 import { furnitureObstacles } from "./campus-furniture.js";
 
 // Building origins and surveyed campus elevations in city metres.
 export const campus = {
+  lab: materialLab,
   office: {
     origin: [165.55, 8.03, 181.65], size: [17.6,11.7],
     rooms: [
@@ -37,6 +39,8 @@ export const campusPoint = (id, p) => p.map((v,i) => v + campus[id].origin[i]);
 const deck = (left, right, near, far, a, b = a) => [[left,a,near],[right,a,near],[right,b,far],[left,b,far]];
 export const campusDecks = [
   ...Object.values(campus).map(({ origin:[x,y,z],size:[w,d] }) => deck(x-w/2-1.15,x+w/2+1.15,z-d/2-1.5,z+d/2+1.65,y)),
+  deck(109.1,116.9,183.86,189.12,7.55),
+  deck(124.89,128.82,193.54,198.55,7.55,7.56),
   deck(144.25,148.30,183.92,198.7,7.55,7.56),
   deck(142.90,148.31,193.35,198.70,7.56),
   deck(145.95,149.05,198.66,208.85,7.56,8),
@@ -57,6 +61,7 @@ export function campusTriangles() {
 
 // Boxes reserve the glazing, built-in walls and furniture used in each floor plan.
 const boundaries = {
+  lab: materialLabWalls,
   office: [
     [-8.84,-5.85,-8.61,5.91], [8.61,-5.85,8.84,5.91], [-8.8,-5.91,8.8,-5.69],
     [-8.8,5.65,-1.36,5.90], [1.36,5.65,8.8,5.90],
