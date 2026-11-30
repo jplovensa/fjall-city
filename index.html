@@ -90,6 +90,17 @@
         <input id="lab-link-fallback" type="url" aria-label="Exhibit link" readonly hidden>
         <p class="lab-spec">Illustrative material study. Final build-ups and connections follow your approved project specification.</p>
       </section>
+      <button id="lab-talk" class="primary" type="button" hidden></button>
+      <dialog id="lab-dialog" class="panel job-dialog" aria-labelledby="lab-person">
+        <div class="job-dialog-top">
+          <p id="lab-person-role" class="kicker"></p>
+          <form method="dialog"><button type="submit">Back to lab</button></form>
+        </div>
+        <h2 id="lab-person"></h2>
+        <p id="lab-answer" aria-live="polite"></p>
+        <div id="lab-topics"></div>
+        <button id="lab-person-exhibit" type="button" hidden>Open exhibit</button>
+      </dialog>
       <button id="lab-near" class="primary" type="button" hidden></button>
       <section id="factory-demo" class="panel factory-demo" aria-labelledby="demo-title" hidden>
         <div class="demo-header">

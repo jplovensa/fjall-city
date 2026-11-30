@@ -431,3 +431,16 @@ body:has(.factory-demo[data-kind="assembly"]) .vignette {
   #lab-steps button { min-height: 39px; }
   #tour[data-panel="views"] #lab-near, #tour[data-panel="places"] #lab-near { display: none; }
 }
+
+#lab-talk { position: fixed; z-index: 2; right: 32px; bottom: 167px; }
+#lab-person-role { color: #9bdfc8; }
+#lab-answer { color: #e4f2ec; line-height: 1.6; margin: 10px 0 15px; }
+#lab-topics { display: flex; flex-wrap: wrap; gap: 7px; }
+#lab-person-exhibit { margin-top: 13px; border-color: #81c7b0; }
+@media (pointer: fine) and (min-width: 671px) {
+  #lab-talk::after { content: "E"; margin-left: 8px; font-size: 10px; padding: 1px 4px; border: 1px solid; border-radius: 3px; }
+}
+@media (pointer: coarse), (max-width: 670px) {
+  #lab-talk { right: var(--touch-right); bottom: calc(var(--touch-bottom) + 107px); min-height: 44px; }
+  #tour[data-panel="views"] #lab-talk, #tour[data-panel="places"] #lab-talk { display: none; }
+}

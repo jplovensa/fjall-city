@@ -177,7 +177,7 @@ export function createCrowdMotion(actor, groups) {
     const floor = motion ? route.floor(motion.along) : heights[0];
     root.position.set(motion?.x ?? point[0], floor + offset, motion?.z ?? point[2]);
     contact?.position.set(root.position.x, floor + .016, root.position.z);
-    root.rotation.y = motion ? motion.heading + Math.PI * ease(motion.turn) : actor.yaw;
+    root.rotation.y = motion ? motion.heading + Math.PI * ease(motion.turn) : actor.yaw + (actor.talkTurn ?? 0);
     if (greeting) greet?.(seconds - greeting.start, greeting.look);
     if (!motion || !animated || !legs.length || (!motion.effort && !(motion.turn > 0 && motion.turn < 1))) return;
 

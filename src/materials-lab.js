@@ -3,6 +3,7 @@ import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { GlowLayer } from "@babylonjs/core/Layers/glowLayer.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -10,11 +11,12 @@ import { applyMaps, makePbr, setArchitecturalGlass } from "./render-materials.js
 import { buildMaterialExhibits } from "./materials-exhibits.js";
 import { materialLab, specimenBays } from "./materials-lab-site.js";
 
-export function buildMaterialsLab({ scene, shadows }) {
+export function buildMaterialsLab({ scene, shadows, lowDetail }) {
   const root = new TransformNode("Fjäll Materials Lab", scene);
   root.position.set(...materialLab.origin);
   const finish = (name, rgb, rough, metal) => makePbr(scene, "Materials Lab / " + name, rgb, rough, metal);
   const warmStone = applyMaps(finish("Honed limestone", [.78,.72,.62], .82), "campus-mineral", { maps:"dn", repeat:2.2, normal:.26 });
+  const floor = applyMaps(finish("Honed terrazzo floor", [.76,.75,.68], .68), "campus-terrazzo", { maps:"dn", repeat:6, normal:.30 });
   const timber = applyMaps(finish("Smoked oak cladding", [.71,.57,.41], .62), "oak", { maps:"dn", repeat:1.5, normal:.26 });
   const metal = finish("Charcoal mullions", [.063,.091,.088], .46, .59);
   const roofing = applyMaps(finish("Pavilion charcoal roof", [.13,.171,.163], .59, .59), "roof-seam", { maps:"n", repeat:3, normal:.21 });
@@ -25,6 +27,9 @@ export function buildMaterialsLab({ scene, shadows }) {
   const light = finish("Warm exhibit light", [.92,.82,.61], .38);
   light.emissiveColor.set(.87,.76,.52);
 
+  const diffuser = finish("Mint LED diffuser", [.20,.70,.55], .29);
+  diffuser.emissiveColor.set(.36,1.05,.79);
+  const bezel = finish("Anodised sign housing", [.057,.085,.076], .32,.69);
   const byMaterial = new Map();
   function box(name, mat, x,y,z,w,h,d) {
     const mesh = CreateBox(name,{width:w,height:h,depth:d},scene);
@@ -36,35 +41,49 @@ export function buildMaterialsLab({ scene, shadows }) {
     return mesh;
   }
 
-  function sign(title, tagline, x,y,z,width,height, rear = false) {
-    const texture = new DynamicTexture("Lab sign / "+title, { width:1024, height:256 },scene,true);
+  function sign(title, tagline, x,y,z,width,height) {
+    const depth = .138;
+    box(title + " · powder-coated housing",bezel,x,y,z+.033,width,height,depth);
+    const rim = .021;
+    for (const direction of [-1,1]) {
+      box(title + " · vertical LED diffuser",diffuser,x+direction*(width-rim)/2,y,z-.039,rim,height,.018);
+      box(title + " · horizontal LED diffuser",diffuser,x,y+direction*(height-rim)/2,z-.039,width-rim*2,rim,.018);
+    }
+    const texture = new DynamicTexture("Lab sign / "+title, {width:2048,height:384},scene,true);
     const ctx = texture.getContext();
-    ctx.fillStyle = "#132521";
-    ctx.fillRect(0,0,1024,256);
-    ctx.fillStyle = "#85c9b0";
-    ctx.font = "bold 30px sans-serif";
-    ctx.fillText(tagline,48,85);
-    ctx.fillStyle = "#f7f0df";
-    ctx.font = "bold 78px sans-serif";
-    ctx.fillText(title,42,181);
-    texture.uScale = -1;
-    texture.uOffset = 1;
+    const gradient = ctx.createLinearGradient(0,0,0,384);
+    gradient.addColorStop(0,"#163c33");
+    gradient.addColorStop(.55,"#0a211d");
+    gradient.addColorStop(1,"#14342b");
+    ctx.fillStyle=gradient;
+    ctx.fillRect(0,0,2048,384);
+    ctx.fillStyle="#80e5c6";
+    ctx.font="600 48px sans-serif";
+    ctx.textAlign="center";
+    ctx.fillText(tagline,1024,133);
+    ctx.fillStyle="#effff6";
+    ctx.shadowBlur=22;
+    ctx.shadowColor="#4dd8ab80";
+    ctx.font="700 116px sans-serif";
+    ctx.fillText(title,1024,279,1840);
+    texture.uScale=-1;
+    texture.uOffset=1;
     texture.update();
-    const mat = new StandardMaterial(title,scene);
-    mat.diffuseTexture = texture;
-    mat.emissiveTexture = texture;
-    mat.emissiveColor = new Color3(.58,.58,.58);
-    mat.specularColor = Color3.Black();
-    const plane = CreatePlane(title,{width,height},scene);
+    const mat=new StandardMaterial(title+" · backlit acrylic face",scene);
+    mat.diffuseTexture=texture;
+    mat.emissiveTexture=texture;
+    mat.emissiveColor=new Color3(.90,.97,.94);
+    mat.disableLighting=true;
+    const plane=CreatePlane(title,{width:width-.036,height:height-.039},scene);
     plane.parent=root;
-    plane.position.set(x,y,z);
-    plane.rotation.y = rear ? Math.PI : 0;
+    plane.position.set(x,y,z-.044);
     plane.material=mat;
     plane.isPickable=false;
   }
 
-  box("Raised lab plinth", warmStone,0,-1.068,0,24.18,2.15,16.03);
-  box("Interior terrazzo", warmStone,0,-.038,0,21.98,.09,12.92);
+  box("Raised lab plinth", warmStone,0,-1.11,0,24.18,2.15,16.03);
+  box("Interior terrazzo", floor,0,-.007,0,21.98,.09,12.92);
+  for (const x of [-1.58,1.58]) box("Brass circulation inlay",metal,x,.039,0,.023,.007,12.6);
   for (const x of [-10.98,10.98]) {
     box("Continuous sill",metal,x,.41,0,.25,.78,13.04);
     box("Window head",metal,x,3.67,0,.30,.12,13.07);
@@ -107,16 +126,19 @@ export function buildMaterialsLab({ scene, shadows }) {
     box("Clerestory",glass,x,(ceiling+3.73)/2,z,.044,ceiling-3.73,1.079);
   }
   for (const x of [-8,-3,3,8]) box("Recessed ceiling light",light,x,3.94,.31,.044,.025,6.3);
-  box("Entrance title backing", deepTeal, 0,3.29,-6.68,5.80,.60,.115);
-  sign("MATERIALS LAB", "FJÄLL GROUP",0,3.29,-6.746,5.80,.60);
+  sign("MATERIALS LAB", "FJÄLL GROUP",0,3.26,-6.75,6.15,.73);
 
   for (const [key,[x]] of Object.entries(specimenBays)) {
     const label=key==="ror"?"RoR ROOFING":"BEMMELS";
     box("Display table toe kick",darkness,x,.047,.65,5.40,.094,2.63);
     box("Display table cabinetry",deepTeal,x,.46,.65,5.28,.76,2.61);
     box("Exhibit worktop",warmStone,x,.863,.65,5.55,.095,2.80);
+    box("Recessed worktop edge",metal,x,.852,.65,5.54,.019,2.802);
+    for (const corner of [-1,1]) {
+      box("Anodised bench frame",metal,x+corner*2.61,.466,-.667,.055,.73,.065);
+    }
     box("Exhibit kick-light",light,x,.215,-.666,5,.021,.014);
-    sign(label,key==="ror" ? "ROOF ASSEMBLY" : "BASALT COMPOSITE",x,.568,-.673,2.92,.522);
+    sign(label,key==="ror" ? "ROOF ASSEMBLY" : "BASALT COMPOSITE",x,.568,-.726,3.52,.55);
   }
   for (const x of [-5.3,5.3]) {
     box("Sample shelf cabinet",timber,x,.48,5.99,6.52,.94,.68);
@@ -125,6 +147,8 @@ export function buildMaterialsLab({ scene, shadows }) {
     sign(x<0 ? "ROOF BUILD-UPS" : "STRUCTURAL INTERFACES","PROJECT DESIGN",x,2.25,6.205,4.30,.75);
   }
 
+  const glow = lowDetail ? null : new GlowLayer("Materials Lab LED glow",scene,{mainTextureRatio:.28,blurKernelSize:24});
+  if (glow) glow.intensity=.47;
   for (const [mat, list] of byMaterial) {
     list.forEach(mesh=>mesh.computeWorldMatrix(true));
     const mesh=Mesh.MergeMeshes(list,true,true);
@@ -132,7 +156,8 @@ export function buildMaterialsLab({ scene, shadows }) {
     mesh.isPickable=false;
     mesh.receiveShadows=true;
     mesh.freezeWorldMatrix();
-    if (mat!==glass && mat!==light) shadows?.addShadowCaster(mesh);
+    if (mat===diffuser) glow?.addIncludedOnlyMesh(mesh);
+    if (mat!==glass && mat!==light && mat!==diffuser) shadows?.addShadowCaster(mesh);
   }
 
   return buildMaterialExhibits(scene, root);

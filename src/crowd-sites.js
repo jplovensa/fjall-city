@@ -1,3 +1,4 @@
+import { labHosts, labWalkers } from "./lab-people.js";
 import { campusPoint } from "./campus-site.js";
 import { showroomPoint, showroomSites } from "./showroom-sites.js";
 import { veilPoint } from "./veil-site.js";
@@ -54,8 +55,8 @@ export const crowdSites = [
     };
   })),
   { name: "Materials Lab", zone: "campus", cast: [
-    ...pair(campusPoint("lab", [-7.2, 0, -3.52]), 1.53, ["maya", "sam"], [2, 0]),
-    standing("harper", campusPoint("lab", [6.4, 0, 3.59]), -.18, 1),
+    ...labHosts.map(host => ({ ...host, host })),
+    ...labWalkers,
   ] },
   { name: "Fjäll Group Office", zone: "campus", cast: [
     ...pair(campusPoint("office", [0, 0, 3.5]), 1.57, ["harper", "sam"]),

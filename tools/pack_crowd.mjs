@@ -1,5 +1,5 @@
-// Pass a directory containing the CC0 Maya, Sam and Harper locomotion GLBs
-// (maya.glb, sam.glb, harper.glb). Texture packing requires Pillow.
+// Pass a directory containing the CC0 Maya, Sam, Harper and optional Jordan locomotion GLBs
+// (maya.glb, sam.glb, harper.glb, jordan.glb). Texture packing requires Pillow.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { NodeIO } from "@gltf-transform/core";

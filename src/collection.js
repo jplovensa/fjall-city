@@ -1,3 +1,4 @@
+import { makeLabConversations } from "./lab-conversations.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { visitStarts } from "./visit-starts.js";
 import { makeVisitor } from "./visitor.js";
@@ -111,11 +112,12 @@ export function makeCollectionTour(ui, world, actions) {
   const camera = world.camera;
   const exhibit = makeFactoryExhibit(ui, world);
   const lab = makeMaterialsLabTour(ui, world);
+  const conversations=makeLabConversations(ui,world,()=>visitor.clearInput(),openMaterial);
   let nearbyMaterial;
   let finishDemo;
   const visitor = makeVisitor(ui, world, {
     ...actions,
-    isVisiting: () => actions.isVisiting() && !exhibit.active() && !lab.active() && !jobs.paused(),
+    isVisiting: () => actions.isVisiting() && !exhibit.active() && !lab.active() && !conversations.active() && !jobs.paused(),
     isOnJob: () => jobs.active(),
     movementLocked: () => jobs.movementLocked(),
   });
@@ -159,6 +161,7 @@ export function makeCollectionTour(ui, world, actions) {
     finishDemo = undefined;
     exhibit.close();
     lab.close();
+    conversations.close();
     nearbyMaterial = undefined;
     ui["lab-near"].hidden = true;
     mobilePanel("");
@@ -225,6 +228,7 @@ export function makeCollectionTour(ui, world, actions) {
 
   function openMaterial(key) {
     if (selection.id !== "lab") return;
+    conversations.close();
     visitor.clearInput();
     mobilePanel("");
     ui["tour-description"].hidden = true;
@@ -263,7 +267,12 @@ export function makeCollectionTour(ui, world, actions) {
   ui["demo-close"].addEventListener("click", () => closeExhibit());
   ui["place-job"].addEventListener("click", () => jobs.openPlace(selection.id, selection.views[view].group));
   window.addEventListener("keydown", (event) => {
-    if (jobs.paused() || !actions.isVisiting()) return;
+    if (jobs.paused() || conversations.active() || !actions.isVisiting()) return;
+    if (event.code === "KeyE" && !event.repeat && conversations.talk()) {
+      event.preventDefault();
+      visitor.clearInput();
+      return;
+    }
     if (event.code === "KeyF" && nearbyMaterial && !event.repeat && !lab.active()) {
       openMaterial(nearbyMaterial);
       return;
@@ -277,15 +286,16 @@ export function makeCollectionTour(ui, world, actions) {
   return {
     reducedMotion: () => context.matches,
     show,
-    openJobs: jobs.openBoard,
+    openJobs() { conversations.close(); jobs.openBoard(); },
     openMaterial,
     renderMenu() { pose(collection[0].views[0], 0); },
     renderTour(dt) {
-      if (jobs.paused()) return;
+      if (jobs.paused() || conversations.active()) return;
       if (lab.active()) lab.frame(dt);
       else if (exhibit.active()) exhibit.frame(dt);
       else {
         visitor.frame(dt);
+        conversations.frame(selection.id === "lab" && Boolean(visitor.walkState()) && !ui.tour.dataset.panel);
         findExhibit();
         jobs.frame(dt);
       }
@@ -293,6 +303,7 @@ export function makeCollectionTour(ui, world, actions) {
     close() {
       jobs.close();
       lab.close();
+      conversations.close();
       nearbyMaterial = undefined;
       ui["lab-near"].hidden = true;
       finishDemo = undefined;

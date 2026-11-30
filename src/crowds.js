@@ -16,6 +16,8 @@ const wardrobe = {
     colours: [[.15, .22, .18], [.12, .19, .33], [.32, .24, .16]] },
   harper: { height: 1.74, clothing: /business fabric/i,
     colours: [[1, 1, 1], [.74, .86, 1], [1, .86, .70]] },
+  jordan: { height: 1.81, clothing: /business fabric|original.*(?:suit|top)/i,
+    colours: [[.85, 1, .95], [.93, .84, .70], [.70, .84, .98]] },
   worker: { height: 1.78, clothing: /high visibility workwear/i,
     colours: [[.66, .78, .18], [.86, .43, .095], [.48, .74, .30]] },
   hiker: { height: 1.76 },
@@ -81,7 +83,7 @@ export function buildCrowds(world, city, loadZone) {
         variant.sheen.isEnabled = false;
       } else {
         const colour = Color3.FromArray(skinMaterial ? skin[actor.look] : outfit.colours[actor.look]);
-        if (!skinMaterial && actor.model !== "harper") variant.albedoColor.copyFrom(colour);
+        if (!skinMaterial && !["harper","jordan"].includes(actor.model)) variant.albedoColor.copyFrom(colour);
         else variant.albedoColor.multiplyInPlace(colour);
       }
       finishes.set(key, variant);
@@ -146,6 +148,22 @@ export function buildCrowds(world, city, loadZone) {
     }
   }
 
+  world.crowdContact = () => {
+    camera.getDirectionToRef(localForward,cameraAt);
+    let best, bestScore = Infinity;
+    for (const { actor } of visible) {
+      if (!actor.host || !actor.root.isEnabled()) continue;
+      const dx=actor.root.position.x-camera.position.x, dz=actor.root.position.z-camera.position.z;
+      const distance=Math.hypot(dx,dz);
+      if (distance > 3.25 || distance < .38 || Math.abs(camera.position.y-actor.root.position.y-1.66) > .64) continue;
+      const look=(dx*cameraAt.x+dz*cameraAt.z)/distance;
+      if (look < .74) continue;
+      const score=distance + (1-look)*4;
+      if (score < bestScore) { best=actor.host; bestScore=score; }
+    }
+    return best;
+  };
+
   const viewDistance = lowDetail ? 58 : 82;
   return function updateCrowds(dt, onFoot) {
     elapsed += dt;
@@ -181,8 +199,19 @@ export function buildCrowds(world, city, loadZone) {
       const close = range < (lowDetail ? 25 : 40) ** 2 && i < (lowDetail ? 6 : 12);
       if (!close) continue;
       actor.clock += dt;
+      if (actor.host) {
+        const dx=camera.position.x-actor.root.position.x, dz=camera.position.z-actor.root.position.z;
+        const angle=Math.atan2(dx,dz)-actor.yaw;
+        const active=world.talkingTo===actor.host.id;
+        const target=active ? Math.atan2(Math.sin(angle),Math.cos(angle)) : 0;
+        actor.talkTurn=(actor.talkTurn??0)+(target-(actor.talkTurn??0))*(1-Math.exp(-dt*5));
+        if (active && !actor.wasTalking && actor.motion.canGreet) {
+          actor.greeting={start:actor.clock+.12,look:0};
+        }
+        actor.wasTalking=active;
+      }
       if (actor.greeting && actor.clock - actor.greeting.start > 1.86) actor.greeting = null;
-      if (onFoot && !actor.greeting && actor.motion.canGreet && elapsed >= nextGreeting && elapsed >= actor.nextGreeting) {
+      if (onFoot && !actor.wasTalking && !actor.greeting && actor.motion.canGreet && elapsed >= nextGreeting && elapsed >= actor.nextGreeting) {
         const { x, y, z } = actor.root.position;
         const dx = camera.position.x - x, dz = camera.position.z - z, distance = Math.hypot(dx, dz);
         camera.getDirectionToRef(localForward, cameraAt);

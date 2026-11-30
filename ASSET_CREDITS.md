@@ -20,3 +20,6 @@
 The city model and logo are Fjäll Group assets. The EPS factory is a visual concept model created for this tour.
 
 The Materials Lab’s RoR and BEMMELS scenes are original illustrative models based on the material, preparation and application descriptions in *Fjäll Group Corporate Profile_v2* (November 2026). The models depict representative samples and interfaces.
+
+- Materials Lab surfacing uses adapted [Rubber 001](https://ambientcg.com/view?id=Rubber001) and [Fabric 030](https://ambientcg.com/view?id=Fabric030) maps from ambientCG (CC0). Fabric maps are used as a visual proxy for the reinforcement weave. Shingle texture uses the existing Poly Haven aggregate maps as a visual proxy.
+- The lab cast includes the rigged [Jordan locomotion character](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-jordan-3d-person-animated-911f1584) from Innerscene (CC0), alongside existing crowd rigs. The lab names, roles and dialogue were written for Fjäll City.

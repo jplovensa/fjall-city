@@ -1,5 +1,6 @@
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
+import { CreateRibbon } from "@babylonjs/core/Meshes/Builders/ribbonBuilder.js";
 import { CreateTube } from "@babylonjs/core/Meshes/Builders/tubeBuilder.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -54,18 +55,21 @@ function weaveTexture(scene) {
 
 export function buildMaterialExhibits(scene, pavilion) {
   const finish = (label, rgb, rough, metal) => makePbr(scene, "Materials Lab / " + label, rgb, rough, metal);
-  const rubber = applyMaps(finish("RoR membrane", [.11, .138, .137], .68), "campus-mineral", { maps: "n", repeat: 2, normal: .13 });
+  const rubber = applyMaps(finish("RoR membrane", [.34, .39, .38], .68), "lab-rubber", { maps: "dnr", repeat: 2.8, normal: .26 });
   const base = applyMaps(finish("Illustrative roof substrate", [.69, .65, .53], .84), "campus-mineral", { maps: "dn", repeat: 1.8, normal: .28 });
-  const weave = finish("Woven glass sample", [.89, .87, .77], .74);
+  const weave = applyMaps(finish("Woven glass sample", [.89, .87, .77], .74), "lab-weave", { maps:"nr", repeat:3, normal:.32 });
   weave.albedoTexture = weaveTexture(scene);
   const metal = finish("Forming tools", [.29, .40, .41], .3, .62);
-  const fibres = [finish("Basalt tow", [.17, .146, .105], .72), finish("Crossing basalt tow", [.27, .204, .115], .6)];
+  const fibres = [finish("Basalt tow", [.085, .072, .044], .57), finish("Crossing basalt tow", [.150, .119, .072], .48)];
+  for(const material of fibres){
+    material.bumpTexture = weave.bumpTexture;
+    material.anisotropy.isEnabled=true;
+    material.anisotropy.intensity=.56;
+  }
   const guide = finish("Inspection highlight", [.10, .49, .37], .37);
   guide.emissiveColor.set(.11, .55, .37);
   const shingle = [[.24,.265,.254], [.30,.322,.300], [.265,.286,.267]].map((rgb,i) => {
-    const mat = finish("Shingle sample " + i, rgb, .78);
-    mat.bumpTexture = rubber.bumpTexture;
-    return mat;
+    return applyMaps(finish("Shingle sample " + i, rgb, .78), "asphalt", {maps:"dnr", repeat:1.8, normal:.24});
   });
   const section = applyMaps(finish("Panel core cutaway", [.79,.83,.75], .86), "eps", { maps: "n", normal: .42 });
 
@@ -100,11 +104,17 @@ export function buildMaterialExhibits(scene, pavilion) {
   for (let i = 0; i < 4; i++) box("Shingle swatch", loose, shingle[i % 3], [1.28+i*.097,.05+i*.035,.43+i*.038], [.68,.027,.46]);
 
   const detail = group("Roof build-up specimen", roof);
-  box("Illustrative roof deck", detail, base, [0,.133,0], [4.22,.24,1.87]);
+  for (const [name,y,height,mat] of [
+    ["Substrate section",.094,.162,base],["Separated deck facing",.186,.024,metal],["Substrate finish",.224,.048,base],
+  ]) box(name,detail,mat,[0,y,0],[4.22,height,1.87]);
+  for (const x of [-1.78,1.77]) for (const z of [-.80,.79])
+    cylinder("Exhibit support pin", detail, metal,[x,.021,z],.061,.041);
   box("Edge detail", detail, metal, [0,.275,.891], [4.24,.115,.092]);
   box("End detail", detail, metal, [2.045,.28,0], [.10,.124,1.78]);
   cylinder("Roof outlet rim", detail, metal, [1.71,.263,-.58], .255, .036);
   cylinder("Outlet aperture", detail, rubber, [1.71,.284,-.58], .192, .023);
+  for (const z of [-.64,-.61,-.58,-.55,-.52]) box("Drain grate slot rib",detail,metal,[1.71,.298,z],[.116,.016,.011]);
+  for (let i=0;i<12;i++) cylinder("Edge rail fastener",detail,metal,[-1.89+i*.344,.338,.891],.034,.009);
   const scanRoof = box("Substrate inspection sweep", detail, guide, [-1.94,.295,0], [.045,.014,1.71]);
   const cloth = box("Woven reinforcement in membrane study", detail, weave, [0,.273,0], [3.76,.028,1.67]);
   const coating = box("Liquid-rubber membrane coverage", detail, rubber, [0,.305,0], [3.30,.031,1.67]);
@@ -176,19 +186,35 @@ export function buildMaterialExhibits(scene, pavilion) {
   for (let index = 0; index < sections; index++) {
     const parts = [];
     for (let strand = 0; strand < 8; strand++) {
-      const path = [];
-      for (let j = 0; j <= 9; j++) {
-        const u = (index+j/9) / sections;
-        const phase = (strand % 4) * Math.PI / 2 + (strand < 4 ? 1 : -1) * u * twists * Math.PI * 2 + (strand < 4 ? .18 : -.18);
-        const square = a => Math.sign(a)*Math.abs(a)**.60;
-        const level = strand < 4 ? 1 : .92;
-        path.push([-1.95 + u*3.90, .533 + .257*square(Math.sin(phase))*level, .253*square(Math.cos(phase))*level]);
+      const rows = [];
+      const sense = strand < 4 ? 1 : -1;
+      for (let j = 0; j <= 13; j++) {
+        const u = (index+j/13) / sections;
+        const angle = (strand % 4) * Math.PI / 2 + sense * u * twists * Math.PI * 2;
+        // Flattened tows alternate in and out at crossings. The inner edge
+        // remains open so the section reads as a lattice from either end.
+        const crossing = sense * Math.cos(angle * 4) * .016;
+        const radius = .251 + crossing;
+        const square = a => Math.sign(a)*Math.abs(a)**.68;
+        const y = .533 + radius*square(Math.sin(angle));
+        const z = radius*square(Math.cos(angle));
+        const row = [];
+        for(let k=0;k<=8;k++){
+          const phi=k*Math.PI/4;
+          const across=.034*Math.cos(phi), outward=.013*Math.sin(phi);
+          row.push(new Vector3(-1.95 + 3.90*u - across*sense*.72,
+            y+across*Math.cos(angle)+outward*Math.sin(angle),
+            z-across*Math.sin(angle)+outward*Math.cos(angle)));
+        }
+        rows.push(row);
       }
-      parts.push(tube("Braided composite tow", beam, fibres[Math.floor(strand / 4)], path, .028));
+      const strandMesh=CreateRibbon("Braided composite tow", { pathArray: rows, sideOrientation:Mesh.DOUBLESIDE },scene);
+      parts.push(mount(strandMesh,beam,fibres[Math.floor(strand/4)],[0,0,0]));
     }
     const mesh = Mesh.MergeMeshes(parts, true, true, undefined, false, true);
     mesh.name = "BEMMELS lattice " + (index + 1);
     mesh.isPickable = false;
+    mesh.receiveShadows = true;
     chunks.push(mesh);
   }
   const gauge = group("Profile inspection guide", beam);
