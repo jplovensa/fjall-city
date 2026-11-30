@@ -7,6 +7,7 @@ import { CityNavigation } from "./navigation.js";
 import { makeWalkLoader } from "./walk-zones.js";
 import { SolarRun, spawn } from "./quest.js";
 import { assets, loadWorld, makeWorld } from "./world.js";
+import { buildCrowds } from "./crowds.js";
 import "@fontsource-variable/inter/wght.css";
 import "./style.css";
 
@@ -23,7 +24,7 @@ const target = new Vector3();
 const cameraGoal = new Vector3();
 const aim = new Vector3();
 const input = { forward: false, back: false, left: false, right: false, brake: false };
-let navigation, world, content, minimap, collectionTour;
+let navigation, world, content, minimap, collectionTour, updateCrowds;
 let mode = "menu";
 let vehicle = "gt";
 let driving = true;
@@ -340,7 +341,7 @@ function frame() {
     collectionTour.renderTour(dt);
   }
   content.updateVegetation();
-  content.updateHallVisitors();
+  updateCrowds(dt);
   world.scene.render();
 }
 
@@ -426,9 +427,11 @@ try {
   driver.place(spawn[0], -spawn[1], -2.65, navigation);
   content.place(driver);
   quest.reset(false);
+  const loadZone = makeWalkLoader(navigation, assets);
+  updateCrowds = buildCrowds(world, navigation, loadZone);
   collectionTour = makeCollectionTour(ui, world, {
     endIntro: showMenu,
-    loadZone: makeWalkLoader(navigation, assets),
+    loadZone,
     groundAt: (x, z) => navigation.walkHeight(x, z),
     isVisiting: () => mode === "tour",
   });

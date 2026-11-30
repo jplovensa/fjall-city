@@ -13,7 +13,7 @@
 | GreenShift and Fjäll office furniture | [Innerscene mesh task chair (CC0)](https://www.innerscene.com/tools/library/3d-parts/office-task-chair-with-mesh-back-armless-dba987cc), original Veil of Light furnishings and campus furniture modelled in Blender |
 | Campus terrazzo and mineral plaster maps | Fjäll Group’s Shelter of Sky material library |
 | GreenShift logo, concept board and lobby artwork | Supplied GreenShift and Fjäll Group design references |
-| Rigged Fjäll Hall guests and idle motions | [Maya, Locomotion Collection](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-maya-3d-person-animated-1499b2fd) and [Hiker v1, tevy](https://tevy.dev/models/hiker), both CC0 |
+| City crowds and locomotion | [Maya](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-maya-3d-person-animated-1499b2fd), [Sam](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-sam-3d-person-animated-dc23800f), [Harper](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-harper-3d-person-animated-797e1e2a), Sam workwear adapted from the assembly workshop, and [Hiker v1, tevy](https://tevy.dev/models/hiker). All CC0. |
 
 [Poly Haven](https://polyhaven.com/license) and [ambientCG](https://docs.ambientcg.com/license/) distribute these source assets under CC0. The game uses reduced textures and geometry, plus derived leaf and palm-frond atlases. Inter is bundled under the SIL Open Font License through Fontsource.
 

@@ -30,7 +30,6 @@ import { vehicles } from "./driver.js";
 import { buildCampus } from "./campus.js";
 import { buildHallMark } from "./hall-mark.js";
 import { buildFactory } from "./factory.js";
-import { buildHallVisitors } from "./hall-visitors.js";
 import { buildVegetation } from "./vegetation.js";
 import { showroomSites } from "./showroom-sites.js";
 import { applyMaps, assetRoot, refineCityMaterials } from "./render-materials.js";
@@ -166,7 +165,7 @@ async function loadFurnishedSites(scene) {
 export async function loadWorld(world, progress) {
   const { scene, shadows } = world;
   const [city, car, veil, showrooms, interiors] = await Promise.all([
-    SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=furnished-collection", scene, progress),
+    SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=runtime-crowd", scene, progress),
     SceneLoader.ImportMeshAsync("", assets, "fjall-gt.glb", scene),
     SceneLoader.ImportMeshAsync("", assets, "veil-of-light.glb", scene),
     loadFurnishedSites(scene),
@@ -232,7 +231,6 @@ export async function loadWorld(world, progress) {
   buildHallMark(scene);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();
-  const updateHallVisitors = buildHallVisitors(world);
 
   const root = new TransformNode("Player vehicle", scene);
   car.meshes[0].parent = root;
@@ -270,7 +268,7 @@ export async function loadWorld(world, progress) {
   gate.setEnabled(false);
 
   return {
-    root, gate, updateVegetation, updateHallVisitors,
+    root, gate, updateVegetation,
     setCockpit(active) {
       if (shellGlass instanceof AbstractMesh) shellGlass.isVisible = !active;
     },
