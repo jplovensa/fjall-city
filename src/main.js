@@ -44,6 +44,7 @@ function setMode(next) {
   if (mode === "tour" && next !== "tour") collectionTour.close();
   mode = next;
   document.body.dataset.view = mode;
+  ui["jobs-link"].hidden = mode !== "tour" && mode !== "play";
 }
 
 function hideDriving() {
@@ -362,6 +363,12 @@ function connectControls() {
   });
   ui.home.addEventListener("click", showMenu);
   ui.explore.addEventListener("click", showTour);
+  const openJobs = () => {
+    if (mode !== "tour") showTour();
+    collectionTour.openJobs();
+  };
+  ui["jobs-open"].addEventListener("click", openJobs);
+  ui["jobs-link"].addEventListener("click", openJobs);
   ui["collection-link"].addEventListener("click", showTour);
   ui["replay-intro"].addEventListener("click", playIntro);
   ui["skip-intro"].addEventListener("click", () => {
@@ -441,6 +448,7 @@ try {
   await world.scene.whenReadyAsync();
   document.body.classList.add("ready");
   ui.explore.disabled = false;
+  ui["jobs-open"].disabled = false;
   ui.load.hidden = true;
   if (collectionTour.reducedMotion()) showMenu();
   else playIntro();

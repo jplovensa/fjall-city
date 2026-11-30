@@ -2,6 +2,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { visitStarts } from "./visit-starts.js";
 import { makeVisitor } from "./visitor.js";
 import { makeFactoryExhibit } from "./factory-exhibit.js";
+import { makeBuildingJobs } from "./job-play.js";
 import { veilPoint } from "./veil-site.js";
 import { campus, campusPoint } from "./campus-site.js";
 import { showroomPointAt, showroomRooms, solaraSites } from "./showroom-sites.js";
@@ -102,7 +103,18 @@ export function makeCollectionTour(ui, world, actions) {
   const total = opening.reduce((value, item) => value + item.duration, 0);
   const camera = world.camera;
   const exhibit = makeFactoryExhibit(ui, world);
-  const visitor = makeVisitor(ui, world, { ...actions, isVisiting: () => actions.isVisiting() && !exhibit.active() });
+  let finishDemo;
+  const visitor = makeVisitor(ui, world, {
+    ...actions,
+    isVisiting: () => actions.isVisiting() && !exhibit.active() && !jobs.paused(),
+    isOnJob: () => jobs.active(),
+  });
+  const jobs = makeBuildingJobs(ui, world.scene, visitor, {
+    isVisiting: actions.isVisiting,
+    enter: job => show(job.site, job.start, true),
+    returnToTour: () => show(selection.id, view),
+    openDemo: (kind, result) => openExhibit(kind, result),
+  });
   const pose = (entry, t) => {
     const factor = context.matches ? 0 : t * t * (3 - 2 * t);
     camera.position.copyFrom(Vector3.Lerp(entry.from, entry.to, factor));
@@ -130,9 +142,10 @@ export function makeCollectionTour(ui, world, actions) {
     ui[id].addEventListener("click", () => mobilePanel(""));
   }
 
-  function show(id = selection.id, index = 0) {
+  function show(id = selection.id, index = 0, isJob = false) {
     const next = collection.find((entry) => entry.id === id);
     if (!next) return;
+    finishDemo = undefined;
     exhibit.close();
     mobilePanel("");
     ui["mobile-tour-bar"].hidden = false;
@@ -163,37 +176,63 @@ export function makeCollectionTour(ui, world, actions) {
     for (const button of choices.children) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.view) === view));
     }
-    visitor.select(selected, visitStarts[selection.id][index]);
+    return visitor.select(selected, visitStarts[selection.id][index], isJob || undefined);
   }
 
-  function openExhibit(kind) {
-    visitor.close();
+  function openExhibit(kind, onResult) {
+    if (!onResult) visitor.close();
+    else visitor.clearInput();
+    finishDemo = onResult;
     ui["tour-description"].hidden = true;
     mobilePanel("");
     ui["mobile-tour-bar"].hidden = true;
     ui["collection-dock"].hidden = true;
     ui["walk-stick"].hidden = true;
     ui["walk-reticle"].hidden = true;
-    exhibit.open(kind);
+    ui["demo-close"].textContent = onResult ? "Back to job" : "Back to tour";
+    exhibit.open(kind, onResult ? () => closeExhibit(true) : undefined);
   }
+
+  function closeExhibit(recorded = false) {
+    const callback = finishDemo;
+    finishDemo = undefined;
+    if (!callback) {
+      show(selection.id, view);
+      return;
+    }
+    exhibit.close();
+    ui["walk-stick"].hidden = false;
+    ui["walk-reticle"].hidden = false;
+    visitor.frame(0);
+    callback(recorded);
+  }
+
   ui["demo-production"].addEventListener("click", () => openExhibit("production"));
   ui["demo-assembly"].addEventListener("click", () => openExhibit("assembly"));
-  ui["demo-close"].addEventListener("click", () => show(selection.id, view));
+  ui["demo-close"].addEventListener("click", () => closeExhibit());
+  ui["place-job"].addEventListener("click", () => jobs.openPlace(selection.id, selection.views[view].group));
   window.addEventListener("keydown", (event) => {
-    if (event.code !== "Escape") return;
-    if (exhibit.active()) show(selection.id, view);
+    if (event.code !== "Escape" || jobs.paused()) return;
+    if (exhibit.active()) closeExhibit();
     else if (ui.tour.dataset.panel) mobilePanel("");
   });
 
   return {
     reducedMotion: () => context.matches,
     show,
+    openJobs: jobs.openBoard,
     renderMenu() { pose(collection[0].views[0], 0); },
     renderTour(dt) {
+      if (jobs.paused()) return;
       if (exhibit.active()) exhibit.frame(dt);
-      else visitor.frame(dt);
+      else {
+        visitor.frame(dt);
+        jobs.frame(dt);
+      }
     },
     close() {
+      jobs.close();
+      finishDemo = undefined;
       exhibit.close();
       visitor.close();
     },

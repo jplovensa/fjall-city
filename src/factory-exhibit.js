@@ -162,13 +162,14 @@ export function makeFactoryExhibit(ui, world) {
     process.close();
     asset?.root.setEnabled(false);
     ui["factory-demo"].hidden=true;
+    ui["demo-confirm"].hidden=true;
     delete ui["factory-demo"].dataset.kind;
   }
 
-  async function open(kind) {
+  async function open(kind, confirm) {
     close();
     const current=++request;
-    demo={ kind,steps:kind==="assembly" ? assembly : production };
+    demo={ kind,confirm,steps:kind==="assembly" ? assembly : production };
     time=0;
     ui["factory-demo"].hidden=false;
     ui["factory-demo"].dataset.kind=kind;
@@ -217,6 +218,7 @@ export function makeFactoryExhibit(ui, world) {
     ui["demo-scrub"].value=time;
     ui["demo-clock"].textContent=label(time)+" / "+label(total(demo.steps))+" s";
     ui["demo-play"].textContent=playing ? "Pause" : "Play";
+    ui["demo-confirm"].hidden = !demo.confirm || time < total(demo.steps) - .035;
     if (demo.kind==="assembly") {
       asset.draw(time);
     } else process.draw(index,t,time);
@@ -241,6 +243,9 @@ export function makeFactoryExhibit(ui, world) {
     world.recenterLight(target.x,target.y,target.z);
   }
 
+  ui["demo-confirm"].addEventListener("click", () => {
+    if (demo && time >= total(demo.steps) - .035) demo.confirm?.();
+  });
   ui["demo-play"].addEventListener("click",()=>{
     if (!demo) return;
     if (time>=total(demo.steps)) time=0;

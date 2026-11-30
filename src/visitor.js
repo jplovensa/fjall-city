@@ -7,7 +7,7 @@ const HEIGHT = 1.66;
 const LOOK_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyQ", "KeyE"]);
 const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight"]);
 
-export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
+export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob }) {
   const camera = world.camera, canvas = ui.city;
   const pressed = new Set(), pointers = new Map();
   const target = new Vector3();
@@ -92,6 +92,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
       moveMode = "walk";
       display();
       drawWalk(0);
+      return true;
     } catch (error) {
       if (request !== walkRequest || !isVisiting()) return;
       orbit();
@@ -185,7 +186,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
   }
   window.addEventListener("keydown", (event) => {
     if (!isVisiting()) return;
-    if (event.code === "Escape" && moveMode !== "orbit") { orbit(); return; }
+    if (event.code === "Escape" && moveMode !== "orbit" && !isOnJob()) { orbit(); return; }
     if (event.code === "Equal" || event.code === "Minus") {
       zoom(event.code === "Equal" ? .81 : 1.23);
       return;
@@ -203,13 +204,22 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting }) {
 
   return {
     clearInput,
-    select(nextEntry, nextStart) {
-      const retainWalk = moveMode !== "orbit";
+    walkState: () => moveMode === "walk" ? { x, y: ground, z, heading } : null,
+    canReach([a, h, b]) {
+      if (moveMode !== "walk" || Math.abs(h - ground) > .48 || Math.hypot(x - a, z - b) > 1.25) return false;
+      let y = ground;
+      for (let step = 1; step <= 8; step++) {
+        y = zone.sample(x + (a - x) * step / 8, z + (b - z) * step / 8, y);
+        if (y === null) return false;
+      }
+      return Math.abs(y - h) < .28;
+    },
+    select(nextEntry, nextStart, retainWalk = moveMode !== "orbit") {
       entry = nextEntry;
       start = nextStart;
       zone = null;
       orbit();
-      if (retainWalk) walk();
+      if (retainWalk) return walk();
     },
     close() {
       walkRequest++;

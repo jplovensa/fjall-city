@@ -324,3 +324,54 @@ body:has(.factory-demo[data-kind="assembly"]) .vignette {
 @media (pointer: fine) and (min-width: 671px) {
   .tour-feedback { position: fixed; top: 55px; left: 32px; margin: 0; }
 }
+
+#place-job { margin-top: 10px; border-color: #80baaa; }
+#demo-confirm { margin: 8px 0; width: 100%; }
+#tour[data-job] #tour-description,
+#tour[data-job] #collection-dock,
+#tour[data-job] #mobile-tour-bar { display: none; }
+
+.job-hud {
+  position: fixed; top: 78px; left: 28px; z-index: 2;
+  width: min(355px, calc(100% - 56px)); padding: 15px 17px;
+}
+.job-hud-meta, .job-dialog-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#job-stage, #job-dialog-type { margin: 0; color: #f5c878; }
+#job-clock { font-size: 13px; font-variant-numeric: tabular-nums; color: #f5c878; }
+#job-objective { margin: 5px 0 2px; font-size: clamp(17px, 3.1vw, 23px); }
+#job-note, #job-bearing { margin: 6px 0 0; color: #dce8e4; font-size: 12px; }
+#job-bearing { display: flex; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+#job-bearing span:first-child { display: inline-grid; place-items: center; width: 20px; height: 20px; color: #f5c878; font-size: 20px; }
+#job-action { margin-top: 8px; background: #f5c878; color: #172420; border-color: #f5c878; }
+@media (pointer: fine) and (min-width: 671px) {
+  #job-action::after { content: "F"; margin-left: 10px; padding: 2px 4px; border: 1px solid #17242070;
+    border-radius: 3px; font-size: 10px; }
+}
+
+.job-dialog {
+  color: inherit; background: #152321; padding: 22px;
+  width: min(680px, calc(100% - 26px)); max-height: min(82dvh, 760px);
+  overflow: auto; overscroll-behavior: contain;
+}
+.job-dialog::backdrop { background: #07110dba; }
+.job-dialog h2 { font-size: clamp(24px, 5.1vw, 39px); line-height: 1.04; margin: 9px 0; }
+#job-dialog-copy, #job-dialog-content > p, #job-dialog-content li { color: #dce8e4; line-height: 1.45; font-size: 14px; }
+#job-dialog-copy { margin: 6px 0 13px; }
+#job-dialog-content ul { padding-left: 19px; }
+#job-dialog-content li + li { margin-top: 6px; }
+#job-dialog-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+#job-dialog-actions:empty { display: none; }
+.job-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.job-grid button { min-height: 63px; display: grid; align-content: center; gap: 3px; text-align: left; overflow-wrap: anywhere; }
+.job-grid span, .job-grid small { font-size: 11px; color: #aecbc2; }
+.job-grid strong { font-size: 13px; }
+@media (pointer: coarse), (max-width: 670px) {
+  .job-hud { top: max(57px, calc(env(safe-area-inset-top) + 47px)); left: var(--touch-left);
+    padding: 9px 11px; width: min(255px, calc(100% - 28px)); }
+  #job-hud .kicker { font-size: 9px; }
+  #job-note { font-size: 11px; }
+  #job-action { position: fixed; right: var(--touch-right); bottom: var(--touch-bottom);
+    max-width: min(48vw, 230px); min-height: 46px; text-align: left; }
+  .job-dialog { padding: 14px; }
+  .job-dialog button { min-height: 44px; }
+}

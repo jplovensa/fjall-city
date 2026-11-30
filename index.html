@@ -16,6 +16,7 @@
       <span>FJÄLL CITY</span>
     </button>
     <div class="actions">
+      <button id="jobs-link" hidden type="button">Jobs</button>
       <button id="collection-link" hidden type="button">Collection</button>
       <button id="view" hidden type="button">Cockpit <kbd>C</kbd></button>
       <button id="reset" hidden type="button">Recover <kbd>R</kbd></button>
@@ -58,6 +59,7 @@
           <button id="visit-reset" type="button">Reset view</button>
         </div>
         <p id="visit-hint" class="visit-hint"></p>
+        <button id="place-job" type="button">Play building job</button>
         <div id="factory-actions" class="factory-actions" hidden>
           <button id="demo-production" type="button" class="primary">Run the GX-100 production line</button>
           <button id="demo-assembly" type="button">Watch panel assembly</button>
@@ -77,8 +79,16 @@
             <button id="demo-restart" type="button">Restart</button>
             <output id="demo-clock" for="demo-scrub"></output>
           </div>
+          <button id="demo-confirm" class="primary" type="button" hidden>Record demonstration</button>
           <input id="demo-scrub" type="range" min="0" max="1" step=".025" value="0" aria-label="Demonstration timeline">
         </div>
+      </section>
+      <section id="job-hud" class="panel job-hud" hidden aria-label="Building job">
+        <div class="job-hud-meta"><p id="job-stage" class="kicker"></p><time id="job-clock"></time></div>
+        <h2 id="job-objective" aria-live="polite"></h2>
+        <p id="job-note"></p>
+        <p id="job-bearing" aria-hidden="true"><span>↑</span><span></span></p>
+        <button id="job-action" type="button" class="job-action" hidden></button>
       </section>
       <p id="visit-status" class="visit-hint tour-feedback" role="status" hidden></p>
       <div id="walk-reticle" aria-hidden="true" hidden></div>
@@ -103,7 +113,8 @@
         <label><input type="radio" name="vehicle" value="touring"><span>Touring <small>Basalt</small></span></label>
       </fieldset>
       <div class="launch-actions">
-        <button id="explore" class="primary" type="button" disabled>Explore the collection</button>
+        <button id="jobs-open" type="button" class="primary" disabled>Play building jobs</button>
+        <button id="explore" type="button" disabled>Explore the collection</button>
         <button id="start" type="button" hidden>Start The Solar Run</button>
         <button id="roam" type="button" hidden>Free drive</button>
       </div>
@@ -143,6 +154,16 @@
         </div>
       </div>
     </div>
+    <dialog id="job-dialog" class="panel job-dialog" aria-labelledby="job-dialog-title">
+      <div class="job-dialog-top">
+        <p id="job-dialog-type" class="kicker"></p>
+        <button id="job-dialog-close" type="button" aria-label="Close job panel">Close</button>
+      </div>
+      <h2 id="job-dialog-title"></h2>
+      <p id="job-dialog-copy"></p>
+      <div id="job-dialog-content"></div>
+      <div id="job-dialog-actions"></div>
+    </dialog>
     <p id="prompt" role="status" hidden></p>
   </main>
   <script type="module" src="/src/main.js"></script>
