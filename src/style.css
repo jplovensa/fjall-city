@@ -477,10 +477,11 @@ body:has(.factory-demo[data-kind="assembly"]) .vignette {
 @media (pointer: coarse), (max-width: 670px) {
   #pod-assembly .demo-transport { position: sticky; top: -11px; z-index: 1; padding: 4px 0; background: #14221fec; }
 }
-@media (pointer: fine) and (min-width: 671px) and (max-height: 710px) {
-  #tour[data-place="drop-pods"] .collection-dock { bottom: 12px; padding: 8px 12px; }
-  #tour[data-place="drop-pods"] .site-list { display: flex; overflow: auto; }
-  #tour[data-place="drop-pods"] .site-list button { flex: 1 0 auto; max-width: 132px; min-height: 34px; padding: 5px 8px; }
+@media (pointer: fine) and (min-width: 671px) and (max-height: 760px) {
+  .tour-description { max-height: calc(100dvh - 205px); overflow-y: auto; }
+  .collection-dock { bottom: 12px; padding: 8px 12px; }
+  .site-list { display: flex; overflow-x: auto; }
+  .site-list button { flex: 1 0 auto; max-width: 132px; min-height: 34px; padding: 5px 8px; }
 }
 
 .ferry-panel {
