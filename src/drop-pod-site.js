@@ -1,4 +1,4 @@
-import { podFurnitureWalls } from "./drop-pod-layout.js";
+import { loftLevel, podFurnitureWalls } from "./drop-pod-layout.js";
 
 // Areas are from the commercial offering. Mesh dimensions are for the virtual showroom.
 export const podFinishes = [
@@ -28,7 +28,7 @@ export const podPoint = (pod, [x, y, z]) => [pod.origin[0] + x, pod.origin[1] + 
 export const podFront = pod => pod.depth / 2 - .56;
 export const verandaEnd = pod => pod.depth / 2 + (pod.balcony ? 1.65 : 1.17);
 export const promenade = pods.map(pod => [pod.origin[0], pod.origin[1], 154.6]);
-export const loftLevel = 2.72;
+export { loftLevel };
 
 export function podRooms(pod) {
   const z = pod.depth / 2;
@@ -38,7 +38,7 @@ export function podRooms(pod) {
   ];
   if (pod.id === "v") {
     rooms.push({ label: "Mezzanine", eye: [.62, loftLevel + 1.55, -1.52], target: [-.86, loftLevel + .8, -3.12],
-      feet: [.62, loftLevel, -1.52] });
+      feet: [.48, loftLevel, -1.44] });
   } else {
     rooms.push({ label: "Bedroom", eye: [-.34, 1.73, -.68], target: [1.75, .86, -z + 1.17], feet: [-.34, 0, -.68] });
   }
@@ -55,21 +55,13 @@ export function podWalls(pod) {
     [-w, 0, z-.08, -.75, 2.6, z+.08],
     [.75, 0, z-.08, w, 2.6, z+.08],
     [-w+.75, 0, -d+.8, -1.68, 2.14, -d+2.0],
-    ...podFurnitureWalls(pod.id),
+    ...podFurnitureWalls(pod),
   ];
   if (pod.id === "v") {
     walls.push([-1.89, 0, -d+.79, -1.66, loftLevel, .95], [-.68, loftLevel+.24, -.98, 1.52, loftLevel+1.08, -.9],
-      [-1.56, loftLevel, -d+.74, -.05, loftLevel+.68, -1.95],
       [1.50, loftLevel, -d+.76, 1.60, loftLevel+1.05, -.98]);
-  } else {
-    walls.push([.7, 0, -d+.75, Math.min(2.55,w-.74), .64, -d+2.82]);
   }
-  if (pod.id === "s") walls.push([.79, 0, -.53, 2.61, 2.14, -.37]);
-  if (pod.balcony) {
-    const edge=verandaEnd(pod);
-    walls.push([w-1.70, 0, edge-1.03, w-.83, .88, edge-.23]);
-    walls.push([w-2.37, 0, edge-.89, w-1.87, .51, edge-.40]);
-  }
+  if (pod.id === "s") walls.push([.91, 0, -.71, 2.68, 1.95, -.61]);
   return walls.map(segment);
 }
 

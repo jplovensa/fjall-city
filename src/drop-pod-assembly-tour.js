@@ -1,3 +1,4 @@
+import { fitPodAssembly } from "./drop-pod-camera.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { podBuildStages } from "./drop-pod-assembly.js";
 import { podAssemblyOrigin } from "./drop-pod-site.js";
@@ -14,6 +15,49 @@ export function makePodAssemblyTour(ui,world) {
   const play=ui["pod-play"];
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const origin=Vector3.FromArray(podAssemblyOrigin);
+  const platform=Array.from({length:32},(_,i)=>{
+    const angle=i*Math.PI/16;
+    return origin.add(new Vector3(8.5*Math.cos(angle),-1.45,7.5*Math.sin(angle)));
+  });
+  const bounds=[
+    [[-5,-.85,-4.65],[5,1.55,4.65]],
+    [[-8.55,-.15,-4.46],[8.87,10.92,-.3]],
+    [[-8.55,-.15,-2.2],[8.87,10.92,2.23]],
+    [[-8.55,-.15,0],[8.87,10.92,5.7]],
+    [[-5.2,-.23,-4.56],[5.16,6.6,7.47]],
+    [[-5.2,-.26,-4.55],[5.18,6.67,6.72]],
+  ];
+  const settled=[
+    bounds[0],
+    [[-5.05,-.18,-4.45],[5.05,6.47,-2.13]],
+    [[-5.05,-.18,-4.45],[5.05,6.47,.12]],
+    [[-5.05,-.18,-4.45],[5.05,6.47,4.46]],
+    [[-5.05,-.20,-4.55],[5.05,6.49,4.52]],
+    [[-5.2,-.63,-4.55],[5.18,6.67,6.72]],
+  ];
+  function subject([min,max]) {
+    const corners=[min[0],max[0]].flatMap(x=>[min[1],max[1]]
+      .flatMap(y=>[min[2],max[2]].map(z=>origin.add(new Vector3(x,y,z)))));
+    return [...platform,...corners];
+  }
+
+  const movingSubjects=bounds.map(subject), settledSubjects=settled.map(subject);
+
+  function frameRect() {
+    const canvas=world.engine.getRenderingCanvas().getBoundingClientRect();
+    const controls=panel.getBoundingClientRect();
+    const margin=Math.min(30,canvas.width*.042);
+    const top=Math.min(72,canvas.height*.15),bottom=canvas.height-margin;
+    const available=controls.left-canvas.left+controls.width;
+    const below=controls.top-canvas.top>canvas.height*.40 && controls.width>canvas.width*.56;
+    const frame=below
+      ? {left:margin,right:canvas.width-margin,top,bottom:controls.top-canvas.top-margin*.55}
+      : {left:Math.max(margin,available+margin*.55),right:canvas.width-margin,top,bottom};
+    if(frame.right-frame.left<24 || frame.bottom-frame.top<24) {
+      return {canvas,frame:{left:margin,right:canvas.width-margin,top:margin,bottom:canvas.height-margin}};
+    }
+    return {canvas,frame};
+  }
   let stage=0,time=0,playing=false,shown=-1;
   timeline.max=duration;
 
@@ -34,23 +78,13 @@ export function makePodAssemblyTour(ui,world) {
     timeline.value=time;
     timeline.setAttribute("aria-valuetext",step.label);
     const target=Vector3.FromArray(step.target).addInPlace(origin);
-    const eye=Vector3.FromArray(step.eye).addInPlace(origin);
-    const offset=eye.subtract(target);
-    const portrait=matchMedia("(max-width: 670px) and (orientation: portrait)").matches;
-    if(portrait) {
-      eye.addInPlace(offset.scale(.38));
-      target.y-=2.3;
-    } else {
-      const length=Math.hypot(offset.x,offset.z);
-      const margin=Math.min(3.4,innerWidth*.00285);
-      target.x-=offset.z*margin/length;
-      target.z+=offset.x*margin/length;
-      eye.addInPlace(offset.scale(.12));
-    }
+    const direction=Vector3.FromArray(step.eye).subtractInPlace(Vector3.FromArray(step.target));
     const camera=world.camera;
-    camera.position.copyFrom(Vector3.Lerp(eye,target,reduced.matches ? 0 : t*.034));
-    camera.fov=portrait ? 1.05 : .83;
-    camera.setTarget(target);
+    const {canvas,frame}=frameRect();
+    if(canvas.width<2 || canvas.height<2) return;
+    camera.fov=canvas.width<canvas.height ? .96 : .82;
+    const moving=t<.999 && (!reduced.matches || (!playing && t>0));
+    fitPodAssembly(camera,(moving?movingSubjects:settledSubjects)[stage],target,direction,frame,canvas);
     world.recenterLight(...origin.asArray());
     // Cached mobile shadows need a refresh when pieces move rather than when the camera moves.
     if(world.lowDetail) world.shadows?.getShadowMap()?.resetRefreshCounter();
@@ -85,6 +119,7 @@ export function makePodAssemblyTour(ui,world) {
   });
   for(const control of [foundation,cutaway]) control.addEventListener("change",draw);
   window.addEventListener("resize",()=>{ if(!panel.hidden) draw(); });
+  new ResizeObserver(()=>{ if(!panel.hidden && !playing) draw(); }).observe(panel);
 
   return {
     active:()=>!panel.hidden,

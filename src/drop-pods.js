@@ -1,12 +1,12 @@
+import { podOutline as outline } from "./drop-pod-profile.js";
 import { buildPodAssembly } from "./drop-pod-assembly.js";
 import { makePodProps } from "./drop-pod-interiors.js";
-import { podInteriors } from "./drop-pod-layout.js";
+import { podFitout, studioTable } from "./drop-pod-layout.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
@@ -16,24 +16,6 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { applyMaps, assetRoot, makePbr, setArchitecturalGlass } from "./render-materials.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { loftLevel, pods, podFront, promenade, stairFront, stairLeft, stairRight, stairRun, verandaEnd } from "./drop-pod-site.js";
-
-// Bézier sections follow the low spring line, rounded corners and offset crest.
-const section = [
-  [[-.31,.015],[-.08,0],[.25,0],[.34,.025]],
-  [[.34,.025],[.53,.067],[.51,.21],[.443,.35]],
-  [[.443,.35],[.37,.49],[.14,.79],[-.035,.96]],
-  [[-.035,.96],[-.096,1.025],[-.15,1.01],[-.20,.93]],
-  [[-.20,.93],[-.31,.77],[-.467,.46],[-.486,.30]],
-  [[-.486,.30],[-.512,.14],[-.49,.036],[-.31,.015]],
-];
-
-function outline(w, h, lip = 0, offset = 0) {
-  return section.flatMap(([a,b,c,d]) => Array.from({ length: 16 }, (_, i) => {
-    const t = i / 16, k = 1 - t;
-    const coord = n => k**3*a[n] + 3*k*k*t*b[n] + 3*k*t*t*c[n] + t**3*d[n];
-    return [coord(0)*(w + lip*2), offset + coord(1)*(h + lip)];
-  }));
-}
 
 function clipX(poly, x, side) {
   const result = [];
@@ -102,25 +84,6 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
     const mesh = CreateBox(mat.name, {width,height,depth}, scene);
     mesh.position.copyFrom(position(x,y,z));
     mesh.rotation.y = angle;
-    return piece(mesh,mat);
-  }
-  function oval(mat, x,y,z, width,height,depth, angle = 0) {
-    const mesh = CreateSphere(mat.name, {diameterX:width,diameterY:height,diameterZ:depth,segments:lowDetail?9:15}, scene);
-    mesh.position.copyFrom(position(x,y,z));
-    mesh.rotation.y = angle;
-    return piece(mesh,mat);
-  }
-  function upholstery(mat,x,y,z,width,height,depth,angle=0,roundness=.46) {
-    const mesh=CreateSphere(mat.name,{diameter:2,segments:lowDetail?11:17},scene);
-    const points=mesh.getVerticesData(VertexBuffer.PositionKind);
-    const radii=[width/2,height/2,depth/2];
-    for(let i=0;i<points.length;i++) points[i]=Math.sign(points[i])*Math.abs(points[i])**roundness*radii[i%3];
-    const normals=[];
-    VertexData.ComputeNormals(points,mesh.getIndices(),normals,{useRightHandedSystem:scene.useRightHandedSystem});
-    mesh.setVerticesData(VertexBuffer.PositionKind,points);
-    mesh.setVerticesData(VertexBuffer.NormalKind,normals);
-    mesh.position.copyFrom(position(x,y,z));
-    mesh.rotation.y=angle;
     return piece(mesh,mat);
   }
   function cylinder(mat,x,y,z, width,height,depth = width) {
@@ -216,32 +179,78 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
     }
   }
 
-  function bed(pod,x,z,y=0) {
-    prop(pod,"guest-bed",position(x,y,z),-Math.PI/2,.92,assemblyPart);
-    const sideX=x-(pod.id==="v" ? .91 : 1.10);
-    if(pod.id!=="v") prop(pod,"guest-side-a",position(sideX,y,z-.75),0,.63,assemblyPart);
+  // Flat faces, true rounded corners and a small edge bevel keep the veneer and stone grain straight.
+  function rounded(mat,x,y,z,w,h,d,radius,edge=.014) {
+    const steps=lowDetail?4:7, edges=4*(steps+1);
+    const bevel=Math.min(edge,h*.22,radius*.44);
+    const vertices=[],uv=[],indices=[];
+    const levels=[[-h/2,bevel],[-h/2+bevel,0],[h/2-bevel,0],[h/2,bevel]];
+    const corners=[[1,1],[-1,1],[-1,-1],[1,-1]];
+    for(const [dy,inset] of levels) {
+      for(const [corner,[sx,sz]] of corners.entries()) {
+        for(let i=0;i<=steps;i++) {
+          const angle=(corner+i/steps)*Math.PI/2;
+          const dx=sx*(w/2-radius)+(radius-inset)*Math.cos(angle);
+          const dz=sz*(d/2-radius)+(radius-inset)*Math.sin(angle);
+          vertices.push([x+dx,y+dy,z+dz]);
+          uv.push((dx+dz)*1.4,dy*1.75+.5);
+        }
+      }
+    }
+    for(let j=0;j<3;j++) for(let i=0;i<edges;i++) {
+      const a=j*edges+i,b=j*edges+(i+1)%edges;
+      indices.push(a,a+edges,b,b,a+edges,b+edges);
+    }
+    meshData(mat,vertices,indices,uv);
+    for(const [start,upper] of [[0,false],[3*edges,true]]) {
+      const loop=vertices.slice(start,start+edges);
+      const points=[[x,loop[0][1],z],...loop];
+      const cap=[];
+      for(let i=0;i<edges;i++){
+        const next=1+(i+1)%edges;
+        cap.push(...(upper?[0,next,i+1]:[0,i+1,next]));
+      }
+      meshData(mat,points,cap,points.flatMap(([px,,pz])=>[(px-x)*1.3,(pz-z)*1.3]));
+    }
   }
-  function counter(x,z,length,kitchen,veneer=teak) {
-    upholstery(veneer,x,.43,z,length,.84,.62,0,.15);
-    upholstery(stone,x,.875,z,length+.06,.062,.69,0,.11);
-    const bays=Math.ceil(length/.62);
-    for(let i=1;i<bays;i++) {
-      box(black,x-length/2+i*length/bays,.45,z+.306,.007,.74,.008);
-    }
-    for (let offset=-length/2+.47;offset<length/2-.20;offset+=.54) {
-      box(black,x+offset,.70,z+.322,.18,.015,.015);
-    }
-    if (kitchen) {
-      box(black,x-.53,.948,z,.47,.016,.41);
-      for (const offset of [-.12,.12]) cylinder(black,x-.53+offset,.963,z,.16,.014);
-    }
 
+  function vessel(mat,x,y,z,w,d,profile) {
+    const vertices=[],uv=[],indices=[],sides=lowDetail?24:40;
+    for(const [height,radius] of profile) {
+      for(let i=0;i<=sides;i++){
+        const angle=i/sides*Math.PI*2;
+        vertices.push([x+w*radius*Math.cos(angle)/2,y+height,z+d*radius*Math.sin(angle)/2]);
+        uv.push(i/sides,height);
+      }
+    }
+    for(let ring=0;ring<profile.length-1;ring++) for(let i=0;i<sides;i++){
+      const a=ring*(sides+1)+i,b=a+sides+1;
+      indices.push(a,b,a+1,a+1,b,b+1);
+    }
+    meshData(mat,vertices,indices,uv);
+  }
+
+  function cabinet(plan,veneer) {
+    const {x,y=0,z,width:w,depth:d,height:h}=plan;
+    const r=Math.min(.15,w*.26,d*.27);
+    rounded(black,x,y+.05,z,w-.085,.10,d-.075,r*.85);
+    rounded(veneer,x,y+h/2+.04,z,w,h-.08,d,r);
+    rounded(stone,x,y+h-.019,z,w+.012,.038,d+.012,r,.009);
+    const n=Math.max(1,Math.round(w/.52));
+    for(let i=0;i<n;i++) {
+      const edge=x-w/2+(i+.5)*w/n;
+      if(i) box(black,x-w/2+i*w/n,y+h*.53,z+d/2,.006,h*.75,.005);
+      rail(bronze,[[edge-.074,y+h*.77,z+d/2],[edge-.063,y+h*.77,z+d/2+.022],
+        [edge+.063,y+h*.77,z+d/2+.022],[edge+.074,y+h*.77,z+d/2]],.006);
+    }
   }
 
   function partitions(pod) {
-    const w=pod.width/2,d=pod.depth/2,bathZ=-d+1.62;
-    box(bamboo,-w+.70,1.02,bathZ,.13,2.04,1.62);
-    box(bamboo,-w+1.40,1.02,bathZ+.49,1.44,2.04,.12);
+    const {shower}=podFitout(pod);
+    const x=shower.x-shower.width/2+.027,z=shower.z;
+    rounded(bamboo,x,.58,z,.066,1.16,shower.depth,.026);
+    box(rear,x,1.55,z,.017,.78,shower.depth-.035);
+    rail(black,[[x,1.94,z-shower.depth/2],[x,1.94,z+shower.depth/2]],.016);
     if(pod.id==="v") {
       box(basalt,-1.61,1.27,-3.66,.16,2.53,.17);
       box(basalt,1.40,1.27,-3.66,.16,2.53,.17);
@@ -249,24 +258,29 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   }
 
   function joinery(pod) {
-    const w = pod.width/2, d = pod.depth/2;
-    const loft = pod.id === "v";
-    const kitchen = loft || pod.id === "studio";
+    const {vanity,counter,storage}=podFitout(pod);
+    const loft=pod.id==="v";
     const veneer=loft || pod.id==="s" ? walnut : pod.id==="p" || pod.id==="studio" ? washedOak : teak;
-    const bathX = -w+1.42, bathZ = -d+1.62;
-    counter(bathX,bathZ,1.22,false,veneer);
-    box(rear,-w+2.09,1.56,bathZ,.033,.98,.79);
-
-    if (pod.id === "s") {
-      for(let offset=0;offset<12;offset++) box(teak,.84+offset*.153,1.04,-.45,.045,2.08,.11);
-      box(black,1.68,2.08,-.45,1.78,.035,.125);
+    cabinet(vanity,veneer);
+    cabinet(counter,veneer);
+    cabinet(storage,veneer);
+    if(counter.kitchen) {
+      const x=counter.x-counter.width*.28,z=counter.z;
+      rounded(black,x,counter.height+.009,z,.46,.018,.38,.039,.004);
+      for(const dx of [-.113,.113]) cylinder(black,x+dx,counter.height+.022,z,.157,.009);
     }
-
+    if (pod.id === "s") {
+      const points=[];
+      for(let i=0;i<12;i++){
+        const x=.93+i*.156,z=-.65-.018*Math.sin(i/11*Math.PI);
+        rounded(teak,x,.965,z,.049,1.93,.065,.020);
+        points.push([x,1.948,z]);
+      }
+      rail(bronze,points,.016);
+    }
     if (loft) {
-      counter(1.18,-d+1.36,2.74,true,veneer);
       box(bamboo,.02,loftLevel-.10,-2.87,3.2,.20,2.95);
       box(bamboo,.47,loftLevel-.10,-1.1675,2.21,.20,.465);
-      upholstery(walnut,1.20,loftLevel+.64,-3.72,.68,1.28,.46,0,.16);
       box(glass,.42,loftLevel+.52,-.972,2.19,1.04,.035);
       box(black,.42,loftLevel+1.04,-.972,2.22,.044,.06);
       box(glass,1.56,loftLevel+.52,-2.64,.035,1.04,3.35);
@@ -282,43 +296,49 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
         rail(black,[[x,.088,lower+.08],[x,loftLevel-.16,upper-.025]],.043);
       }
       rail(black,[[stairLeft+.029,1.03,lower],[stairLeft+.029,loftLevel+.85,upper]],.026);
-    } else {
-      upholstery(veneer,w-1.36,.842,-d+1.40,.57,1.68,1.24,0,.13);
-      box(bronze,w-1.65,.90,-d+1.34,.018,.32,.023);
-      box(bronze,w-1.65,.90,-d+1.46,.018,.32,.023);
-      if (kitchen) counter(-1.48,-.28,2.55,true,veneer);
-      else counter(-1.42,-.47,1.44,false,veneer);
     }
   }
 
   function fixtures(pod) {
-    const w=pod.width/2, d=pod.depth/2;
-    const bathX=-w+1.42,bathZ=-d+1.62;
-    oval(porcelain,bathX,.32,bathZ+.93,.38,.59,.54);
-    upholstery(porcelain,bathX,.605,bathZ+.95,.39,.055,.55,0,.26);
-    box(stone,bathX,.020,bathZ-.49,1.01,.036,.56);
-    rail(steel,[[bathX-.34,1.64,bathZ-.81],[bathX-.34,2.12,bathZ-.81],
-      [bathX-.34,2.12,bathZ-.46]],.015);
-    cylinder(steel,bathX-.34,2.106,bathZ-.46,.22,.028);
-    oval(porcelain,bathX,.964,bathZ,.48,.145,.33);
-    rail(steel,[[bathX,.91,bathZ-.23],[bathX,1.16,bathZ-.23],[bathX,1.19,bathZ-.12]],.013);
-    if(pod.id==="studio" || pod.id==="v") {
-      const x=pod.id==="v" ? 2.15 : -.57,z=pod.id==="v" ? -d+1.36 : -.28;
-      box(steel,x,.91,z,.42,.018,.34);
-      box(black,x,.922,z,.35,.011,.27);
-      rail(steel,[[x,.90,z-.24],[x,1.11,z-.24],[x,1.17,z-.16],[x,1.14,z-.08]],.014);
+    const {vanity,shower,toilet,counter}=podFitout(pod);
+    const {x:tx,z:tz}=toilet;
+    rounded(porcelain,tx,.245,tz-.055,.23,.49,.37,.106);
+    rounded(porcelain,tx,.468,tz-.16,.355,.45,.21,.065);
+    vessel(porcelain,tx,.35,tz+.025,.39,.48,[[0,.60],[.038,.88],[.101,1],[.131,.98],[.139,.81],
+      [.101,.77],[.045,.48],[.040,0]]);
+    cylinder(black,tx,.397,tz+.037,.14,.009,.15);
+    cylinder(steel,tx,.699,tz-.16,.04,.012);
+    rounded(stone,shower.x,.023,shower.z,shower.width,.046,shower.depth,.043,.007);
+    cylinder(steel,shower.x,.051,shower.z,.079,.011);
+    const sx=shower.x-.19,sz=shower.z-.31;
+    rail(steel,[[sx,1.00,sz],[sx,1.94,sz],[sx,2.02,sz+.035],[sx,2.02,sz+.20]],.013);
+    cylinder(steel,sx,2.003,sz+.20,.177,.031);
+    const bx=vanity.x+.09,bz=vanity.z,by=vanity.height;
+    vessel(porcelain,bx,by,bz,.431,.307,[[0,.61],[.024,.76],[.102,.99],[.120,1],[.123,.92],
+      [.101,.89],[.035,.64],[.028,0]]);
+    cylinder(steel,bx,by+.03,bz,.041,.011);
+    rail(steel,[[bx,by,bz-.18],[bx,by+.193,bz-.18],[bx,by+.205,bz-.09]],.013);
+    if(counter.kitchen) {
+      const x=counter.x+counter.width*.27,z=counter.z,y=counter.height;
+      vessel(steel,x,y,z,.43,.34,[[0,.66],[.024,.88],[.055,1],[.063,.97],[.063,.89],
+        [.042,.83],[.009,.65],[.006,0]]);
+      cylinder(black,x,y+.010,z,.042,.008);
+      rail(steel,[[x,y,z-.21],[x,y+.18,z-.21],[x,y+.25,z-.15],[x,y+.21,z-.07]],.013);
+      rail(steel,[[x+.11,y+.01,z-.20],[x+.17,y+.088,z-.20]],.008);
     }
-    for(const x of [-1,1]) {
-      rail(light,[[x*.94,pod.height*.67,-d+.72],[x*.94,pod.height*.67,d-.85]],.017);
-    }
+    const d=pod.depth/2;
+    for(const x of [-1,1]) rail(light,[[x*.91,pod.height*.63,-d+.61],[x*.91,pod.height*.63,d-.83]],.015);
   }
 
   function living(pod) {
-    const d=pod.depth/2;
-    if(pod.id==="v") bed(pod,-.78,-2.86,loftLevel);
-    else bed(pod,1.59,-d+1.83);
-    for(const [id,x,z,angle,scale] of podInteriors[pod.id]) {
-      prop(pod,id,position(x,.012,z),angle,scale,assemblyPart);
+    for(const {id,x,y,z,angle,scale} of podFitout(pod).furniture) {
+      prop(pod,id,position(x,y+.012,z),angle,scale,assemblyPart);
+    }
+    if(pod.id==="studio") {
+      const {x,z,width:w,depth:d,height:h}=studioTable;
+      cylinder(black,x,.033,z,.345,.066);
+      cylinder(teak,x,h/2,z,.125,h-.05);
+      rounded(stone,x,h-.024,z,w,.048,d,.24,.012);
     }
   }
 
@@ -381,10 +401,8 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
       box(basalt,.45,-1.29,edge+t,.23,2.3,.40);
       box(basalt,-.45,-1.29,edge+t,.23,2.3,.40);
     }
-    if (pod.balcony) {
-      const seatX=w-1.27, seatZ=edge-.65;
-      prop(pod,"terrace-chair-0",position(seatX,.01,seatZ),1.77,.78);
-      prop(pod,"terrace-table",position(seatX-.85,.01,seatZ),0,.82);
+    for(const {id,x,y,z,angle,scale} of podFitout(pod).veranda) {
+      prop(pod,id,position(x,y+.012,z),angle,scale);
     }
     sign(pod);
     if (pod.id === "v") {
@@ -449,7 +467,7 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   const core=mapped("Exposed composite panel edge",[.84,.82,.75],.89,"eps",{maps:"n",normal:.48});
   core.backFaceCulling=false;
   const podAssembly=buildPodAssembly(scene,{
-    box,cylinder,belt,ringOutline:outline,glazing,partitions,joinery,fixtures,living,batch,
+    box,cylinder,rounded,belt,ringOutline:outline,glazing,partitions,joinery,fixtures,living,batch,
     materials:{paving,basalt,steel,black,fascia,bamboo,core,finished:shellFinish.volcanic},
     build(parent,draw) {
       assemblyPart=parent;

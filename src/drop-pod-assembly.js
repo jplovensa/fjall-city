@@ -56,6 +56,7 @@ export function buildPodAssembly(scene, model) {
   const slab=group("Concrete foundation option",()=>box(paving,0,-.465,0,w-.35,.63,d+.20));
   const outer=ringOutline(w,h,.07,-.09);
   const liner=ringOutline(w-.32,h-.24,0,.026);
+  const zeroLine=liner.map(([x,y],i)=>[x,i<=16 ? -.028 : y]);
   const starts=[0,16,50,81,96];
   const travel=[[0,.85,2.4],[3.9,2.1,.75],[.6,4.85,1.3],[-3.65,2.0,.7]];
   const rings=Array.from({length:4},(_,ring)=>{
@@ -63,7 +64,7 @@ export function buildPodAssembly(scene, model) {
     return starts.slice(0,-1).map((start,part)=>{
       const end=starts[part+1];
       const range=profile=> Array.from({length:end-start+1},(_,i)=>profile[(start+i)%profile.length]);
-      const [a,b]=[range(outer),range(liner)];
+      const [a,b]=[range(outer),range(part===0?zeroLine:liner)];
       return group("Composite ring "+(ring+1)+" segment "+(part+1),()=>{
         belt(fascia,a,a,z0,z1,false,true,false);
         belt(bamboo,b,b,z0,z1,true,true,false);
@@ -81,7 +82,14 @@ export function buildPodAssembly(scene, model) {
   const fittings=group("Sanitaryware and electrical fittings",()=>model.fixtures(pod));
   const furnishings=group("Furnished handover",()=>model.living(pod));
   const finishedProfile=ringOutline(w,h,.115,-.101);
-  const skin=group("Exterior finish at handover",()=>belt(finished,finishedProfile,finishedProfile,-d/2,d/2));
+  const skin=group("Exterior finish and entry landing",()=>{
+    belt(finished,finishedProfile,finishedProfile,-d/2,d/2);
+    belt(fascia,finishedProfile,liner,d/2,d/2-.12);
+    belt(fascia,finishedProfile,liner,-d/2,-d/2+.12,true);
+    model.rounded(paving,0,-.10,d/2+.55,2.8,.20,1.52,.34);
+    model.rounded(paving,0,-.30,d/2+1.20,2.34,.21,.75,.23);
+    model.rounded(paving,0,-.51,d/2+1.52,2.05,.22,.65,.22);
+  });
   function move(part,p,[x,y,z]) {
     part.setEnabled(p>=0);
     if(p<0) return;
@@ -90,7 +98,7 @@ export function buildPodAssembly(scene, model) {
   }
   function render(stage,t,foundation,cutaway) {
     root.setEnabled(true);
-    const completion = stage===5 && t>=.91 && !cutaway;
+
     move(pads,foundation==="frame" ? (stage===0?t*1.6:1) : -1,[0,.45,0]);
     move(frame,foundation==="frame" ? (stage===0?(t-.36)/.64:1) : -1,[0,1.55,0]);
     move(slab,foundation==="concrete" ? (stage===0?t:1) : -1,[0,.86,0]);
@@ -108,7 +116,7 @@ export function buildPodAssembly(scene, model) {
     move(fixed,stage<4?-1:stage===4?t*1.32:1,[0,1.85,1.05]);
     move(fittings,stage<5?-1:t*1.55,[0,.85,.65]);
     move(furnishings,stage<5?-1:(t-.53)*2.14,[0,.70,.35]);
-    skin.setEnabled(completion);
+    move(skin,stage===5 && !cutaway ? (t-.85)/.15 : -1,[0,.34,0]);
   }
   root.setEnabled(false);
   return { render, close:()=>root.setEnabled(false) };
