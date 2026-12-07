@@ -1,6 +1,6 @@
 import { architecturalModel } from "./architecture-kit.js";
 import { applyMaps, makePbr, setArchitecturalGlass } from "./render-materials.js";
-import { cityPiers, islandPiers, hills, hillTrailDecks, hillDecks, villaDecks } from "./harbor-sites.js";
+import { cityPiers, islandPiers, islandCliffEdge, hills, hillTrailDecks, hillDecks, villaDecks } from "./harbor-sites.js";
 
 export function buildHarbor(world) {
   const {scene,shadows}=world;
@@ -52,15 +52,16 @@ export function buildHarbor(world) {
     }
   }
   for(const [quads,island] of [[cityPiers,false],[islandPiers,true]]) {
+    const terminal=quads.length-1;
     for(const [i,q] of quads.entries()){
-      surface(harbor,q,i===2?mineral:deck);
+      surface(harbor,q,i===terminal?mineral:deck);
       supports(harbor,q,-2.1);
-      if (i<2) {
+      if (i<terminal) {
         const sides=island?[[0,1],[3,2]]:[[0,3],[1,2]];
         for(const [a,b] of sides) rails(harbor,q[a],q[b]);
       }
     }
-    const q=quads[2],floor=q[0][1];
+    const q=quads[terminal],floor=q[0][1];
     const berth=q[1][0];
     rails(harbor,q[0],q[1]);
     if(island) rails(harbor,q[2],q[3]);
@@ -84,6 +85,26 @@ export function buildHarbor(world) {
     harbor.sign("FJÄLL CITY FERRY",island?"Ribbon Pier":"Fjäll Harbor",
       [island?"Coastal Ribbon Estate":"Main city terminal"],x,floor+2.10,
       z+(island?-1.01:4.71),island?3.93:3.19,1.03,island?0:Math.PI);
+  }
+  const cliffs=[
+    applyMaps(p("Ribbon coast warm sandstone",[.47,.38,.24],.92),"campus-mineral",{maps:"dn",normal:.47}),
+    applyMaps(p("Ribbon coast exposed limestone",[.53,.46,.31],.87),"campus-mineral",{maps:"dn",normal:.48}),
+    applyMaps(p("Ribbon coast weathered strata",[.37,.33,.23],.93),"campus-mineral",{maps:"dn",normal:.49}),
+  ];
+  for(const stone of cliffs){stone.backFaceCulling=false;stone.twoSidedLighting=true;}
+  const cliffPoint=([x,y],row)=>{
+    const talus=Math.min(6.6,1.8+y*.12);
+    if(row===0)return [x,y+.018,-276.035];
+    if(row===1)return [x,y*.69,-276+talus*.31+.40*Math.sin(x*.32)];
+    if(row===2)return [x,y*.32,-276+talus*.63+.65*Math.sin(x*.27)];
+    return [x,-1.25,-276+talus+.64*Math.sin(x*.35)];
+  };
+  for(let i=1;i<islandCliffEdge.length;i++){
+    const a=islandCliffEdge[i-1],b=islandCliffEdge[i];
+    for(let row=0;row<3;row++){
+      const stone=cliffs[(i%4===0?row+1:row)%cliffs.length];
+      harbor.face(stone,[cliffPoint(a,row),cliffPoint(b,row),cliffPoint(b,row+1),cliffPoint(a,row+1)],[0,1,2,0,2,3]);
+    }
   }
   harbor.finish();
 
