@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader.js";
+import { ownSceneAssets, stageModels } from "./scene-assets.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { buildAssemblyStage } from "./assembly-stage.js";
 import { factory } from "./factory-site.js";
@@ -136,64 +136,68 @@ function worker(result, label, name) {
 
 export async function loadLiveAssembly(world) {
   const { scene } = world;
-  const result = await ImportMeshAsync(assetRoot+"assembly-workshop.glb",scene,{pluginOptions:{gltf:{animationStartMode:0}}});
-  const root = new TransformNode("Interactive GX-100 workshop",scene);
-  root.position.set(factory.x+5.65,factory.y+.034,factory.z+9.15);
-  result.meshes[0].parent=root;
-  for (const group of result.animationGroups) group.stop();
-  const lead = worker(result,"lead","Panel installer rig");
-  const mate = worker(result,"mate","Assembly technician rig");
-  const panel = result.transformNodes.find(node => node.name==="Sliding composite panel");
-  if(!panel) throw new Error("The panel model could not load.");
-  for (const mesh of result.meshes) {
-    if (!mesh.getTotalVertices()) continue;
-    mesh.receiveShadows=true;
-    mesh.isPickable=false;
-    for (const light of world.factoryLights) light.includedOnlyMeshes.push(mesh);
-    if (!world.lowDetail && !mesh.material?.needAlphaBlending()) world.shadows?.addShadowCaster(mesh);
-  }
-  const stage = buildAssemblyStage(world,root,panel,result.meshes.filter(mesh=>mesh.getTotalVertices()));
-  root.setEnabled(false);
-
-  function draw(t) {
-    const seat = smooth(t,4.43,7.6);
-    const test = smooth(t,8.50,8.97)*(1-smooth(t,9.75,10.21));
-    const withdraw=smooth(t,10.88,13.38);
-    // A small change in speed at the joint gives the guided panel a clear stop.
-    const takeUp = smooth(t,4.22,4.62)*.079;
-    const fit = smooth(t,7.1,7.86)*.065;
-    const progress = takeUp + .856*seat + fit;
-    panel.position.set(slide(1.38,.718,progress),1.152,.010*(1-progress));
-    panel.computeWorldMatrix(true);
-    for(const [model,assist] of [[lead,false],[mate,true]]) {
-      const timeToSet = assist ? 3.08 : 2.42;
-      const walkIn = smooth(t,.1,timeToSet);
-      const travel = assist ? 1.68 : 1.22;
-      const shuffle=assist ? .58*progress : 0;
-      const enter = smooth(t,.06,.51)*(1-smooth(t,timeToSet-.53,timeToSet));
-      const sideWeight=assist ? smooth(t,4.10,4.34)*(1-smooth(t,10.75,11.07)) : 0;
-      const back = .65*smooth(t,10.92,11.32)*(1-smooth(t,12.76,13.37));
-      const contact = smooth(t,assist?2.78:2.13,3.82);
-      const left = contact*(1-smooth(t,10.08,10.80));
-      const right = contact*(1-smooth(t,9.98,10.73));
-      const x = assist ? 1.31-shuffle+.30*withdraw-.13*test : -.47-.10*(1-walkIn)-.18*withdraw;
-      const z = .590+travel*(1-walkIn)+.71*withdraw-.09*test;
-      model.rig.position.set(x,-.031*sideWeight,z);
-      model.rig.rotationQuaternion.copyFrom(Quaternion.RotationAxis(Vector3.Up(),
-        Math.PI+(assist ? .14-.31*seat : -.115)+.21*withdraw));
-      model.pose(t+(assist?.26:0),travel*walkIn+shuffle+withdraw*.65,Math.max(enter,back),contact*(1-withdraw));
-      if(sideWeight>.001){
-        for(const side of ["l","r"]) sidestep(model.joints,side,lateralFoot(side,t,root.position),sideWeight);
-      }
-      const [leftGrip,rightGrip]=stage.grips[assist?"mate":"lead"];
-      const leftAt=leftGrip.computeWorldMatrix(true).getTranslation();
-      const rightAt=rightGrip.computeWorldMatrix(true).getTranslation();
-      const seam=root.position.add(new Vector3(-.03,1.44,.167));
-      if(left>.001) reach(model.joints,"l",leftAt,left,false);
-      if(right>.001) reach(model.joints,"r",Vector3.Lerp(rightAt,seam,assist?test:0),right,assist&&test>.3);
+  const [result]=await stageModels(scene,[assetRoot+"assembly-workshop.glb"]);
+  const scope=ownSceneAssets(world,()=>{
+    result.addAllToScene();
+    const root = new TransformNode("Interactive GX-100 workshop",scene);
+    root.position.set(factory.x+5.65,factory.y+.034,factory.z+9.15);
+    result.meshes[0].parent=root;
+    for (const group of result.animationGroups) group.stop();
+    const lead = worker(result,"lead","Panel installer rig");
+    const mate = worker(result,"mate","Assembly technician rig");
+    const panel = result.transformNodes.find(node => node.name==="Sliding composite panel");
+    if(!panel) throw new Error("The panel model could not load.");
+    for (const mesh of result.meshes) {
+      if (!mesh.getTotalVertices()) continue;
+      mesh.receiveShadows=true;
+      mesh.isPickable=false;
+      for (const light of world.factoryLights) light.includedOnlyMeshes.push(mesh);
+      if (!world.lowDetail && !mesh.material?.needAlphaBlending()) world.shadows?.addShadowCaster(mesh);
     }
-    stage.groundContacts([lead,mate]);
-  }
+    const stage = buildAssemblyStage(world,root,panel,result.meshes.filter(mesh=>mesh.getTotalVertices()));
+    root.setEnabled(false);
 
-  return { root, draw };
+    function draw(t) {
+      const seat = smooth(t,4.43,7.6);
+      const test = smooth(t,8.50,8.97)*(1-smooth(t,9.75,10.21));
+      const withdraw=smooth(t,10.88,13.38);
+      // A small change in speed at the joint gives the guided panel a clear stop.
+      const takeUp = smooth(t,4.22,4.62)*.079;
+      const fit = smooth(t,7.1,7.86)*.065;
+      const progress = takeUp + .856*seat + fit;
+      panel.position.set(slide(1.38,.718,progress),1.152,.010*(1-progress));
+      panel.computeWorldMatrix(true);
+      for(const [model,assist] of [[lead,false],[mate,true]]) {
+        const timeToSet = assist ? 3.08 : 2.42;
+        const walkIn = smooth(t,.1,timeToSet);
+        const travel = assist ? 1.68 : 1.22;
+        const shuffle=assist ? .58*progress : 0;
+        const enter = smooth(t,.06,.51)*(1-smooth(t,timeToSet-.53,timeToSet));
+        const sideWeight=assist ? smooth(t,4.10,4.34)*(1-smooth(t,10.75,11.07)) : 0;
+        const back = .65*smooth(t,10.92,11.32)*(1-smooth(t,12.76,13.37));
+        const contact = smooth(t,assist?2.78:2.13,3.82);
+        const left = contact*(1-smooth(t,10.08,10.80));
+        const right = contact*(1-smooth(t,9.98,10.73));
+        const x = assist ? 1.31-shuffle+.30*withdraw-.13*test : -.47-.10*(1-walkIn)-.18*withdraw;
+        const z = .590+travel*(1-walkIn)+.71*withdraw-.09*test;
+        model.rig.position.set(x,-.031*sideWeight,z);
+        model.rig.rotationQuaternion.copyFrom(Quaternion.RotationAxis(Vector3.Up(),
+          Math.PI+(assist ? .14-.31*seat : -.115)+.21*withdraw));
+        model.pose(t+(assist?.26:0),travel*walkIn+shuffle+withdraw*.65,Math.max(enter,back),contact*(1-withdraw));
+        if(sideWeight>.001){
+          for(const side of ["l","r"]) sidestep(model.joints,side,lateralFoot(side,t,root.position),sideWeight);
+        }
+        const [leftGrip,rightGrip]=stage.grips[assist?"mate":"lead"];
+        const leftAt=leftGrip.computeWorldMatrix(true).getTranslation();
+        const rightAt=rightGrip.computeWorldMatrix(true).getTranslation();
+        const seam=root.position.add(new Vector3(-.03,1.44,.167));
+        if(left>.001) reach(model.joints,"l",leftAt,left,false);
+        if(right>.001) reach(model.joints,"r",Vector3.Lerp(rightAt,seam,assist?test:0),right,assist&&test>.3);
+      }
+      stage.groundContacts([lead,mate]);
+    }
+
+    return { root, draw };
+  },[result]);
+  return {...scope.value,dispose:scope.dispose};
 }

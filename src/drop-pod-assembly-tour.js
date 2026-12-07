@@ -135,7 +135,7 @@ export function makePodAssemblyTour(ui,world) {
     close() {
       playing=false;
       panel.hidden=true;
-      world.podAssembly.close();
+      world.podAssembly?.close();
     },
     frame(dt) {
       if(!playing) return;

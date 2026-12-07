@@ -44,7 +44,7 @@ function makeContactMaterial(scene) {
 }
 
 export function buildCrowds(world, city, loadZone) {
-  const { scene, camera, lowDetail, shadows, factoryLights } = world;
+  const { scene, camera, lowDetail, shadows } = world;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const localForward = Vector3.Forward(scene.useRightHandedSystem);
   const cameraAt = new Vector3();
@@ -64,7 +64,7 @@ export function buildCrowds(world, city, loadZone) {
         models.delete(name);
         throw error;
       });
-      models.set(name, promise);
+      models.set(name,promise);
     }
     return models.get(name);
   }
@@ -102,7 +102,7 @@ export function buildCrowds(world, city, loadZone) {
       mesh.receiveShadows = true;
       if (!mesh.getTotalVertices()) continue;
       mesh.material = appearance(mesh.material, actor, outfit);
-      if (actor.factory) for (const light of factoryLights) light.includedOnlyMeshes.push(mesh);
+      if (actor.factory) for (const light of world.factoryLights) light.includedOnlyMeshes.push(mesh);
       if (!lowDetail && !mesh.material?.needAlphaBlending()) shadows.addShadowCaster(mesh);
     }
     const { min, max } = root.getHierarchyBoundingVectors();
@@ -117,7 +117,7 @@ export function buildCrowds(world, city, loadZone) {
       contact.rotation.x = Math.PI / 2;
       contact.isPickable = false;
     }
-    Object.assign(actor, { root, contact, offset, clock: 0, nextGreeting: 0 });
+    Object.assign(actor, { root, copy, contact, offset, clock: 0, nextGreeting: 0 });
     actor.motion = createCrowdMotion(actor, copy.animationGroups);
     actor.motion.pose(0, false);
   }
@@ -139,12 +139,43 @@ export function buildCrowds(world, city, loadZone) {
           factory: site.name === "EPS factory visitor route",
         };
       }));
-      population.push(...cast.filter(Boolean));
+      site.actors=cast.filter(Boolean);
+      population.push(...site.actors);
       selectionTime = 1;
     } catch (error) {
       site.pending = false;
       site.retryAt = elapsed + 8;
       console.warn("Could not load crowd at " + site.name, error);
+    }
+  }
+
+  function releaseSite(site){
+    const actors=new Set(site.actors);
+    for(let i=population.length-1;i>=0;i--)if(actors.has(population[i]))population.splice(i,1);
+    visible=visible.filter(({actor})=>!actors.has(actor));
+    const possibleModels=new Set(site.actors.map(actor=>actor.model));
+    for(const actor of site.actors){
+      if(!actor.root)continue;
+      const meshes=new Set(actor.root.getChildMeshes());
+      for(const mesh of meshes)shadows?.removeShadowCaster(mesh);
+      for(const light of world.factoryLights)light.includedOnlyMeshes=light.includedOnlyMeshes.filter(mesh=>!meshes.has(mesh));
+      actor.copy.dispose();
+      actor.root.dispose();
+      actor.contact?.dispose();
+    }
+    site.actors=undefined;
+    site.pending=false;
+    for(const model of possibleModels){
+      if(sites.some(other=>other.pending&&other.cast.some(actor=>actor.model===model)))continue;
+      const pending=models.get(model);
+      models.delete(model);
+      pending?.then(container=>{
+        const prefixes=new Set(container.materials.map(mat=>String(mat.uniqueId)));
+        for(const [key,material] of finishes){
+          if(prefixes.has(key.split(":")[0])){material.dispose(false,false);finishes.delete(key);}
+        }
+        container.dispose();
+      }).catch(()=>{});
     }
   }
 
@@ -171,11 +202,12 @@ export function buildCrowds(world, city, loadZone) {
     if (selectionTime >= .28) {
       selectionTime = 0;
       const { x, y, z } = camera.position;
-      for (const site of sites) {
-        if (site.pending || elapsed < (site.retryAt ?? 0)) continue;
-        if (site.cast.some(({ point: [a, b, c] }) => Math.hypot(a - x, b - y, c - z) < viewDistance + 22)) {
-          void loadSite(site);
-        }
+      for(const site of sites){
+        const near=site.cast.some(({point:[a,b,c]})=>Math.hypot(a-x,b-y,c-z)<viewDistance+22);
+        if(near){
+          site.lastNear=elapsed;
+          if(!site.pending&&elapsed>=(site.retryAt??0))void loadSite(site);
+        }else if(site.actors&&elapsed-site.lastNear>(lowDetail?10:24))releaseSite(site);
       }
       const closest = population.map(actor => ({ actor, range: Vector3.DistanceSquared(camera.position, actor.centre) }))
         .filter(({ range }) => range < viewDistance ** 2)

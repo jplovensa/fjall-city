@@ -96,7 +96,7 @@ export function makeFerryTour(ui,world,onExit) {
   const length=distances.at(-1);
   const pose=new Vector3(), forward=new Vector3(), eye=new Vector3(), aim=new Vector3();
   const look=new Vector3(), ahead=new Vector3(), behind=new Vector3(), reveal=new Vector3(38,12.2,-403);
-  const {ship,wake,foam}=world.ferry;
+  let ship,wake,foam;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const held=new Set();
   let sailing=false,origin=0,travel=0,speed=0,throttle=1,offset=0,steering=0,clock=0;
@@ -166,9 +166,8 @@ export function makeFerryTour(ui,world,onExit) {
   function stop(){
     sailing=false;
     held.clear();
-    wake.setEnabled(false);
-    ship.rotation.z=0;
-    ship.position.y=0;
+    if(wake)wake.setEnabled(false);
+    if(ship){ship.rotation.z=0;ship.position.y=0;}
     ui["ferry-panel"].hidden=true;
   }
   function close() {
@@ -226,6 +225,7 @@ export function makeFerryTour(ui,world,onExit) {
   return {
     close,finish,active:()=>sailing,
     open(from){
+      ({ship,wake,foam}=world.ferry);
       origin=from;
       travel=0; speed=0; offset=0; steering=0; clock=0; lastLabel="";
       throttle=1;

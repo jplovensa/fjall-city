@@ -96,3 +96,26 @@ The original planting positions are extracted from the city source with `tools/e
 
 
 Walkthrough floors and walls are prepared from the furnished geometry and the Solara villas’ authored collision data. Navigation loads when a visitor first requests a walkthrough. The EPS factory uses the slabs and obstacles in `src/factory-site.js`. `tools/prepare_coastal_light.mjs` derives a reflection panorama from the licensed coastal sky. Desktop rendering uses cascaded shadows and a reduced-resolution ambient occlusion pass where supported. Mobile and software renderers use a single shadow map.
+
+
+### Asset builds and progressive loading
+
+`npm run optimize:assets -- --report` inventories standalone and embedded
+textures and model sizes. `npm run build` runs Vite and optimises the copied
+assets in `dist/assets`. To write a separate asset build, use
+`npm run optimize:assets -- --input public/assets --output /path/to/assets`.
+
+The optimiser preserves authored node and material names, deduplicates glTF
+resources, caps colour maps at 2048 px and normal/packed maps at 1024 px,
+and uses WebP when it reduces the payload. It preserves authored vertex
+positions while encoding geometry with Meshopt. The decoder is served from
+`assets/meshopt-decoder.js`. The production build generates a furniture-only
+Veil package for Drop Pod tours.
+
+Boot loads the base city, shared car, lighting, water and navigation, then
+opens the main menu. The opening sequence is available through **Replay
+opening**. Vegetation and civic detail load after the first view. Furnished
+zones stream on selection or when driving nearby, and exhibit assets load on
+entry. Meshes, textures and animation data from departed detail zones are
+released through a bounded cache. Mobile and low-memory GPUs start with a
+lower render pixel budget.

@@ -164,8 +164,11 @@ export function makeCollectionTour(ui, world, actions) {
   let finishDemo;
   let coastRequest=0;
   let boarding=false;
+  let siteLoad=Promise.resolve();
+  let introAssets=new Set();
   const visitor = makeVisitor(ui, world, {
     ...actions,
+    loadZone:async id=>{await siteLoad;return actions.loadZone(id);},
     isVisiting: () => actions.isVisiting() && !ferry.active() && !exhibit.active() && !lab.active() && !assembly.active() && !conversations.active() && !jobs.paused(),
     isOnJob: () => jobs.active(),
     movementLocked: () => jobs.movementLocked(),
@@ -199,7 +202,7 @@ export function makeCollectionTour(ui, world, actions) {
   finishMenu.addEventListener("change", () => {
     const pod = selection.views[view].group;
     finishes.set(pod,finishMenu.value);
-    world.setPodFinish(pod,finishMenu.value);
+    world.setPodFinish?.(pod,finishMenu.value);
   });
 
   function mobilePanel(panel) {
@@ -287,23 +290,24 @@ export function makeCollectionTour(ui, world, actions) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.view) === view));
     }
     const inspection=selected.inspection || (id==="veil"&&index>0) || (id==="coastal-estate"&&index>=4&&index<=7);
-    const selectedView=visitor.select(selected,visitStarts[selection.id][index],walk||undefined,inspection);
     const request=++coastRequest;
-    if(["coastal-estate","coastal-hills","harbor"].includes(id)&&!world.coastReady){
-      const showLoading=id!=="harbor";
-      if(showLoading){
-        ui["visit-status"].hidden=false;
-        ui["visit-status"].textContent="Loading Coastal Ribbon Island…";
-      }
-      world.ensureCoast().then(()=>{
-        if(request===coastRequest&&showLoading&&ui["visit-status"].textContent.startsWith("Loading Coastal"))ui["visit-status"].hidden=true;
-      }).catch(()=>{
-        if(request===coastRequest&&showLoading){
-          ui["visit-status"].hidden=false;
-          ui["visit-status"].textContent="The island couldn’t load. Select this stop to retry.";
-        }
-      });
+    world.setDetailSite(id,selectedGroup);
+    const ready=world.siteReady(id,selectedGroup);
+    siteLoad=world.ensureSite(id,selectedGroup);
+    const selectedView=visitor.select(selected,visitStarts[selection.id][index],walk||undefined,inspection);
+    if(!ready&&!walk&&!visitor.walkState()){
+      ui["visit-status"].hidden=false;
+      ui["visit-status"].textContent="Loading "+selection.title+"…";
     }
+    siteLoad.then(()=>{
+      if(request!==coastRequest)return;
+      if(ui["visit-status"].textContent.startsWith("Loading "))ui["visit-status"].hidden=true;
+      if(id==="drop-pods")for(const [pod,finish] of finishes)world.setPodFinish(pod,finish);
+    }).catch(()=>{
+      if(request!==coastRequest)return;
+      ui["visit-status"].hidden=false;
+      ui["visit-status"].textContent="This area couldn’t load. Select it again to retry.";
+    });
     return selectedView;
   }
 
@@ -320,7 +324,7 @@ export function makeCollectionTour(ui, world, actions) {
     ui["walk-stick"].hidden = true;
     ui["walk-reticle"].hidden = true;
     ui["demo-close"].textContent = onResult ? "Back to job" : "Back to tour";
-    exhibit.open(kind);
+    exhibit.open(kind,undefined,siteLoad);
   }
 
   function closeExhibit(recorded = false) {
@@ -337,8 +341,11 @@ export function makeCollectionTour(ui, world, actions) {
     callback(recorded);
   }
 
-  function openMaterial(key) {
+  async function openMaterial(key) {
     if (selection.id !== "lab") return;
+    const request=coastRequest;
+    try{await siteLoad;}catch{return;}
+    if(request!==coastRequest||selection.id!=="lab")return;
     conversations.close();
     visitor.clearInput();
     mobilePanel("");
@@ -356,8 +363,11 @@ export function makeCollectionTour(ui, world, actions) {
     show("lab", key === "ror" ? 1 : 2);
   }
 
-  function openPodAssembly() {
+  async function openPodAssembly() {
     if (selection.id !== "drop-pods") return;
+    const request=coastRequest;
+    try{await siteLoad;}catch{return;}
+    if(request!==coastRequest||selection.id!=="drop-pods")return;
     mobilePanel("");
     for(const id of ["tour-description","mobile-tour-bar","collection-dock","walk-stick","walk-reticle"]) ui[id].hidden=true;
     assembly.open();
@@ -389,7 +399,7 @@ export function makeCollectionTour(ui, world, actions) {
   ui["lab-near"].addEventListener("click",()=>{ if (nearbyMaterial) openMaterial(nearbyMaterial); });
 
   function setBridgeDisplay(open) {
-    world.setBridgeExploded(open);
+    world.setBridgeExploded?.(open);
     ui["bridge-layer-caption"].hidden=!open;
     ui["bridge-layers"].setAttribute("aria-pressed", String(open));
     ui["bridge-layers"].textContent = open ? "Close deck cutaway" : "Separate deck layers";
@@ -415,6 +425,7 @@ export function makeCollectionTour(ui, world, actions) {
       ui["mobile-board"].disabled=false;
     }
     if(request!==coastRequest||!actions.isVisiting())return;
+    world.setDetailSite("coastal-estate");
     visitor.close();
     world.setSheltered(false);
     mobilePanel("");
@@ -426,8 +437,11 @@ export function makeCollectionTour(ui, world, actions) {
   ui["hill-link"].addEventListener("click",()=>show("coastal-hills"));
   ui["ribbon-pier-link"].addEventListener("click",()=>show("coastal-estate",dockIndex));
 
-  ui["bridge-layers"].addEventListener("click", () =>
-    setBridgeDisplay(ui["bridge-layers"].getAttribute("aria-pressed") !== "true"));
+  ui["bridge-layers"].addEventListener("click", async () => {
+    const request=coastRequest;
+    try{await siteLoad;}catch{return;}
+    if(request===coastRequest)setBridgeDisplay(ui["bridge-layers"].getAttribute("aria-pressed") !== "true");
+  });
   ui["demo-quality"].addEventListener("click", () => openExhibit("quality"));
   ui["demo-production"].addEventListener("click", () => openExhibit("production"));
   ui["demo-assembly"].addEventListener("click", () => openExhibit("assembly"));
@@ -490,6 +504,7 @@ export function makeCollectionTour(ui, world, actions) {
     },
     close() {
       coastRequest++;
+      world.setDetailSite();
       focus(false);
       ui["focus-view"].hidden=true;
       ferry.close();
@@ -504,7 +519,8 @@ export function makeCollectionTour(ui, world, actions) {
       visitor.close();
     },
     startIntro() {
-      world.ensureCoast().catch(()=>{});
+      introAssets=new Set();
+      world.ensureSite("harbor").catch(()=>{});
       clockStart = performance.now();
       currentChapter = -1;
       ui["intro-veil"].style.opacity = "1";
@@ -520,10 +536,15 @@ export function makeCollectionTour(ui, world, actions) {
       while (local >= opening[chapter].duration) local -= opening[chapter++].duration;
       const entry = opening[chapter];
       const t = local / entry.duration;
-      if((chapter===1||chapter===2)&&!world.coastReady){
-        pose(opening[0],1);
-        return;
+      const stops=["harbor","coastal-estate","coastal-estate","hall","solara","factory"];
+      const key=stops[chapter];
+      world.setDetailSite(key,"waterfront");
+      for(const id of [key,stops[chapter+1]]){
+        if(!id||introAssets.has(id))continue;
+        introAssets.add(id);
+        world.ensureSite(id,"waterfront").catch(()=>{});
       }
+      if(!world.siteReady(key,"waterfront")){pose(opening[0],1);return;}
       pose(entry, t);
       if (currentChapter !== chapter) {
         currentChapter = chapter;

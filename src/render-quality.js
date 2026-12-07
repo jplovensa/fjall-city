@@ -10,13 +10,13 @@ const tiers = [
   { shadows:512, samples:1, pixelRatio:.80, pixels:1024*768, bloom:false, ao:false, optics:false },
 ];
 
-export function makeRenderQuality(scene, camera, sun, canvas, { mobile, software }) {
+export function makeRenderQuality(scene, camera, sun, canvas, { mobile, software, lowMemory }) {
   const engine=scene.getEngine();
   const caps=engine.getCaps();
-  const bestTier=software?3:mobile||engine.webGLVersion<2?2:0;
+  const bestTier=software?3:mobile||lowMemory||engine.webGLVersion<2?2:0;
   const roomForPost=!software && engine.webGLVersion>=2;
   const hdr=Boolean(caps.textureHalfFloatRender || caps.textureFloatRender);
-  let tier=bestTier;
+  let tier=Math.max(2,bestTier);
   const initialMapSize=tiers[tier].shadows;
   const cascades=bestTier===0 && CascadedShadowGenerator.IsSupported;
   const shadows=cascades

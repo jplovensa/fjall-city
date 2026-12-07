@@ -3,7 +3,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
-import { loadLiveAssembly } from "./assembly-motion.js";
+import { ownSceneAssets } from "./scene-assets.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { buildLayup, layupViews } from "./panel-line.js";
 import { buildQualityBench } from "./factory-quality.js";
@@ -148,9 +148,7 @@ function buildProcess(world) {
 export function makeFactoryExhibit(ui, world) {
   const total = (steps) => steps.reduce((n, item) => n + item.seconds, 0);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const process = buildProcess(world);
-  const bench = buildQualityBench(world);
-  let demo, assemblyPromise, asset, playing=false, time=0, last=-1, request=0;
+  let demo, scope, asset, process, bench, playing=false, time=0, last=-1, request=0;
   const label = (n) => Number(n).toFixed(0).padStart(2, "0");
   const seek = (next) => {
     if (!demo) return;
@@ -158,28 +156,18 @@ export function makeFactoryExhibit(ui, world) {
     render();
   };
 
-  function loadAssembly() {
-    if (!assemblyPromise) {
-      assemblyPromise = loadLiveAssembly(world).catch(error => {
-        assemblyPromise = null;
-        throw error;
-      });
-    }
-    return assemblyPromise;
-  }
-
   function close() {
     request++;
     demo=null; playing=false; last=-1;
-    process.close();
-    bench.draw(-1,0);
-    asset?.root.setEnabled(false);
+    scope?.dispose();
+    asset?.dispose();
+    scope=asset=process=bench=undefined;
     ui["factory-demo"].hidden=true;
     ui["demo-confirm"].hidden=true;
     delete ui["factory-demo"].dataset.kind;
   }
 
-  async function open(kind, confirm) {
+  async function open(kind, confirm, ready=Promise.resolve()) {
     close();
     const current=++request;
     demo={ kind,confirm,...demonstrations[kind] };
@@ -191,14 +179,23 @@ export function makeFactoryExhibit(ui, world) {
     ui["demo-steps"].replaceChildren();
     ui["demo-title"].textContent="Preparing the demonstration";
     ui["demo-copy"].textContent="";
-    if (kind==="assembly") {
-      try { asset=await loadAssembly(); }
-      catch (error) {
-        if (request===current) ui["demo-title"].textContent=error.message;
-        return;
-      }
-      if (request!==current) return;
-      asset.root.setEnabled(true);
+    try{
+      await ready;
+      if(request!==current)return;
+      if(kind==="assembly"){
+        const {loadLiveAssembly}=await import("./assembly-motion.js");
+        if(request!==current)return;
+        const loaded=await loadLiveAssembly(world);
+        if(request!==current){loaded.dispose();return;}
+        asset=loaded;
+        asset.root.setEnabled(true);
+      }else scope=ownSceneAssets(world,()=>{
+        if(kind==="quality")bench=buildQualityBench(world);
+        else process=buildProcess(world);
+      });
+    }catch(error){
+      if(request===current)ui["demo-title"].textContent=error.message;
+      return;
     }
     let offset=0;
     for (const item of demo.steps) {

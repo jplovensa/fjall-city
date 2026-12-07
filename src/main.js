@@ -42,6 +42,7 @@ document.body.dataset.view = mode;
 
 function setMode(next) {
   if (mode === "tour" && next !== "tour") collectionTour.close();
+  if (mode === "intro" && next !== "intro") world.setDetailSite();
   mode = next;
   if(next !== "tour") world.setSheltered(false);
   document.body.dataset.view = mode;
@@ -346,8 +347,9 @@ function frame() {
     collectionTour.renderTour(dt, Math.min(elapsed,.30));
   }
   content.updateVegetation();
+  world.updateZoneStreaming(dt,mode==="play");
   const onFoot = (mode === "tour" && !ui["walk-reticle"].hidden) || (mode === "play" && !paused && !driving);
-  updateCrowds(dt, onFoot);
+  if(mode==="tour"||mode==="play")updateCrowds(dt,onFoot);
   world.updateRendering(elapsed,dt,mode!=="tour"||onFoot);
   world.scene.render();
 }
@@ -433,7 +435,7 @@ try {
     loadWorld(world, (event) => {
       if (event.lengthComputable) ui.load.textContent = event.loaded < event.total
         ? `Loading city geometry · ${Math.round(event.loaded / event.total * 100)}%`
-        : "Loading the furnished collection…";
+        : "Preparing the city…";
     }),
     load(assets + "navigation.bin", "arrayBuffer"),
     load(assets + "road-map.json", "json"),
@@ -457,6 +459,7 @@ try {
   connectControls();
   ui.load.textContent = "Preparing textures and lighting…";
   await world.scene.whenReadyAsync();
+  world.scene.render();
   document.body.classList.add("ready");
   ui.explore.disabled = false;
   ui["jobs-open"].disabled = false;
@@ -476,9 +479,9 @@ try {
     showTour("lab");
     collectionTour.openMaterial(labLink);
   } else if (labLink === "visit") showTour("lab");
-  else if (collectionTour.reducedMotion()) showMenu();
-  else playIntro();
+  else showMenu();
   world.engine.runRenderLoop(frame);
+  requestAnimationFrame(()=>world.startBackground());
 } catch (error) {
   world?.engine.dispose();
   document.body.classList.add("failed");

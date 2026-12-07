@@ -1,4 +1,3 @@
-import { buildDropPods } from "./drop-pods.js";
 import { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
@@ -11,7 +10,7 @@ import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import { LoadAssetContainerAsync, SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
+import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -25,15 +24,8 @@ import { makeRenderQuality } from "./render-quality.js";
 import { createWaterMaterials } from "./water-material.js";
 
 import { buildClearCoastalSky } from "./coastal-sky.js";
-import { finishCoastalEstate } from "./launch-lighting.js";
-import { buildMaterialsLab } from "./materials-lab.js";
-import { buildCampus } from "./campus.js";
-import { buildHarbor } from "./harbor.js";
-import { buildFerry } from "./ferry.js";
-import { buildCivicDistrict } from "./civic-district.js";
-import { buildFactory } from "./factory.js";
-import { buildVegetation } from "./vegetation.js";
 import { showroomSites } from "./showroom-sites.js";
+import { makeZoneCache, ownSceneAssets, stageModels } from "./scene-assets.js";
 import { applyMaps, assetRoot, refineCityMaterials } from "./render-materials.js";
 
 export const assets = assetRoot;
@@ -75,8 +67,11 @@ export function makeWorld(canvas) {
   fill.diffuse = new Color3(.85, .94, 1);
   fill.groundColor = new Color3(.45, .38, .28);
 
-  const lowDetail=mobile||software;
-  const quality=makeRenderQuality(scene,camera,sun,canvas,{mobile,software});
+  const caps=engine.getCaps();
+  const deviceMemory=navigator.deviceMemory;
+  const lowMemory=(Number.isFinite(deviceMemory)&&deviceMemory<=4)||caps.maxTextureSize<8192;
+  const lowDetail=mobile||software||lowMemory;
+  const quality=makeRenderQuality(scene,camera,sun,canvas,{mobile,software,lowMemory});
   const {shadows,cascades}=quality;
   // Linear, mip-filtered Radiance IBL for physically based diffuse and specular.
   scene.environmentTexture=new HDRCubeTexture(assets+"coastal-light.hdr",scene,128,false,true,false,true);
@@ -107,94 +102,186 @@ export function makeWorld(canvas) {
 
 }
 
-async function loadFurnishedSites(scene,sites) {
-  const buildings = await Promise.all(sites.map(async ({ asset, version, layers = [], plots, scale = 1 }) => {
-    const containers = await Promise.all([asset, ...layers].map(name => LoadAssetContainerAsync(assets + name + ".glb" + (version ? "?v=" + version : ""), scene)));
-    const placements = plots.map(([x, y, z, yaw], index) => {
-      const placement = new TransformNode(asset + " · plot " + (index + 1), scene);
-      placement.position.set(x, y, z);
-      placement.scaling.setAll(scale);
-      placement.rotationQuaternion = Quaternion.FromEulerAngles(0, yaw, 0);
-      return placement;
-    });
-    for (const container of containers) {
-      for (const placement of placements.slice(1)) {
-        const copy = container.instantiateModelsToScene(name => placement.name + " · " + name);
-        for (const node of copy.rootNodes) node.parent = placement;
-      }
-      container.addAllToScene();
-      for (const node of container.rootNodes) node.parent = placements[0];
+function placeShowroom(scene,site,containers) {
+  const placements=site.plots.map(([x,y,z,yaw],index)=>{
+    const placement=new TransformNode(site.asset+" · plot "+(index+1),scene);
+    placement.position.set(x,y,z);
+    placement.scaling.setAll(site.scale??1);
+    placement.rotationQuaternion=Quaternion.FromEulerAngles(0,yaw,0);
+    return placement;
+  });
+  for(const container of containers){
+    for(const placement of placements.slice(1)){
+      const copy=container.instantiateModelsToScene(name=>placement.name+" · "+name);
+      for(const node of copy.rootNodes)node.parent=placement;
     }
-    return placements.flatMap(placement => placement.getChildMeshes());
-  }));
-  return buildings.flat();
+    container.addAllToScene();
+    for(const node of container.rootNodes)node.parent=placements[0];
+  }
+  return placements.flatMap(placement=>placement.getChildMeshes());
 }
 
 export async function loadWorld(world, progress) {
-  const { scene, shadows } = world;
-  const [city, car, veil, showrooms, interiors] = await Promise.all([
-    SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=runtime-crowd", scene, progress),
-    SceneLoader.ImportMeshAsync("", assets, "fjall-gt.glb", scene),
-    SceneLoader.ImportMeshAsync("", assets, "veil-of-light.glb", scene),
-    loadFurnishedSites(scene,Object.entries(showroomSites).filter(([id])=>id!=="coastal-estate").map(([,site])=>site)),
-    SceneLoader.ImportMeshAsync("", assets, "campus-furnishings.glb?v=office-layout", scene),
+  const {scene,shadows}=world;
+  const [city,car]=await Promise.all([
+    SceneLoader.ImportMeshAsync("",assets,"fjall-city.glb?v=runtime-crowd",scene,progress),
+    SceneLoader.ImportMeshAsync("",assets,"fjall-gt.glb",scene),
   ]);
   const water=createWaterMaterials(scene,assets);
-
-  for (const mesh of [...city.meshes, ...veil.meshes, ...showrooms, ...interiors.meshes]) {
-    if (!mesh.getTotalVertices()) continue;
-    mesh.isPickable = false;
-    const ocean = /coastline and horizon/i.test(mesh.name);
-    const lake = /freshwater mirror/i.test(mesh.name);
-    const pool = /^(Pool water|Reflecting pool)$/i.test(mesh.material?.name ?? "");
-    if (ocean || lake || pool) {
-      water.assign(mesh,ocean?"fjord":pool?"pool":"lake");
-    } else {
-      mesh.receiveShadows = Boolean(shadows);
-      if (shadows && !/District (01|03|05|12)/.test(mesh.name) && !mesh.material?.needAlphaBlending()) {
-        shadows.addShadowCaster(mesh);
+  function prepareMeshes(meshes,coast=false){
+    for(const mesh of meshes){
+      if(!mesh.getTotalVertices())continue;
+      mesh.isPickable=false;
+      const ocean=/coastline and horizon/i.test(mesh.name);
+      const lake=/freshwater mirror/i.test(mesh.name);
+      const pool=/^(Pool water|Reflecting pool)$/i.test(mesh.material?.name??"");
+      if(ocean||lake||pool)water.assign(mesh,ocean?"fjord":pool?"pool":"lake");
+      else{
+        mesh.receiveShadows=Boolean(shadows);
+        if(!/District (01|03|05|12)/.test(mesh.name)&&!mesh.material?.needAlphaBlending()&&
+           !(coast&&/^(?:Scrub|Palm)/.test(mesh.material?.name??"")))shadows?.addShadowCaster(mesh);
       }
+      mesh.freezeWorldMatrix();
     }
-    mesh.freezeWorldMatrix();
   }
-
-  refineCityMaterials(city.meshes, shadows);
-  let coastPromise;
-  let coastPlants=[];
-  let nearbyCoast;
-  world.coastReady=false;
-  world.ensureCoast=()=>{
-    if(coastPromise)return coastPromise;
-    coastPromise=loadFurnishedSites(scene,[showroomSites["coastal-estate"]]).then(meshes=>{
-      for(const mesh of meshes){
-        mesh.isPickable=false;
-        mesh.receiveShadows=true;
-        mesh.freezeWorldMatrix();
-        if(!/^(?:Scrub|Palm)/.test(mesh.material?.name??"")&&!mesh.material?.needAlphaBlending())shadows?.addShadowCaster(mesh);
-      }
-      finishCoastalEstate(meshes,shadows);
-      buildCoastalHills();
-      coastPlants=meshes.filter(mesh=>/^Scrub/.test(mesh.material?.name??""));
-      world.coastReady=true;
-    }).catch(error=>{coastPromise=undefined;throw error;});
-    return coastPromise;
+  prepareMeshes(city.meshes);
+  refineCityMaterials(city.meshes,shadows);
+  const cache=makeZoneCache(world);
+  let harborPromise,civicPromise,landscapePromise,buildCoastalHills;
+  let updateVegetation,coastPlants=[],nearbyCoast=false;
+  world.factoryLights=[];
+  const ensureHarbor=()=>harborPromise??=Promise.all([import("./harbor.js"),import("./ferry.js")])
+    .then(([{buildHarbor},{buildFerry}])=>{
+      buildCoastalHills=buildHarbor(world);
+      world.ferry=buildFerry(world);
+      shadows?.getShadowMap()?.resetRefreshCounter();
+    }).catch(error=>{harborPromise=undefined;throw error;});
+  const ensureCivic=()=>civicPromise??=import("./civic-district.js").then(({buildCivicDistrict})=>{
+    world.setBridgeExploded=buildCivicDistrict(world);
+    const lights=scene.getMaterialByName("Warm architectural lighting");
+    if(lights instanceof PBRMaterial)lights.emissiveIntensity=1.65;
+    shadows?.getShadowMap()?.resetRefreshCounter();
+  }).catch(error=>{civicPromise=undefined;throw error;});
+  function ensureLandscape(){
+    return landscapePromise??=import("./vegetation.js").then(({buildVegetation})=>buildVegetation(world,city.meshes))
+      .then(update=>{updateVegetation=update;update();shadows?.getShadowMap()?.resetRefreshCounter();})
+      .catch(error=>{landscapePromise=undefined;throw error;});
+  }
+  world.startBackground=()=>{
+    const load=async()=>{
+      await ensureCivic();
+      await ensureLandscape();
+    };
+    const run=()=>load().catch(error=>console.warn("City detail could not load",error));
+    if(window.requestIdleCallback)window.requestIdleCallback(run,{timeout:4000});
+    else setTimeout(run,850);
   };
-  world.factoryLights = buildFactory(world);
-  const furnitureFinishes = new Set(interiors.meshes.map(mesh => mesh.material).filter(Boolean));
-  for(const material of furnitureFinishes) {
-    if(material.name === "Campus desk walnut") applyMaps(material, "oak", { maps:"dn", normal:.31 });
-    if(material.name === "Campus gallery terrazzo") applyMaps(material, "campus-terrazzo", { maps:"dn", normal:.25 });
+
+  const siteKey=(id,group)=>id==="solara"?group??"estate":
+    ["coastal-estate","coastal-hills"].includes(id)?"coastal-estate":
+    ["studio","workers","office"].includes(id)?"campus":
+    ["veil","factory","drop-pods","lab"].includes(id)||showroomSites[id]?id:undefined;
+  const urlsFor=site=>[site.asset,...(site.layers??[])].map(name=>assets+name+".glb"+(site.version?"?v="+site.version:""));
+  async function withModels(urls,build){
+    const containers=await stageModels(scene,urls);
+    return ownSceneAssets(world,()=>build(containers),containers);
   }
-  buildCampus(world, interiors.meshes);
-  Object.assign(world, buildDropPods(world, veil));
-  world.materialExhibits = buildMaterialsLab(world);
-  world.setBridgeExploded = buildCivicDistrict(world);
-  const courtyardLighting=scene.getMaterialByName("Warm architectural lighting");
-  if(courtyardLighting instanceof PBRMaterial)courtyardLighting.emissiveIntensity=1.65;
-  const buildCoastalHills=buildHarbor(world);
-  world.ferry=buildFerry(world);
-  const updateVegetation = await buildVegetation(world, city.meshes);
-  updateVegetation();
+  async function buildZone(key){
+    if(showroomSites[key]){
+      const site=showroomSites[key];
+      const coast=key==="coastal-estate";
+      const lighting=coast?await import("./launch-lighting.js"):undefined;
+      if(coast)await ensureHarbor();
+      const scope=await withModels(urlsFor(site),containers=>{
+        const meshes=placeShowroom(scene,site,containers);
+        prepareMeshes(meshes,coast);
+        if(coast){
+          lighting.finishCoastalEstate(meshes,shadows);
+          buildCoastalHills();
+          coastPlants=meshes.filter(mesh=>/^Scrub/.test(mesh.material?.name??""));
+          nearbyCoast=false;
+        }
+      });
+      return {...scope,dispose(){scope.dispose();if(coast)coastPlants=[];}};
+    }
+    if(key==="veil")return withModels([assets+"veil-of-light.glb"],([container])=>{
+      container.addAllToScene();
+      prepareMeshes(container.meshes);
+    });
+    if(key==="campus"){
+      const {buildCampus}=await import("./campus.js");
+      return withModels([assets+"campus-furnishings.glb?v=office-layout"],([container])=>{
+        container.addAllToScene();
+        prepareMeshes(container.meshes);
+        for(const material of container.materials){
+          if(material.name==="Campus desk walnut")applyMaps(material,"oak",{maps:"dn",normal:.31});
+          if(material.name==="Campus gallery terrazzo")applyMaps(material,"campus-terrazzo",{maps:"dn",normal:.25});
+        }
+        buildCampus(world,container.meshes);
+      });
+    }
+    if(key==="factory"){
+      const {buildFactory}=await import("./factory.js");
+      const scope=ownSceneAssets(world,()=>buildFactory(world));
+      world.factoryLights=scope.value;
+      return {...scope,dispose(){scope.dispose();world.factoryLights=[];}};
+    }
+    if(key==="lab"){
+      const {buildMaterialsLab}=await import("./materials-lab.js");
+      const scope=ownSceneAssets(world,()=>buildMaterialsLab(world));
+      world.materialExhibits=scope.value;
+      return {...scope,dispose(){scope.dispose();world.materialExhibits=undefined;}};
+    }
+    const {buildDropPods}=await import("./drop-pods.js");
+    // Drop Pod furniture prototypes use the Veil source; this container is
+    // independent of the walkthrough so either zone can be evicted.
+    const scope=await withModels([assets+(import.meta.env.DEV?"veil-of-light.glb":"veil-pod-props.glb")],([prototype])=>{
+      prototype.addAllToScene();
+      for(const root of prototype.rootNodes)root.setEnabled(false);
+      Object.assign(world,buildDropPods(world,prototype));
+    });
+    return {...scope,dispose(){scope.dispose();world.podAssembly=world.setPodFinish=undefined;}};
+  }
+  world.ensureSite=(id,group)=>{
+    if(id==="harbor")return ensureHarbor();
+    if(id==="hall"||id==="bridge")return ensureCivic();
+    const key=siteKey(id,group);
+    return cache.ensure(key,()=>buildZone(key));
+  };
+  world.siteReady=(id,group)=>id==="harbor"?Boolean(world.ferry):
+    id==="hall"||id==="bridge"?Boolean(world.setBridgeExploded):cache.ready(siteKey(id,group));
+  world.setDetailSite=(id,group)=>cache.pin(siteKey(id,group));
+  world.ensureCoast=()=>world.ensureSite("coastal-estate");
+  Object.defineProperty(world,"coastReady",{get:()=>cache.ready("coastal-estate")});
+  let streamClock=0, streamKey;
+  world.updateZoneStreaming=(dt,driving)=>{
+    cache.sweep(dt);
+    if(!driving){
+      if(streamKey){streamKey=undefined;cache.near(undefined);}
+      return;
+    }
+    streamClock+=dt;
+    if(streamClock<1.8)return;
+    streamClock=0;
+    const {x,z}=world.camera.position;
+    let nearest,range=world.lowDetail?57:82;
+    const locations=[
+      ["factory",[[121,0,165]]],["veil",[[16,0,67]]],
+      ...Object.entries(showroomSites).filter(([key])=>key!=="coastal-estate").map(([key,site])=>[key,site.plots]),
+    ];
+    for(const [key,plots] of locations)for(const [a,,b] of plots){
+      const distance=Math.hypot(x-a,z-b);
+      if(distance<range){nearest=key;range=distance;}
+    }
+    if(nearest!==streamKey){
+      streamKey=nearest;
+      cache.near(nearest);
+      if(nearest)cache.ensure(nearest,()=>buildZone(nearest)).catch(error=>{
+        if(streamKey===nearest)streamKey=undefined;
+        console.warn("Could not stream city detail",error);
+      });
+    }
+  };
 
   const root = new TransformNode("Player vehicle", scene);
   car.meshes[0].parent = root;
@@ -250,7 +337,7 @@ export async function loadWorld(world, progress) {
   return {
     root, gate,
     updateVegetation() {
-      updateVegetation();
+      updateVegetation?.();
       const cam=world.camera.position;
       const near=Math.hypot(cam.x-12,cam.z+403)<(world.lowDetail?170:210);
       if(nearbyCoast!==near&&coastPlants.length){
