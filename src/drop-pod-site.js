@@ -1,4 +1,4 @@
-import { loftLevel, podFurnitureWalls } from "./drop-pod-layout.js";
+import { loftLevel, podFitout, podFurnitureWalls } from "./drop-pod-layout.js";
 
 // Areas are from the commercial offering. Mesh dimensions are for the virtual showroom.
 export const podFinishes = [
@@ -31,16 +31,21 @@ export const promenade = pods.map(pod => [pod.origin[0], pod.origin[1], 154.6]);
 export { loftLevel };
 
 export function podRooms(pod) {
-  const z = pod.depth / 2;
+  const z=pod.depth/2;
+  const {bed,counter}=podFitout(pod);
+  const studio=pod.id==="studio";
   const rooms = [
-    { label: "Veranda", eye: [4.3, 4.05, z + 10.05], target: [-2.7, pod.height * .34, .2], look: [0,1.42,-1.10], feet: [0, 0, z + .78] },
-    { label: pod.id === "studio" ? "Studio kitchen" : "Living area", eye: [.36, 1.75, z - .84], target: [pod.id === "studio" ? -1.76 : -2.32, .97, pod.id === "studio" ? -.32 : 1.05], feet: [.34, 0, z - 1.00] },
+    { label:"Veranda", eye:[4.3,4.05,z+10.05], target:[-2.7,pod.height*.34,.2], look:[0,1.42,-1.10], feet:[0,0,z+.78] },
+    { label:studio?"Studio kitchen":"Living area", eye:[.30,1.76,z-1.02],
+      target:studio?[counter.x,.94,counter.z]:[-1.52,.78,1.01],
+      feet:[.30,0,z-1.04], portraitFov:1.26 },
   ];
-  if (pod.id === "v") {
-    rooms.push({ label: "Mezzanine", eye: [.62, loftLevel + 1.55, -1.52], target: [-.86, loftLevel + .8, -3.12],
-      feet: [.48, loftLevel, -1.44] });
+  const target=[bed.x,bed.y+.52,bed.z+.10];
+  if (pod.id==="v") {
+    rooms.push({label:"Mezzanine",eye:[.85,loftLevel+1.62,-1.42],target,
+      feet:[.85,loftLevel,-1.42],portraitFov:1.30});
   } else {
-    rooms.push({ label: "Bedroom", eye: [-.34, 1.73, -.68], target: [1.75, .86, -z + 1.17], feet: [-.34, 0, -.68] });
+    rooms.push({label:"Bedroom",eye:[-.04,1.76,.70],target,feet:[-.04,0,.70],portraitFov:1.28});
   }
   return rooms;
 }

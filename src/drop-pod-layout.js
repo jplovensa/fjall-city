@@ -13,41 +13,41 @@ const dimensions = {
 const prop = (id,x,z,angle,scale,y=0) => ({id,x,y,z,angle,scale});
 const lounges = {
   m: [
-    prop("living-sofa",-2.08,1.55,-quarter,[.61,.82,.68]),
-    prop("living-table",-1.94,.52,0,.37),
-    prop("entry-rug",-2.02,1.24,0,.98),
-    prop("entry-plant",2.29,1.65,0,.53),
+    prop("living-sofa",-1.91,.94,Math.PI,[.62,.84,.66]),
+    prop("living-table",-.96,1.02,0,.34),
+    prop("entry-rug",-1.54,1.00,quarter,1.10),
+    prop("entry-plant",1.99,1.98,0,.48),
   ],
   p: [
-    prop("living-chair-a",-2.02,1.45,-.85,.80),
-    prop("living-chair-b",1.48,1.57,2.35,.76),
-    prop("terrace-table",-1.41,.78,0,.69),
+    prop("living-chair-a",-1.95,1.44,-.85,.78),
+    prop("living-chair-b",1.27,1.38,2.35,.72),
+    prop("terrace-table",-1.21,.64,0,.69),
     prop("living-rug",.00,1.36,0,.53),
-    prop("entry-plant",2.52,1.74,.7,.52),
+    prop("entry-plant",1.94,2.16,.7,.46),
   ],
   s: [
-    prop("living-sofa",-2.65,1.52,-quarter,[.70,.90,.78]),
-    prop("living-table",-2.13,.40,0,.50),
+    prop("living-sofa",-2.44,1.14,Math.PI,[.69,.90,.75]),
+    prop("living-table",-1.36,1.25,0,.44),
     prop("living-chair-a",2.07,1.39,2.17,.87),
     prop("living-rug",-.99,1.30,0,.74),
-    prop("living-plant",3.22,2.22,.74,.56),
+    prop("living-plant",2.60,2.50,.74,.52),
   ],
   studio: [
     prop("dining-chair-0",-2.78,1.72,quarter,.91),
     prop("dining-chair-0",-1.49,1.73,-quarter,.91),
     prop("living-chair-b",2.03,1.19,1.92,.86),
-    prop("terrace-table",2.85,1.66,.18,.77),
+    prop("terrace-table",2.48,1.92,.18,.73),
     prop("entry-rug",-.10,2.23,0,1.17),
-    prop("living-olive",3.30,2.33,1,.56),
+    prop("living-olive",2.58,2.66,1,.50),
   ],
   v: [
-    prop("living-sofa",-2.77,1.09,-quarter,[.66,.92,.71]),
-    prop("living-table",-2.62,2.19,0,.51),
-    prop("living-chair-a",2.25,1.78,2.13,.90),
-    prop("living-chair-b",2.45,.22,1.13,.84),
-    prop("terrace-table",3.17,1.08,.35,.86),
-    prop("living-rug",-1.72,1.32,0,.79),
-    prop("living-plant",3.51,2.49,.3,.59),
+    prop("living-sofa",-2.48,1.06,Math.PI,[.66,.92,.73]),
+    prop("living-table",-2.50,2.73,0,.51),
+    prop("living-chair-a",2.08,1.77,2.13,.87),
+    prop("living-chair-b",1.98,.12,1.13,.82),
+    prop("terrace-table",2.45,.89,.20,.70),
+    prop("living-rug",-1.50,1.62,0,.74),
+    prop("living-plant",2.48,2.83,.3,.54),
   ],
 };
 
@@ -56,24 +56,24 @@ export function podFitout(pod) {
   const compact=pod.id==="m" || pod.id==="p";
   const loft=pod.id==="v";
   const studio=pod.id==="studio";
-  const vanity={ x:-w+1.70,z:-d+.84,width:compact?.91:1.10,depth:.49,height:.90 };
-  const shower={ x:-w+(loft?1.37:1.21),z:-d+1.75,width:compact?.73:.88,depth:.90,height:1.95 };
-  const toilet={ x:-w+2.13,z:-d+1.88,width:.40,depth:.58,height:.70 };
-  const counter=loft ? {x:1.82,z:-d+1.00,width:2.31,depth:.62,height:.94,kitchen:true}
-    : studio ? {x:-2.31,z:-.23,width:2.12,depth:.64,height:.94,kitchen:true}
+  const vanity={ x:loft?-2.48:compact?-1.66:-2.07,z:-d+.85,width:compact?.86:1.06,depth:.49,height:.90 };
+  const shower={ x:loft?-2.65:compact?-1.98:-2.55,z:-d+1.75,width:loft?.84:compact?.73:.88,depth:.90,height:1.95 };
+  const toilet={ x:loft?-1.98:compact?-1.20:-1.68,z:-d+1.91,width:.40,depth:.65,height:.70 };
+  const counter=loft ? {x:1.24,z:-d+1.00,width:2.13,depth:.62,height:.94,kitchen:true}
+    : studio ? {x:-2.07,z:-.32,width:1.94,depth:.64,height:.94,kitchen:true}
     : {x:compact?-1.74:-2.09,z:-.48,width:compact?1.16:1.34,depth:.53,height:.94};
   // The eaves are lowest beside the bed. Place low storage forward of it in single-level pods.
   const storage=loft ? {x:1.07,y:loftLevel,z:-3.48,width:.60,depth:.58,height:1.04}
-    : {x:w-(compact?.93:1.23),y:0,z:compact?.32:-.10,width:.49,depth:1.15,height:compact?.91:1.15};
+    : {x:compact?1.99:2.56,y:0,z:compact?.22:-.17,width:.49,depth:1.15,height:compact?.91:1.15};
   const bed=loft ? prop("guest-bed",-.59,-2.93,-quarter,.87,loftLevel)
-    : prop("guest-bed",compact?1.17:1.46,-d+1.49,-quarter,compact?.86:.92);
+    : prop("guest-bed",compact?1.08:1.40,-d+1.49,-quarter,compact?.82:.90);
   const lamp=loft ? prop("guest-side-a",.51,-2.16,0,.60,loftLevel)
-    : prop("guest-side-a",compact?2.34:2.70,-d+.91,0,.62);
+    : prop("guest-side-a",compact?2.14:2.60,-d+.91,0,.62);
   const veranda=pod.balcony ? [
     prop("terrace-chair-0",w-1.12,d+1.00,1.13,.75),
     prop("terrace-table",w-1.91,d+1.02,0,.75),
   ] : [];
-  return {vanity,shower,toilet,counter,storage,veranda,furniture:[bed,lamp,...lounges[pod.id]]};
+  return {vanity,shower,toilet,counter,storage,bed,veranda,furniture:[bed,lamp,...lounges[pod.id]]};
 }
 
 function propBox(item) {

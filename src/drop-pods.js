@@ -234,8 +234,10 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
     const {x,y=0,z,width:w,depth:d,height:h}=plan;
     const r=Math.min(.15,w*.26,d*.27);
     rounded(black,x,y+.05,z,w-.085,.10,d-.075,r*.85);
-    rounded(veneer,x,y+h/2+.04,z,w,h-.08,d,r);
-    rounded(stone,x,y+h-.019,z,w+.012,.038,d+.012,r,.009);
+    const doorBottom=.084, worktopThickness=.038;
+    const cabinetHeight=h-doorBottom-worktopThickness;
+    rounded(veneer,x,y+doorBottom+cabinetHeight/2,z,w,cabinetHeight,d,r);
+    rounded(stone,x,y+h-worktopThickness/2,z,w+.012,worktopThickness,d+.012,r,.009);
     const n=Math.max(1,Math.round(w/.52));
     for(let i=0;i<n;i++) {
       const edge=x-w/2+(i+.5)*w/n;

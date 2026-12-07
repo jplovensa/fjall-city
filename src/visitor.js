@@ -57,6 +57,10 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
     drawOrbit(0);
   }
 
+  function viewFov(fallback) {
+    return entry?.portraitFov && canvas.clientWidth < canvas.clientHeight ? entry.portraitFov : fallback;
+  }
+
   function drawOrbit(dt) {
     const direction = (pressed.has("ArrowRight") || pressed.has("KeyD")) - (pressed.has("ArrowLeft") || pressed.has("KeyA"));
     const tilt = (pressed.has("ArrowUp") || pressed.has("KeyW")) - (pressed.has("ArrowDown") || pressed.has("KeyS"));
@@ -69,7 +73,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
     const height = zone?.ground(px, pz, centre.y + 1.1) ?? groundAt(px, pz);
     const py = centre.y + Math.sin(elevation) * radius;
     camera.position.set(px, height == null ? Math.max(.7, py) : Math.max(height + .9, py), pz);
-    camera.fov = entry.fov;
+    camera.fov = viewFov(entry.fov);
     camera.setTarget(centre);
   }
 
@@ -131,7 +135,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
     }
     eye = dt ? eye + (ground + HEIGHT - eye) * (1 - Math.exp(-dt * 13)) : ground + HEIGHT;
     camera.position.set(x, eye, z);
-    camera.fov = .94;
+    camera.fov = viewFov(.94);
     const forward = Math.cos(pitch);
     target.set(x + Math.sin(heading) * forward * 10, eye + Math.sin(pitch) * 10, z + Math.cos(heading) * forward * 10);
     camera.setTarget(target);
