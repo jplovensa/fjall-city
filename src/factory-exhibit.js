@@ -22,8 +22,8 @@ const production = [
   ...layupViews.map(args => stage(...args)),
 ];
 const assembly = [
-  stage("Set the panel", "The crew approaches the track and takes the temporary handling grips.", 4.15, [9.51,1.91,14.40], [5.80,1.04,9.97]),
-  stage("Guide and seat", "One installer braces the fixed panel while the other guides the roller saddle into the joint.", 4.15, [8.12,1.57,12.38], [5.83,1.12,9.40]),
+  stage("Set the panel", "The crew approaches the track and takes the temporary handling grips.", 4.15, [8.91,1.91,13.56], [5.78,1.12,9.48]),
+  stage("Guide and seat", "One installer braces the fixed panel while the other guides the roller saddle into the joint.", 4.15, [7.83,1.69,11.92], [5.81,1.20,9.36]),
   stage("Check the joint", "The installer checks the seam by hand. Then both workers release the grips and step clear.", 5.1, [4.06,1.64,12.27], [5.62,1.17,9.35]),
 ];
 const quality = [
@@ -247,12 +247,12 @@ export function makeFactoryExhibit(ui, world) {
         world.camera.position.addInPlace(world.camera.position.subtract(target).scale(.48));
         target.y -= .45;
       }
-      world.camera.fov=portrait ? 1.18 : index===0 ? .79 : .77;
+      world.camera.fov=portrait ? 1.08 : index===0 ? .76 : .72;
       world.camera.setTarget(target);
     } else if(demo.kind==="quality") {
       const portrait = matchMedia("(max-width: 670px) and (orientation: portrait)").matches;
-      world.camera.position.copyFrom(portrait ? Vector3.Lerp(from,target,-.38) : from);
-      world.camera.fov=portrait ? 1.16 : .80;
+      world.camera.position.copyFrom(portrait ? Vector3.Lerp(from,target,-.48) : from);
+      world.camera.fov=portrait ? 1.06 : .78;
       world.camera.setTarget(target);
     } else {
       world.camera.position.copyFrom(Vector3.Lerp(from,target,motion*.072));

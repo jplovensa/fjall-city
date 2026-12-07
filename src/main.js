@@ -43,6 +43,7 @@ document.body.dataset.view = mode;
 function setMode(next) {
   if (mode === "tour" && next !== "tour") collectionTour.close();
   mode = next;
+  if(next !== "tour") world.setSheltered(false);
   document.body.dataset.view = mode;
   ui["jobs-link"].hidden = mode !== "tour" && mode !== "play";
   ui["ferry-link"].hidden = mode === "intro";
@@ -321,9 +322,11 @@ function simulate(dt) {
 }
 
 function frame() {
-  const dt = Math.min(world.engine.getDeltaTime() / 1000, .12);
+  const elapsed = world.engine.getDeltaTime() / 1000;
+  const dt = Math.min(elapsed,.12);
   visualTime += dt;
   content.updateWater(visualTime);
+  world.updateLight(dt);
   if (mode === "play" && !paused) {
     accumulator += dt;
     while (accumulator >= 1 / 60 && mode === "play") {
@@ -340,7 +343,7 @@ function frame() {
   } else if (mode === "intro") {
     collectionTour.renderIntro();
   } else if (mode === "tour") {
-    collectionTour.renderTour(dt);
+    collectionTour.renderTour(dt, Math.min(elapsed,.30));
   }
   content.updateVegetation();
   const onFoot = (mode === "tour" && !ui["walk-reticle"].hidden) || (mode === "play" && !paused && !driving);

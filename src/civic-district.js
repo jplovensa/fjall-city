@@ -13,6 +13,8 @@ export function buildCivicDistrict({scene,shadows,lowDetail}) {
   const teal=pbr("Civic green enamel",[.055,.218,.194],.37,.49);
   const dark=pbr("Warm graphite",[.042,.066,.062],.52,.50);
   const steel=pbr("Bridge galvanized steel",[.44,.51,.52],.33,.77);
+  const sampleSteel=pbr("Bridge cutaway dark galvanized steel",[.23,.32,.32],.45,.69);
+  const sampleStone=applyMaps(pbr("Bridge cutaway warm mineral deck",[.80,.63,.43],.76),"campus-mineral",{maps:"dn",normal:.20});
   const eps=applyMaps(pbr("Bridge expanded polystyrene core",[.94,.96,.90],.88),"eps",{maps:"n",normal:.49});
   const shell=pbr("Standing seam bronze roof",[.68,.49,.27],.49,.67);
   shell.backFaceCulling=false;
@@ -134,11 +136,11 @@ export function buildCivicDistrict({scene,shadows,lowDetail}) {
   const core=new TransformNode("EPS core layer",scene), deck=new TransformNode("Deck surface layer",scene);
   core.parent=deck.parent=link.root;
   for(const dx of [-2,0,2])link.box(eps,sx+dx,by+1.23,sz,1.86,.28,1.62,core);
-  link.box(limestone,sx,by+1.43,sz,5.94,.111,1.78,deck);
-  for(const dz of [-.69,.69])link.beam(steel,[sx-2.92,by+1.02,sz+dz],[sx+2.92,by+1.02,sz+dz],.15);
-  for(const dx of [-2.72,-.95,.95,2.72])link.beam(steel,[sx+dx,by+1.02,sz-.76],[sx+dx,by+1.02,sz+.76],.116);
+  link.box(sampleStone,sx,by+1.43,sz,5.94,.111,1.78,deck);
+  for(const dz of [-.69,.69])link.beam(sampleSteel,[sx-2.92,by+1.02,sz+dz],[sx+2.92,by+1.02,sz+dz],.15);
+  for(const dx of [-2.72,-.95,.95,2.72])link.beam(sampleSteel,[sx+dx,by+1.02,sz-.76],[sx+dx,by+1.02,sz+.76],.116);
   link.box(teal,sx,by+.46,sz+1.607,4.62,.63,.09);
   link.sign("BRIDGE STATION","Deck layers",["Steel frame  ·  EPS core  ·  walking surface"],sx,by+.46,sz+1.657,4.48,.53);
   link.finish();
-  return open=>{core.position.y=open ? .27 : 0;deck.position.y=open ? .57 : 0;};
+  return open=>{core.position.y=open ? .33 : 0;deck.position.y=open ? .70 : 0;};
 }

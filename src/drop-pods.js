@@ -52,12 +52,12 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   const washedOak = mapped("Limewashed oak veneer",[.94,.87,.71],.64,"oak",{maps:"dn",normal:.24});
   const bronze = pbr("Brushed architectural bronze",[.44,.30,.16],.35,.73);
   const studioLiner = mapped("Studio satin bamboo liner", [.95,.82,.61], .65, "pod-bamboo", { maps:"dn", normal:.22 });
-  const floor = mapped("Satin bamboo floor", [.92,.80,.59], .52, "oak", { maps:"dn", repeat:3, normal:.27 });
+  const floor = mapped("Satin bamboo floor", [.92,.82,.65], .62, "oak", { maps:"dn", repeat:2.2, normal:.24 });
   const paving = mapped("Honed terrace stone", [.89,.82,.70], .79, "concrete", { maps:"dn", normal:.36 });
   const stone = mapped("Stone vanity and worktop", [.89,.86,.76], .45, "campus-terrazzo", { maps:"dn", normal:.31 });
   const basalt = mapped("Dark foundation stone", [.51,.49,.43], .89, "rock", { maps:"dn", normal:.43 });
   const black = pbr("Bronze anodised aluminium", [.20,.15,.10], .36, .67);
-  const steel = pbr("Satin stainless", [.53,.56,.60], .31, .85);
+  const steel = pbr("Satin stainless", [.53,.56,.60], .43, .73);
   const signEdge = pbr("Mint sign diffuser", [.15,.52,.43], .31);
   signEdge.emissiveColor.set(.17,.87,.63);
   const loungeLinen=mapped("Textured oatmeal upholstery",[.81,.74,.62],.89,"lab-weave",{maps:"n",repeat:3,normal:.32});
@@ -65,14 +65,18 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   const loungeClay=mapped("Clay woven upholstery",[.52,.33,.24],.89,"lab-weave",{maps:"n",repeat:3,normal:.33});
   const rugStone=mapped("Woven flatweave rug",[.64,.57,.45],.94,"lab-weave",{maps:"n",repeat:4,normal:.32});
   const rugOlive=mapped("Olive flatweave rug",[.35,.40,.30],.94,"lab-weave",{maps:"n",repeat:4,normal:.31});
-  const bathTile=mapped("Honed ivory limestone",[.91,.85,.73],.70,"campus-mineral",{maps:"dn",normal:.24,repeat:2.4});
-  const bathFloor=mapped("Sandstone shower floor",[.75,.67,.54],.78,"campus-mineral",{maps:"dn",normal:.27,repeat:2.3});
-  const showerStone=mapped("Honed shower stone",[.66,.58,.46],.72,"campus-mineral",{maps:"dn",normal:.32,repeat:2.6});
+  const bathTile=mapped("Honed ivory limestone",[.91,.85,.73],.70,"campus-mineral",{maps:"dn",normal:.20,repeat:1.72});
+  const bathFloor=mapped("Sandstone shower floor",[.75,.67,.54],.78,"campus-mineral",{maps:"dn",normal:.22,repeat:1.78});
+  const showerStone=mapped("Honed shower stone",[.66,.58,.46],.72,"campus-mineral",{maps:"dn",normal:.24,repeat:1.85});
   const bathCeiling=pbr("Mineral plaster soffit",[.84,.80,.71],.81);
   const grout=pbr("Limestone joint",[.60,.54,.44],.91);
-  const mirror=pbr("Silver backed vanity mirror",[.75,.78,.80],.11,1);
+  const mirror=pbr("Silver backed vanity mirror",[.68,.69,.67],.24,.91);
+  mirror.environmentIntensity=.39;
+  mirror.directIntensity=.43;
   const showerGlass=pbr("Shower safety glass",[.83,.91,.91],.1);
-  setArchitecturalGlass(showerGlass,[.84,.92,.91],.105);
+  setArchitecturalGlass(showerGlass,[.85,.92,.90],.085);
+  showerGlass.environmentIntensity=.62;
+  showerGlass.roughness=.23;
   const porcelain=pbr("Warm white glazed ceramic",[.92,.90,.84],.21);
   const seat=pbr("Soft-close ceramic white seat",[.87,.86,.80],.32);
   const bowlWater=pbr("Recessed water surface",[.43,.51,.51],.17);
@@ -80,9 +84,11 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   const light = pbr("Warm recessed lighting", [.87,.67,.32], .3);
   light.emissiveColor.set(.60,.36,.15);
   const glass = pbr("Low iron glazing", [.80,.88,.88], .13);
-  setArchitecturalGlass(glass, [.77,.88,.89], .20);
+  setArchitecturalGlass(glass, [.79,.87,.88], .16);
+  glass.environmentIntensity=.83;
   const rear = pbr("Tinted rear glazing", [.52,.68,.65], .19);
-  setArchitecturalGlass(rear, [.46,.59,.56], .43);
+  setArchitecturalGlass(rear, [.54,.64,.61], .34);
+  rear.environmentIntensity=.76;
   const tile = mapped("Jade pool tile", [.10,.34,.29], .50, "campus-terrazzo", { maps:"n", repeat:4, normal:.43 });
   const water = pbr("Pool reflections", [.056,.31,.28], .14);
   setArchitecturalGlass(water,[.056,.31,.28],.52);
@@ -601,7 +607,7 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
     batch();
     const fill = new PointLight(pod.title+" warm bounced light",position(.05,pod.height*.59,1.55),scene);
     fill.diffuse.set(1,.88,.71);
-    fill.intensity=lowDetail ? 4 : 6;
+    fill.intensity=lowDetail ? 3.3 : 4.65;
     fill.range=10;
     const interior=scene.meshes.slice(firstInteriorMesh);
     fill.includedOnlyMeshes=interior;
@@ -609,7 +615,7 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
     const washroom=new PointLight(pod.title+" bathroom ceiling light",
       position((bath.left+bath.right)/2,2.06,(bath.back+bath.front)/2),scene);
     washroom.diffuse.set(1,.92,.79);
-    washroom.intensity=2.9;
+    washroom.intensity=2.55;
     washroom.range=3.1;
     washroom.includedOnlyMeshes=interior.filter(mesh=>
       [bathTile,bathFloor,showerStone,bathCeiling,porcelain,seat,grout,showerGlass,mirror].includes(mesh.material));

@@ -79,7 +79,7 @@ Regenerate the estate GLB and its walkthrough geometry with `tools/pack-coastal-
 
 ## Harbor and hillside villas
 
-Open **Fjäll Harbor** and board the ferry to **Ribbon Pier**. The crossing can run in either direction and ends in a pier walkthrough. Switch between the wide camera and the bow view, skip to the destination, or use Escape to return to departure. On the island, **Coastal Hills Villas** opens the ridge walk and the three furnished villa viewpoints. The render and walk surfaces use the same pier and ridge geometry.
+Open **Fjäll Harbor** and board the ferry to **Ribbon Pier**. The crossing can run in either direction and ends in a pier walkthrough. Switch between the wide camera and the bow view, or take the helm. Use W/S to adjust throttle and A/D to steer inside the marked sailing corridor. Touch controls are shown at the helm. Docking assist handles the final approach. You can skip to the destination or use Escape to return to departure. On the island, **Coastal Hills Villas** opens the ridge walk and the three furnished villa viewpoints. The render and walk surfaces use the same pier and ridge geometry. Estate detail streams in when the visitor opens the coastal route. The guided arrival gives the villas and their terraces a view from the water.
 
 ## Campus furnishings
 
