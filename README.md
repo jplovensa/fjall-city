@@ -1,6 +1,6 @@
 # Fjäll City
 
-A Babylon.js showroom for Fjäll Group’s coastal architectural collection. The opening visits the coast, the Coastal Landmark Villa, City Hall’s dome, Solara Tide and the EPS factory. Collection stops offer orbit and first-person viewpoints. **The Solar Run** and **Free drive** are available from the opening menu.
+A Babylon.js showroom for Fjäll Group’s coastal architectural collection. The opening visits the coast, the Coastal Ribbon Estate, City Hall’s dome, Solara Tide and the EPS factory. Collection stops offer orbit and first-person viewpoints. **The Solar Run** and **Free drive** are available from the opening menu.
 
 ## Play locally
 
@@ -67,13 +67,15 @@ Pass a city GLB that still contains the original Veil of Light geometry.
 
 ## Rebuilt collection
 
-The Coastal Landmark Villa interprets the foreground villa in the [Fjäll Group homepage hero](https://fjallgroup.com/#home), with two curved volumes, arched glazing and recessed solar arrays. City Hall’s Babylon.js dome houses the Fjäll Knowledge gallery, with exhibits on design coordination, GX-100 panels, RoR roofing and BEMMELS. Lagoon Bridge Station has a walkable steel-truss crossing and a deck cutaway that separates the walking surface from the EPS core and frame. The bridge is a showroom concept. Shelter of Sky and Forest Sanctuary use the furnished scenes from the [Shelter of Sky catalogue](https://github.com/jplovensa/shelter-of-sky) and [Forest Sanctuary](https://github.com/jplovensa/forest-sanctuary). All nine Solara Tide plots use the three [Solara Tide villa models](https://github.com/jplovensa/solara-tide). The city uses the showroom’s Modern Tropical furnishings for Shelter of Sky and opens the villa entrances used in the walking routes.
+The Coastal Ribbon Estate imports the supplied SketchUp model at its authored scale on a dedicated coastal plot. It retains the four furnished residences, cliff terrain and approach roads. The runtime uses the city ocean and builds walkthrough collision from the estate geometry. City Hall’s Babylon.js dome houses the Fjäll Knowledge gallery, with exhibits on design coordination, GX-100 panels, RoR roofing and BEMMELS. Lagoon Bridge Station has a walkable steel-truss crossing and a deck cutaway that separates the walking surface from the EPS core and frame. The bridge is a showroom concept. Shelter of Sky and Forest Sanctuary use the furnished scenes from the [Shelter of Sky catalogue](https://github.com/jplovensa/shelter-of-sky) and [Forest Sanctuary](https://github.com/jplovensa/forest-sanctuary). All nine Solara Tide plots use the three [Solara Tide villa models](https://github.com/jplovensa/solara-tide). The city uses the showroom’s Modern Tropical furnishings for Shelter of Sky and opens the villa entrances used in the walking routes.
 
 ```sh
 node tools/build_showrooms.mjs /path/to/source-models public/assets
 ```
 
 The source folder contains the furnished viewer exports `shelter.glb` and `forest.glb`, the original Solara GLBs and navigation JSON files, and `city.glb` from the stage before replacing districts 08, 09, 10 and 16. ImageMagick’s `convert` resizes oversized source textures. The packing step preserves full-precision vertex positions, splits Shelter of Sky into two GLB assets that mount together, and writes the corresponding walk zones.
+
+Regenerate the estate GLB and its walkthrough geometry with `tools/pack-coastal-estate.mjs`. It uses the OpenSKP reader from an installed package or the module path in `COASTAL_SKP_READER`.
 
 ## Campus furnishings
 

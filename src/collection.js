@@ -1,4 +1,5 @@
-import { bridgeViews, civicViews, landmarkViews } from "./district-sites.js";
+import { bridgeViews, civicViews } from "./district-sites.js";
+import { coastalPoint, coastalViews } from "./coastal-estate-site.js";
 import { makePodAssemblyTour } from "./drop-pod-assembly-tour.js";
 import { pods, podPoint, podRooms, podFinishes } from "./drop-pod-site.js";
 import { makeLabConversations } from "./lab-conversations.js";
@@ -38,9 +39,9 @@ export const collection = [
     views: districtShots(civicViews),
   },
   {
-    id: "landmark", title: "Coastal Landmark Villa", category: "Fjäll Group design concept",
-    description: "The Fjäll Group homepage villa has white ribbon façades, tall arched glazing and recessed solar roofs. Walk the exterior terrace or orbit the building.",
-    views: districtShots(landmarkViews),
+    id: "coastal-estate", title: "Coastal Ribbon Estate", category: "Fjäll Group bespoke estate",
+    description: "Four furnished residences follow a coastal headland, linking ribbon façades and solar roofs with terraced arrival roads.",
+    views: districtShots(coastalViews),
   },
   {
     id: "bridge", title: "Lagoon Bridge Station", category: "EPS + lightweight steel",
@@ -121,7 +122,7 @@ export const collection = [
 
 const opening = [
   { ...shot("The coast", [231, 79, -237], [194, 60, -196], [57, 5.8, -63], .84), duration: 4.5 },
-  { ...shot("Coastal Landmark Villa", [96, 28, -1], [84, 19, 9], [64, 9.5, 19], .81), duration: 4.1 },
+  { ...shot("Coastal Ribbon Estate", coastalPoint([40,49,132]), coastalPoint([57,38,103]), coastalPoint([5,9.8,-18]), .81), duration: 4.1 },
   { ...shot("Fjäll City Hall", [43, 24, 36], [34, 19, 28], [-4, 11, 0], .81), duration: 4.1 },
   { ...shot("Solara Tide", [167, 36, -154], [150, 26, -141], [137, 7.8, -108], .82), duration: 4.1 },
   { ...shot("Where it’s made", [179, 22, 141], [162, 18.1, 145], [134, 13.55, 165], .82), duration: 4.4 },
@@ -209,7 +210,7 @@ export function makeCollectionTour(ui, world, actions) {
     ui["tour-description"].hidden = false;
     ui["factory-actions"].hidden = id !== "factory";
     ui["lab-actions"].hidden = id !== "lab";
-    ui["place-job"].hidden = ["lab","drop-pods","bridge","landmark"].includes(id);
+    ui["place-job"].hidden = ["lab","drop-pods","bridge","coastal-estate"].includes(id);
     ui["bridge-actions"].hidden = id !== "bridge" || index !== 2;
     if (ui["bridge-actions"].hidden) setBridgeDisplay(false);
     const selectedGroup = next.views[index].group;

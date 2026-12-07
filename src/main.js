@@ -460,7 +460,8 @@ try {
   if (visitLink === "drop-pods") {
     showTour("drop-pods");
     if (params.get("assembly") === "1") collectionTour.openPodAssembly();
-  } else if (["hall","landmark","bridge","office","factory"].includes(visitLink)) showTour(visitLink);
+  } else if (visitLink === "landmark") showTour("coastal-estate");
+  else if (["hall","coastal-estate","bridge","office","factory"].includes(visitLink)) showTour(visitLink);
   else if (labLink === "ror" || labLink === "bemmels") {
     showTour("lab");
     collectionTour.openMaterial(labLink);

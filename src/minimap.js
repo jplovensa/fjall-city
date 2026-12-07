@@ -47,7 +47,7 @@ export class Minimap {
     }
     ctx.font = "9px system-ui";
     ctx.fillStyle = "#d9e2d2";
-    for (const [x, y, name] of [[-17, 0, "City Hall"], [54, -30, "Landmark Villa"], [10, 62, "Hybrid Bridge"], [151, 78, "Solara Tide"], [63, -174, "EPS factory"], [75, -202, "Materials Lab"], [-212, -91, "Forest"], [-204, 39, "Civic Quarter"]]) {
+    for (const [x, y, name] of [[-17, 0, "City Hall"], [10, 62, "Hybrid Bridge"], [151, 78, "Solara Tide"], [63, -174, "EPS factory"], [75, -202, "Materials Lab"], [-212, -91, "Forest"], [-204, 39, "Civic Quarter"]]) {
       ctx.fillText(name, ...this.project(x, y));
     }
   }

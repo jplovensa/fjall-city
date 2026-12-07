@@ -1,4 +1,5 @@
-import { bridgeBounds, civicBounds, landmarkBounds } from "./district-sites.js";
+import { bridgeBounds, civicBounds } from "./district-sites.js";
+import { coastalBounds, coastalOrigin } from "./coastal-estate-site.js";
 import { podBounds } from "./drop-pod-site.js";
 import zones from "./walk-zones.json" with { type: "json" };
 import { showroomSites } from "./showroom-sites.js";
@@ -7,7 +8,7 @@ import { TriangleSurface } from "./navigation.js";
 const podZone = { bounds: podBounds, siteFloor: true, minHeight: 4.95 };
 const builtZones = {
   "drop-pods":podZone, hall:{bounds:civicBounds,siteFloor:true},
-  bridge:{bounds:bridgeBounds,siteFloor:true}, landmark:{bounds:landmarkBounds,siteFloor:true},
+  bridge:{bounds:bridgeBounds,siteFloor:true}, "coastal-estate":{bounds:coastalBounds,detailedWalls:true,origin:coastalOrigin,minHeight:1.8},
 };
 const getZone = id => builtZones[id] ?? zones[id];
 export const usesSiteFloor = id => getZone(id).siteFloor === true;
@@ -103,6 +104,7 @@ export class WalkZone {
     this.minHeight = config.minHeight ?? -Infinity;
     this.plot = showroomSites[id]?.plots[0];
     this.siteFloor = config.siteFloor;
+    this.origin = config.origin ?? [0,0,0];
     if (buffer) {
       const [floorCount, wallCount] = new Uint32Array(buffer, 0, 2);
       const data = Float32Array.from(new Int16Array(buffer, 8), (value) => value / 100);
@@ -115,7 +117,9 @@ export class WalkZone {
     if (this.district) return this.district.floor.height(x, -z, ceiling);
     const scene = this.city.walkHeight(x, z, ceiling);
     if (this.siteFloor) return scene;
-    const model = this.floors.height(x, -z, ceiling);
+    const [east,elevation,south] = this.origin;
+    const local = this.floors.height(x-east, south-z, ceiling-elevation);
+    const model = local === null ? null : local+elevation;
     if (scene === null) return model;
     return model === null ? scene : Math.max(scene, model);
   }
@@ -134,7 +138,7 @@ export class WalkZone {
     const floor = this.ground(x, z, height + up);
     if (floor === null || floor < Math.max(this.minHeight, height - down) ||
         (!this.detailedWalls && this.city.blocksWalking(x, floor, z, RADIUS, this.district?.blocks)) ||
-        this.walls?.hits(x, -z, floor)) return null;
+        this.walls?.hits(x-this.origin[0], this.origin[2]-z, floor-this.origin[1])) return null;
     return floor;
   }
 

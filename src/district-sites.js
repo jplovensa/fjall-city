@@ -1,6 +1,4 @@
 export const civic = { x:-4, y:6.46, z:0, rx:19, rz:15 };
-export const landmark = { x:63, y:6.67, z:18.2, scale:.79, yaw:Math.PI/2 };
-export const landmarkPoint = (x,z) => [landmark.x+z*landmark.scale,landmark.z-x*landmark.scale];
 export const bridge = { x:0, y:6.56, z:-55, start:-36, end:34, half:2.45 };
 export const bridgeStation = { x:24, y:bridge.y, z:-61 };
 
@@ -18,11 +16,6 @@ export const civicViews = [
     label:title,description:lines.join(" "),desktopOffset:.25,
     eye:[x*.60-1.60,8.30,z*.49], target:[x,8.06,z], feet:[x*.72-1.12,civic.y,z*.64],
   })),
-];
-
-export const landmarkViews = [
-  { label:"Curved villa",desktopOffset:.22,eye:[96,28,-1],target:[64,9.50,19],feet:[70.2,landmark.y,22] },
-  { label:"Glazed elevation",eye:[75,8.80,9],target:[64,9.10,20],feet:[70.3,landmark.y,13] },
 ];
 
 export const bridgeViews = [
@@ -60,17 +53,6 @@ export const civicBlocks = [
 ];
 export const civicBounds = [-32,-19,27,20];
 export const civicDecks = [flat(-32,27,-19,20,civic.y)];
-export const landmarkBounds = [54,5,72,36];
-export const landmarkDecks = [flat(54,72,5,36,landmark.y)];
-const villaFootprints = [[-8.3,-.85,9.7,6.5],[7.2,1.05,8.6,6.7]];
-export const landmarkBlocks = villaFootprints.flatMap(([x,z,rx,rz])=>
-  Array.from({length:18},(_,i)=>{
-    const a=-1+i/9,b=a+1/9;
-    const width=rz*(1-Math.min(Math.abs(a),Math.abs(b))**(1/.76))**.395;
-    const [left,front]=landmarkPoint(x+rx*b,z-width);
-    const [right,back]=landmarkPoint(x+rx*a,z+width);
-    return [left,landmark.y,front,right,landmark.y+5.5,back];
-  }));
 export const surface = decks => decks.flatMap(quad=>[0,1,2,0,2,3].flatMap(i=>{
   const [x,y,z]=quad[i]; return [x,-z,y];
 }));

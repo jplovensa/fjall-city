@@ -1,6 +1,6 @@
 import { pods, podTriangles, podWalls } from "./drop-pod-site.js";
 import { campusObstacles, campusTriangles } from "./campus-site.js";
-import { bridgeDecks, bridgeBlocks, civicDecks, civicBlocks, landmarkDecks, landmarkBlocks, surface } from "./district-sites.js";
+import { bridgeDecks, bridgeBlocks, civicDecks, civicBlocks, surface } from "./district-sites.js";
 import { factoryTriangles, factoryObstacles } from "./factory-site.js";
 
 // The binary uses Blender X/Y as the ground plane and Z as elevation.
@@ -60,7 +60,7 @@ export class CityNavigation {
     this.podFloor = new TriangleSurface(podTriangles());
     this.podBlocks = Float32Array.from(pods.flatMap(podWalls).flatMap(([x0,y0,z0,x1,y1,z1]) => [x0,-z1,y0,x1,-z0,y1]));
     this.districts = Object.fromEntries(Object.entries({
-      hall:[civicDecks,civicBlocks], bridge:[bridgeDecks,bridgeBlocks], landmark:[landmarkDecks,landmarkBlocks],
+      hall:[civicDecks,civicBlocks], bridge:[bridgeDecks,bridgeBlocks],
     }).map(([id,[decks,blocks]])=>[id,{floor:new TriangleSurface(surface(decks)),blocks:walkBlocks(blocks)}]));
     this.campusFloor = new TriangleSurface(campusTriangles());
     const originalBlocks = new Float32Array(buffer, 12 + (drive + walk) * 4, blocks);

@@ -1,6 +1,9 @@
+import { coastalOrigin } from "./coastal-estate-site.js";
+
 // Origins and rotations register the furnished models to the city paving.
 // Each Solara prototype can be shared by several plots without extra downloads.
 export const showroomSites = {
+  "coastal-estate": { asset:"coastal-ribbon-estate", plots:[[...coastalOrigin,0]] },
   shelter: { asset: "shelter-of-sky", layers: ["shelter-of-sky-detail"], plots: [[-28.0, 8.22, 63.7, -.07]] },
   forest: { asset: "forest-sanctuary", plots: [[-164.0, 10.60, 85.1, .12]] },
   estate: { asset: "solara-estate", plots: [[112, 6.58, -67, Math.PI]] },
