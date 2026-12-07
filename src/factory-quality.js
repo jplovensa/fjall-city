@@ -44,8 +44,12 @@ export function buildQualityBench({scene,shadows,factoryLights}) {
   model.box(light,x,y+.756,z,2.95,.021,.059,gauge);
   const card=new TransformNode("Example sample record",scene);
   card.parent=model.root;
+  const cardYaw=-.43, cardZ=z+1.72, cardY=y+.72;
+  const backing=model.box(rail,x,cardY,cardZ,2.52,1.23,.09,card);
+  backing.rotation.y=cardYaw;
   model.sign("GX-100  /  QUALITY BENCH","Sample record",
-    ["Inspect faces · Confirm layer order","Record sample ID and batch"],x,y+.42,z+.98,2.66,1.31,Math.PI,card);
+    ["Inspect faces · Confirm layer order","Record sample ID and batch"],
+    x+Math.sin(cardYaw)*.052,cardY,cardZ+Math.cos(cardYaw)*.052,2.39,1.10,cardYaw,card);
   model.finish();
   const specimens=model.root.getChildMeshes();
   for(const lamp of factoryLights) lamp.includedOnlyMeshes.push(...specimens);

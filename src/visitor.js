@@ -47,7 +47,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
     walkRequest++;
     clearInput();
     const offset = entry.from.subtract(entry.centre);
-    const size = offset.length();
+    const size = offset.length() * (canvas.clientWidth < canvas.clientHeight ? entry.portraitDistance ?? 1 : 1);
     azimuth = Math.atan2(offset.x, offset.z);
     elevation = Math.atan2(offset.y, Math.hypot(offset.x, offset.z));
     radius = size;

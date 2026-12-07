@@ -30,8 +30,8 @@ const roomShots = id => showroomRooms[id].map(room => ({
 const campusShots = id => campus[id].rooms.map(([label, eye, target]) =>
   shot(label,campusPoint(id,eye),campusPoint(id,eye),campusPoint(id,target),.87));
 
-const districtShots = views => views.map(({label,eye,target,description,desktopOffset}) => ({
-  ...shot(label,eye,eye,target,.86), portraitFov:1.12, description, desktopOffset,
+const districtShots = views => views.map(({label,eye,target,description,desktopOffset,portraitFov=1.12,portraitDistance}) => ({
+  ...shot(label,eye,eye,target,.86), portraitFov, portraitDistance, description, desktopOffset,
 }));
 
 export const collection = [
@@ -52,7 +52,7 @@ export const collection = [
   },
   {
     id:"coastal-hills",title:"Coastal Hills Villas",category:"Coastal Ribbon Estate",
-    description:"Follow the ridge walk between three hillside villas. Raised floors and stepped terraces follow the slope and look out across the bay.",
+    description:"Explore eight villas across the headland, garden loop and lagoon terraces. Follow the promenade between the two coastal overlooks.",
     views:districtShots(hillViews),
   },
   {
@@ -287,16 +287,17 @@ export function makeCollectionTour(ui, world, actions) {
     const selectedView=visitor.select(selected, visitStarts[selection.id][index], walk || undefined);
     const request=++coastRequest;
     if(["coastal-estate","coastal-hills","harbor"].includes(id)&&!world.coastReady){
-      if(id==="coastal-estate"){
+      const showLoading=id!=="harbor";
+      if(showLoading){
         ui["visit-status"].hidden=false;
-        ui["visit-status"].textContent="Loading Coastal Ribbon Estate…";
+        ui["visit-status"].textContent="Loading Coastal Ribbon Island…";
       }
       world.ensureCoast().then(()=>{
-        if(request===coastRequest&&id==="coastal-estate"&&ui["visit-status"].textContent.startsWith("Loading Coastal"))ui["visit-status"].hidden=true;
+        if(request===coastRequest&&showLoading&&ui["visit-status"].textContent.startsWith("Loading Coastal"))ui["visit-status"].hidden=true;
       }).catch(()=>{
-        if(request===coastRequest&&id==="coastal-estate"){
+        if(request===coastRequest&&showLoading){
           ui["visit-status"].hidden=false;
-          ui["visit-status"].textContent="The estate couldn’t load. Select this stop to retry.";
+          ui["visit-status"].textContent="The island couldn’t load. Select this stop to retry.";
         }
       });
     }

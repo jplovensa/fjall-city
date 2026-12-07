@@ -242,6 +242,7 @@ export async function loadWorld(world, progress) {
         if(!/^(?:Scrub|Palm)/.test(mesh.material?.name??"")&&!mesh.material?.needAlphaBlending())shadows?.addShadowCaster(mesh);
       }
       finishCoastalEstate(meshes,shadows);
+      buildCoastalHills();
       coastPlants=meshes.filter(mesh=>/^Scrub/.test(mesh.material?.name??""));
       world.coastReady=true;
     }).catch(error=>{coastPromise=undefined;throw error;});
@@ -257,7 +258,7 @@ export async function loadWorld(world, progress) {
   Object.assign(world, buildDropPods(world, veil));
   world.materialExhibits = buildMaterialsLab(world);
   world.setBridgeExploded = buildCivicDistrict(world);
-  buildHarbor(world);
+  const buildCoastalHills=buildHarbor(world);
   world.ferry=buildFerry(world);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();

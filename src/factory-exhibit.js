@@ -29,7 +29,7 @@ const assembly = [
 const quality = [
   stage("Inspect panel faces", "Slide the inspection gauge along the sample. Look for surface damage, irregular edges or gaps around the facing.", 6, [15.7,2.06,7.5], [12.1,1.50,10.3]),
   stage("Reveal the layer stack", "Separate the facings to see the Kalsi boards, fibreglass reinforcement and PU adhesive around the EPS core.", 7, [16.4,2.83,6.6], [12.1,1.85,10.30]),
-  stage("Record the sample", "The sample record links these observations back to the production batch before release to assembly.", 5, [15.15,2.21,13.2], [12.13,1.57,10.9]),
+  stage("Record the sample", "The sample record links these observations back to the production batch before release to assembly.", 5, [10.80,2.37,14.82], [12.1,1.78,12.02]),
 ];
 const demonstrations = {
   production:{title:"GX-100 production simulation",steps:production},

@@ -41,18 +41,31 @@ export const ribbonPierView = {label:"Ribbon Pier",eye:[155,6.15,-291],target:[5
   description:"The ferry lands at Ribbon Pier on the east shore. Walk ashore or head up to the hillside villas."};
 
 export const hills = [
-  {title:"Crest Villa", x:-111,z:-328,y:31.25,style:"crest", footings:[27.2,26.1,29.2,27.8]},
+  {title:"Headland Villa",x:-143,z:-324,y:40.65,style:"headland",footings:[38.7,35.2,37.7,34.4]},
+  {title:"Crest Villa",x:-111,z:-328,y:31.25,style:"crest",footings:[27.2,26.1,29.2,27.8]},
   {title:"Contour Villa",x:-78,z:-315,y:28.25,style:"contour",footings:[25,23.5,25.4,23.3]},
   {title:"Tideview Villa",x:-46,z:-306,y:24.15,style:"tideview",footings:[22.8,19.9,21,18.7]},
+  {title:"Cove Villa",x:-17,z:-304,y:17.65,style:"cove",footings:[16.35,13.57,15.29,14.03]},
+  {title:"Lagoon Villa",x:19,z:-307,y:10.85,style:"lagoon",footings:[8.11,6.70,8.76,6.92]},
+  {title:"Garden Villa",x:-113,z:-357,y:28.3,style:"garden",footings:[25.32,23.66,25.93,23.77]},
+  {title:"Grove Villa",x:-79,z:-347,y:24.8,style:"grove",footings:[20.46,18.13,22.98,21.12]},
 ];
-export const hillBounds = [-124,-338,-28,-289];
+export const hillBounds = [-155,-367,47,-285];
 
-const trail = [
-  [-111,31.25,-318],[-106,31.25,-315],[-96,30.25,-311],
-  [-87,29.15,-306.6],[-78,28.25,-305],[-70,27.26,-301.5],
-  [-60,25.25,-298],[-46,24.15,-296],[-35,23.24,-294],
+// Surveyed levels follow the existing island terrain. Terrace, circulation and
+// visitor collision share the same deck geometry.
+const promenade = [
+  [-143,40.65,-314],[-141,39.15,-305],[-135,37.85,-302],[-127,34.35,-309],[-119,32.75,-314],
+  [-111,31.25,-318],[-106,31.25,-315],[-96,30.25,-311],[-87,29.15,-306.6],[-78,28.25,-305],
+  [-70,27.26,-301.5],[-60,25.25,-298],[-46,24.15,-296],[-35,22.2,-294],[-25,19.85,-291],
+  [-17,17.65,-294],[-9,16.6,-290],[-2,15.05,-287.8],[7,13.35,-288],[13,12.35,-291],
+  [19,10.85,-297],[28,9.05,-296],[34,8.55,-294],
 ];
-// A continuous ribbon shares its edge coordinates between the renderer and collision.
+const gardenLoop = [
+  promenade[3],[-125,32.8,-324],[-124,31.55,-334],[-123,29.95,-342],[-113,28.3,-347],
+  [-105,27.0,-348],[-98,25.15,-345],[-87,25.15,-339],[-79,24.8,-337],[-69,24.55,-334],
+  [-64,24.30,-325],[-63,24.75,-315],[-62,25.25,-305],promenade[11],
+];
 function pathDeck(points,half) {
   const edges=points.map(([x,y,z],i)=>{
     const before=points[Math.max(0,i-1)],after=points[Math.min(points.length-1,i+1)];
@@ -61,11 +74,32 @@ function pathDeck(points,half) {
   });
   return edges.slice(1).map((p,i)=>[edges[i][0],p[0],p[1],edges[i][1]]);
 }
-export const hillTrailDecks=pathDeck(trail,1.33);
+export const hillPromenade=pathDeck(promenade,1.8);
+export const hillGardenLoop=pathDeck(gardenLoop,1.26);
+export function hillWalkSurfaces(quad){
+  const [a,b,c,d]=quad;
+  const rise=b[1]-a[1];
+  if(Math.abs(rise)/Math.hypot(b[0]-a[0],b[2]-a[2])<=.24)return [quad];
+  const count=Math.ceil(Math.abs(rise)/.17);
+  const at=(from,to,t,y)=>[from[0]+(to[0]-from[0])*t,y,from[2]+(to[2]-from[2])*t];
+  return Array.from({length:count},(_,i)=>{
+    const lo=i/count,hi=(i+1)/count,y=a[1]+rise*(lo+hi)/2;
+    return [at(a,b,lo,y),at(a,b,hi,y),at(d,c,hi,y),at(d,c,lo,y)];
+  });
+}
+export const hillSpur=pathDeck([promenade[1],[-142,39.15,-299],[-141.8,39.15,-296.5]],1.44);
+export const hillLookouts=[
+  {title:"Headland Belvedere",x:-142,y:39.15,z:-293.75,deck:deck(-148,-136,-297,-290.4,39.15),
+    ground:[38.0,36.5,38.0,36.7],look:[-93,19,-266]},
+  {title:"Lagoon Terrace",x:39.8,y:8.55,z:-294,deck:deck(33.7,45.9,-298,-289.9,8.55),
+    ground:[7.1,5.9,7.3,5.7],look:[81,5,-304]},
+];
 export const villaDecks=hills.map(({x,y,z})=>deck(x-6.6,x+10.2,z-6.5,z+6.5,y));
-const accessDecks=hills.map(({x,y,z})=>deck(x-1.45,x+1.45,z+6.4,z+10.85,y));
-export const hillDecks=[...villaDecks,...accessDecks,...hillTrailDecks];
-export const hillBlocks=hills.flatMap(({x,y,z})=>[
+export const hillAccessDecks=hills.map(({x,y,z})=>deck(x-1.45,x+1.45,z+6.5,z+10.9,y));
+export const hillDecks=[...villaDecks,...hillAccessDecks,...[...hillPromenade,...hillGardenLoop].flatMap(hillWalkSurfaces),...hillSpur,
+  ...hillLookouts.map(({deck})=>deck)];
+
+export const hillBlocks=[...hills.flatMap(({x,y,z})=>[
   [x-6.35,y,z-5.7,x-6.13,y+3.4,z+5.75],
   [x+5.9,y,z-5.7,x+6.1,y+3.4,z+5.75],
   [x-6.23,y,z-5.8,x+6.03,y+3.4,z-5.6],
@@ -78,13 +112,19 @@ export const hillBlocks=hills.flatMap(({x,y,z})=>[
   [x+.8,y,z-2.3,x+2.85,y+.62,z-1.13],
   [x+3.88,y,z-4.68,x+5.31,y+.81,z-3.48],
   [x+6.58,y,z-5.73,x+9.49,y+.62,z-4.87],
-]);
+]),...hillLookouts.flatMap(({x,y,z})=>[
+  [x+4.69,y,z-1.7,x+4.97,y+3.10,z+3.10],
+  [x+3.90,y,z-1.23,x+4.76,y+.56,z+2.47],
+  [x+1.17,y,z-1.56,x+1.29,y+3.10,z-1.44],
+  [x+1.17,y,z+2.84,x+1.29,y+3.10,z+2.96],
+])];
 export const hillViews=[
-  {label:"Hillside aerial",eye:[-21,48,-249],target:[-76,27,-315],desktopOffset:.12,feet:[-46,24.15,-295.9],
-    description:"Three villas sit at different elevations on the same ridge. Walk the terraces to see where each floor steps away from the hill."},
+  {label:"Island masterplan",eye:[-14,91,-185],target:[-56,24,-328],desktopOffset:.045,portraitFov:1.52,portraitDistance:1.35,feet:[-46,24.15,-295.9],
+    description:"Eight villas follow the headland, sheltered gardens and lagoon terraces. Walk the contour promenade or explore the garden loop."},
+  {label:"Ridge walk",eye:[-36,27,-293],target:[-92,30,-318],feet:[-46,24.15,-295.9]},
+  ...hillLookouts.map(({title,x,y,z,look})=>({label:title,eye:[x,y+1.68,z],target:look,feet:[x,y,z]})),
   ...hills.map(({x,y,z,title})=>({label:title,eye:[x+19,y+7,z+16],target:[x+4.3,y+1.45,z-1.8],
     feet:[x+.25,y,z+3.1]})),
-  {label:"Ridge walk",eye:[-36,29,-293],target:[-92,30,-318],feet:[-46,24.15,-295.9]},
 ];
 
 // Surveyed near-shore edge of the authored SketchUp terrain, in city metres.
