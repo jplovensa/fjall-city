@@ -386,7 +386,8 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   function veranda(pod) {
     const d=pod.depth/2, w=pod.width/2, edge=verandaEnd(pod);
     box(paving,0,-.135,(edge-d)/2,2*w,.27,edge+d);
-    box(floor,0,-.015,-.22,2*w-.68,.03,2*d-.45);
+    // Keep the finished timber above the concrete so their coplanar faces cannot flicker.
+    box(floor,0,-.003,-.22,2*w-.68,.03,2*d-.45);
     for(const x of [-w+.73,w-.73]) {
       for(const z of [-d+.84,d-.12]) cylinder(basalt,x,-1.43,z,.56,2.68);
     }
