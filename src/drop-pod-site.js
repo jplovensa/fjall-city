@@ -110,6 +110,11 @@ export const stairFront = 1.71;
 export const stairRun = .207;
 export const stairLeft = -1.68;
 export const stairRight = -.67;
+export const stairStringer = {
+  lower: [.023, stairFront - .23],
+  upper: [loftLevel - .192, stairFront - 15 * stairRun + .008],
+  radius: .043,
+};
 
 
 export function onDropPodSite(x, z) {

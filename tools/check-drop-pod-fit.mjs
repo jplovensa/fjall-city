@@ -7,7 +7,7 @@ import { MeshoptDecoder } from "meshoptimizer";
 import { ceramicSurface, wcBowl, wcSeat } from "../src/drop-pod-bath-mesh.js";
 import { podBathroom, podFitout, studioTable } from "../src/drop-pod-layout.js";
 import { podOutline, shellSpan } from "../src/drop-pod-profile.js";
-import { loftLevel, podFront, podPoint, podRooms, pods, promenade, stairFront, stairLeft, stairRight, stairRun } from "../src/drop-pod-site.js";
+import { loftLevel, podFront, podPoint, podRooms, pods, promenade, stairFront, stairLeft, stairRight, stairRun, stairStringer } from "../src/drop-pod-site.js";
 
 import { CityNavigation } from "../src/navigation.js";
 import { WalkZone } from "../src/walk-zones.js";
@@ -156,6 +156,14 @@ for(const pod of pods) {
       assert.ok(gap.some(value=>value>=.039),`${pod.title} ${first.id} and ${second.id} have inadequate separation`);
     }
   }
+}
+for(let i=0;i<=120;i++) {
+  const t=i/120;
+  const [lowY,lowZ]=stairStringer.lower,[topY,topZ]=stairStringer.upper;
+  const y=lowY+(topY-lowY)*t, z=lowZ+(topZ-lowZ)*t;
+  const tread=Math.floor((stairFront-z)/stairRun)+1;
+  assert.ok(y+stairStringer.radius < tread*loftLevel/15-.045,
+    "V-Grade stringer breaks through the tread surface");
 }
 const vGrade=pods.find(pod=>pod.id==="v");
 const stairTop=podPoint(vGrade,[-1.10,loftLevel,-1.60]);

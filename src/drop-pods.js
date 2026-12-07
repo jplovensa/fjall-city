@@ -16,7 +16,7 @@ import { CreateTube } from "@babylonjs/core/Meshes/Builders/tubeBuilder.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { applyMaps, assetRoot, makePbr, setArchitecturalGlass } from "./render-materials.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
-import { loftLevel, pods, podFront, promenade, stairFront, stairLeft, stairRight, stairRun, verandaEnd } from "./drop-pod-site.js";
+import { loftLevel, pods, podFront, promenade, stairFront, stairLeft, stairRight, stairRun, stairStringer, verandaEnd } from "./drop-pod-site.js";
 
 function clipPlane(poly, limit, side, axis = 0) {
   const result = [];
@@ -345,7 +345,7 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
       }
       const lower=stairFront-.105, upper=stairFront-14.5*stairRun;
       for(const x of [stairLeft+.16,stairRight-.16]) {
-        rail(black,[[x,.088,lower+.08],[x,loftLevel-.16,upper-.025]],.043);
+        rail(black,[[x,...stairStringer.lower],[x,...stairStringer.upper]],stairStringer.radius);
       }
       rail(black,[[stairLeft+.029,1.03,lower],[stairLeft+.029,loftLevel+.85,upper]],.026);
     }
