@@ -18,10 +18,15 @@ export function finishCoastalEstate(meshes,shadows) {
     const name=mat.name;
     if(name==="Glazing"||name==="Bath glass"){
       if(!finished.has(mat)){
-        setArchitecturalGlass(mat,[.62,.73,.70],name==="Glazing"?.215:.15);
-        mat.roughness=name==="Glazing"?.23:.27;
-        mat.environmentIntensity=.88;
-        mat.backFaceCulling=true;
+        const facade=name==="Glazing";
+        setArchitecturalGlass(mat,facade?[.27,.40,.40]:[.62,.73,.70],facade?.33:.15);
+        mat.roughness=facade?.24:.27;
+        mat.environmentIntensity=facade?.76:.69;
+        mat.directIntensity=.68;
+        if(facade){
+          mat.useAlphaFresnel=false;
+          mat.useLinearAlphaFresnel=false;
+        }
       }
       shadows?.removeShadowCaster(mesh);
       mesh.alphaIndex=name==="Bath glass"?10:20;
