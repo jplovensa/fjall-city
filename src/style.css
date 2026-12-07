@@ -501,3 +501,30 @@ body:has(.factory-demo[data-kind="assembly"]) .vignette {
   #mobile-board { position: absolute; right: 0; bottom: calc(100% + 7px); width: max-content; }
   #tour[data-panel="views"] #mobile-board, #tour[data-panel="places"] #mobile-board { display: none; }
 }
+.helm-buttons, .ferry-panel .demo-transport { display: flex; gap: 5px; flex-wrap: wrap; }
+.helm-buttons button { min-height: 36px; touch-action: none; user-select: none; }
+#ferry-throttle, .helm-hint { color: var(--muted); font-size: 11px; margin: 6px 0; }
+@media (pointer: coarse) { .helm-buttons button { min-height: 43px; } .helm-hint { display: none; } }
+
+.bridge-caption {
+  position: fixed; right: 22px; bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex; gap: 10px; flex-wrap: wrap; padding: 9px 12px; font-size: 11px;
+}
+.bridge-caption span:nth-child(1) { color: #b6cecc; }
+.bridge-caption span:nth-child(2) { color: #f3f0e1; }
+.bridge-caption span:nth-child(3) { color: #eac9a2; }
+@media (min-width: 671px) and (pointer: fine) {
+  #tour[data-closeup="true"] .collection-dock { opacity: .91; }
+  #tour[data-focus="true"] .collection-dock { display: none; }
+  #tour[data-focus="true"] .tour-description { padding: 12px 14px; width: min(282px, 34vw); }
+  #tour[data-focus="true"] #tour-title { font-size: 25px; margin: 5px 0 8px; }
+  #tour[data-focus="true"] :is(#tour-copy,#tour-views,#visit-hint,#pod-controls,#villa-select) { display: none; }
+  #tour[data-closeup="true"] .bridge-caption { bottom: max(135px, calc(env(safe-area-inset-bottom) + 110px)); }
+  #tour[data-focus="true"] .bridge-caption { bottom: 19px; }
+}
+@media (max-width: 670px), (pointer: coarse) {
+  .bridge-caption { left: 14px; right: 14px; bottom: calc(var(--touch-bottom) + 55px); justify-content: center; }
+  #tour[data-panel="views"] .bridge-caption, #tour[data-panel="places"] .bridge-caption { display: none; }
+  #focus-view { display: none; }
+}
+body[data-view="tour"] .vignette, body[data-view="intro"] .vignette { opacity: .48; }

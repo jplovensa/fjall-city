@@ -17,6 +17,7 @@
     </button>
     <div class="actions">
       <button id="ferry-link" disabled type="button">Ferry</button>
+      <button id="focus-view" hidden type="button" aria-pressed="false">Focus view</button>
       <button id="jobs-link" hidden type="button">Jobs</button>
       <button id="collection-link" hidden type="button">Collection</button>
       <button id="view" hidden type="button">Cockpit <kbd>C</kbd></button>
@@ -87,13 +88,27 @@
           <button id="demo-assembly" type="button">Watch panel assembly</button>
         </div>
       </div>
+      <div id="bridge-layer-caption" class="panel bridge-caption" hidden aria-label="Bridge deck layers">
+        <span>01 · Steel frame</span><span>02 · EPS core</span><span>03 · Walking surface</span>
+      </div>
       <section id="ferry-panel" class="panel ferry-panel" aria-labelledby="ferry-destination" hidden>
         <p class="kicker">Fjäll City ferry</p>
         <h2 id="ferry-destination"></h2>
         <progress id="ferry-progress" max="1" aria-label="Crossing progress"></progress>
         <p id="ferry-status"></p>
+        <div id="ferry-helm" hidden>
+          <p id="ferry-throttle"></p>
+          <div class="helm-buttons">
+            <button id="ferry-slow" type="button">Slow</button>
+            <button id="ferry-ahead" type="button">Ahead</button>
+            <button id="ferry-port" type="button">Port</button>
+            <button id="ferry-starboard" type="button">Starboard</button>
+          </div>
+          <p class="helm-hint">W/S for throttle · A/D to steer · Docking assist at the pier</p>
+        </div>
         <div class="demo-transport">
           <button id="ferry-camera" type="button">Bow view</button>
+          <button id="ferry-pilot" class="primary" type="button">Take the helm</button>
           <button id="ferry-arrive" type="button">Skip to arrival</button>
           <button id="ferry-cancel" type="button">Back to departure</button>
         </div>

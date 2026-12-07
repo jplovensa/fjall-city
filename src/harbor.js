@@ -21,7 +21,7 @@ export function buildHarbor(world) {
   roof.twoSidedLighting=true;
   const light=p("Harbor warm architectural lighting",[1,.83,.54],.29);
   light.emissiveColor.set(.94,.69,.35);
-  const pool=p("Tideview reflective pool",[.025,.24,.24],.16);
+  const pool=p("Tideview reflective pool",[.038,.24,.235],.25);
   pool.metallic=0;
   const zincSeam=p("Villa roof seam",[.12,.17,.15],.58,.52);
   const glazing=p("Hillside reflective glazing",[.43,.57,.56],.16);
@@ -124,6 +124,19 @@ export function buildHarbor(world) {
       villas.box(mineral,px,(y+base)/2,pz,.63,y-base,.63);
     }
     villas.box(mineral,x+1.8,y-.145,z,16.7,.29,12.82);
+    // Stone courses wrap the exposed terrace edge instead of meeting the slope in a thin slab.
+    for(let course=0;course<3;course++){
+      const yy=y-.28-course*.235;
+      for(const s of [-1,1])villas.box(mineral,x-2.70-course*.12,yy,z+s*6.21,6.77,.212,.30);
+    }
+    for(let j=0;j<5;j++){
+      const cx=x+6.9+j*.57;
+      const zz=z-5.30;
+      villas.box(mineral,cx,y+.19,zz,.54,.38,.86);
+      const leafY=y+.42+.09*Math.sin(j*1.9);
+      villas.cylinder(moss,cx,leafY,zz,.28,.36,.22);
+      villas.cylinder(moss,cx-.08,leafY+.12,zz+.13,.21,.27,.18);
+    }
     rails(villas,q[1],q[2]);
     rails(villas,[x+6.05,y,z-6.5],q[1]);
     rails(villas,[x+6.05,y,z+6.5],q[2]);
@@ -138,20 +151,23 @@ export function buildHarbor(world) {
     }
     for(const h of [.10,3.06])villas.box(graphite,x+6.0,y+h,z,.142,.085,11.35);
     const fascia=style==="crest"?plaster:style==="contour"?roof:timber;
-    const lift=(t)=>style==="crest"? .78*Math.sin(t*Math.PI) : style==="contour"? .59*(1-t) : .36*t;
+    const lift=(t)=>style==="crest" ? 1.58*Math.sin(t*Math.PI)**1.24
+      : style==="contour" ? .48+.77*Math.sin(t*Math.PI*1.4)**2 : .31+.38*t;
+    const projection=t=>style==="crest"? 8.12+2.0*Math.sin(t*Math.PI)
+      : style==="contour"? 8.09+.88*Math.sin(t*Math.PI) : 8.65+.5*Math.sin(t*Math.PI);
     const eave=[];
     for(let j=0;j<=24;j++){
       const t=j/24;
       eave.push([[x-7.04,y+3.36+lift(t)*.46,z-7.28+t*14.56],
-        [x+8.10,y+3.20+lift(t),z-7.28+t*14.56]]);
+        [x+projection(t),y+3.36+lift(t),z-7.28+t*14.56]]);
     }
     const sheet=eave.flat(), indices=[];
     for(let j=0;j<24;j++) indices.push(j*2,j*2+2,j*2+1,j*2+1,j*2+2,j*2+3);
     villas.face(fascia,sheet,indices);
     villas.face(timber,sheet.map(p=>shift(p,-.18)),indices);
     const roofAt=(a,b)=>{
-      const t=(b+7.28)/14.56,f=(a+7.04)/15.14;
-      return y+3.36+lift(t)*.46+f*(-.16+lift(t)*.54)-.16;
+      const t=(b+7.28)/14.56,f=(a+7.04)/(projection(t)+7.04);
+      return y+3.36+lift(t)*(.46+.54*f)-.16;
     };
     for(const bx of [-6.22,6.0]) {
       const material=bx>0?glazing:plaster;
@@ -166,7 +182,35 @@ export function buildHarbor(world) {
       villas.face(plaster,[[x-6.19,y+3.045,z+bz],[x+6,y+3.045,z+bz],
         [x+6,roofAt(6,bz),z+bz],[x-6.19,roofAt(-6.19,bz),z+bz]],[0,1,2,0,2,3]);
     }
-    villas.tube(fascia,eave.map(p=>p[1]),.114);
+    villas.tube(fascia,eave.map(p=>p[1]),style==="crest"?.205:.137);
+    const edge=eave.map(p=>p[1]);
+    const fasciaFaces=[], fasciaIndices=[];
+    for(const [n,pt] of edge.entries()){
+      fasciaFaces.push(pt,shift(pt,style==="crest"?-.42:-.25));
+      if(n>0){const i=n*2;fasciaIndices.push(i-2,i-1,i,i-1,i+1,i);}
+    }
+    villas.face(fascia,fasciaFaces,fasciaIndices);
+    if(style==="crest"){
+      // Raking limestone buttresses leave the bay-facing glazing recessed.
+      for(const edge of [-1,1]){
+        villas.beam(mineral,[x+8.0,y-.16,z+edge*5.85],[x+6.43,y+3.49,z+edge*6.31],.58,.46);
+        villas.beam(brass,[x+7.63,y+1.42,z+edge*5.93],[x+6.63,y+3.46,z+edge*6.29],.047);
+      }
+    }
+    if(style==="contour"){
+      // Vertical timber fins shade the approach elevation, with the entry left open.
+      for(const side of [-1,1])for(let j=0;j<7;j++){
+        const xx=x+side*(1.43+j*.665);
+        villas.box(timber,xx,y+1.62,z+5.89,.075,3.20,.21);
+      }
+    }
+    if(style==="tideview"){
+      for(const side of [-1,1]){
+        villas.box(brass,x+9.78,y+1.62,z+side*6.13,.135,3.26,.135);
+      }
+      for(let j=0;j<13;j++)villas.beam(timber,[x+7.30,y+3.33,z-6+j],[x+9.88,y+3.33,z-6+j],.104,.073);
+      villas.beam(timber,[x+9.84,y+3.34,z-6.18],[x+9.84,y+3.34,z+6.18],.15,.13);
+    }
     if(style==="contour") {
       for(let seam=1;seam<eave.length-1;seam+=2) {
         const [a,b]=eave[seam];

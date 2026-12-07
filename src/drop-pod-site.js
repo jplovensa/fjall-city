@@ -33,12 +33,12 @@ export { loftLevel };
 export function podRooms(pod) {
   const z=pod.depth/2;
   const {bed,bathroom,lounge}=podFitout(pod);
-  const studio=pod.id==="studio";
+  const studio=pod.id==="studio", featured=pod.id==="p";
   const rooms = [
-    { label:"Veranda", eye:[4.3,4.05,z+10.05], target:[-2.7,pod.height*.34,.2], look:[0,1.42,-1.10], feet:[0,0,z+.78] },
-    { label:studio?"Studio kitchen":"Living area", eye:[.30,1.76,z-1.02],
+    { label:"Veranda", eye:featured?[4.8,2.35,z+7.8]:[4.3,4.05,z+10.05], target:featured?[.08,1.75,z-1.15]:[-2.7,pod.height*.34,.2], look:[0,1.42,-1.10], feet:[0,0,z+.78] },
+    { label:studio?"Studio kitchen":"Living area", eye:featured?[.26,1.66,z-.96]:[.30,1.76,z-1.02],
       target:lounge.focus,
-      feet:[.30,0,z-1.04], portraitFov:1.26 },
+      feet:[.30,0,z-1.04], walkFov:featured?.89:undefined,portraitFov:featured?1.06:1.26 },
   ];
   const target=[bed.x,bed.y+.52,bed.z+.10];
   if (pod.id==="v") {
@@ -47,12 +47,12 @@ export function podRooms(pod) {
     rooms.push({label:"Mezzanine",eye:[.83,loftLevel+1.62,-1.31],target,
       feet:[.81,loftLevel,-1.32],walkFov:1.06,portraitFov:1.36});
   } else {
-    rooms.push({label:"Bedroom",eye:[-.04,1.76,.70],target,feet:[-.04,0,.70],portraitFov:1.28});
+    rooms.push({label:"Bedroom",eye:featured?[.18,1.64,.95]:[-.04,1.76,.70],target,feet:[-.04,0,.70],portraitFov:featured?1.05:1.28});
   }
   const bathEntry=(bathroom.opening[0]+bathroom.opening[1])/2;
   const {vanity,shower}=bathroom;
-  rooms.push({label:"Bathroom",eye:[.26,1.71,bathEntry],feet:[-.22,0,bathEntry],
-    target:[vanity.x,1.19,vanity.z-.085],walkFov:1.08,portraitFov:1.41});
+  rooms.push({label:"Bathroom",eye:featured?[.18,1.62,bathEntry+.075]:[.26,1.71,bathEntry],feet:[-.22,0,bathEntry],
+    target:[vanity.x,1.29,vanity.z-.087],walkFov:featured?.98:1.08,portraitFov:featured?1.21:1.41});
   const showerEye=[bathroom.right-.31,1.62,shower.z+.16];
   rooms.push({label:"Shower",eye:showerEye,feet:[showerEye[0],0,showerEye[2]],
     target:[shower.x-.12,1.12,shower.z-.07],walkFov:1.19,portraitFov:1.49});

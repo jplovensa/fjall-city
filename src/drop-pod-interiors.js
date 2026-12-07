@@ -4,7 +4,7 @@ import { applyMaps } from "./render-materials.js";
 
 const upholstery = {
   m: { olive:[.22,.29,.18], linen:[.82,.75,.62] },
-  p: { olive:[.11,.27,.30], linen:[.77,.85,.80] },
+  p: { olive:[.17,.27,.23], linen:[.83,.79,.69] },
   s: { olive:[.49,.22,.12], linen:[.84,.75,.63] },
   studio: { olive:[.13,.18,.20], linen:[.86,.84,.76] },
   v: { olive:[.12,.23,.18], linen:[.79,.73,.61] },
@@ -45,7 +45,9 @@ export function makePodProps(scene, shadows, veil) {
           const mat=source.material.clone("Drop Pod / "+pod.id+" "+kind);
           const shade=upholstery[pod.id][kind];
           if (shade) mat.albedoColor.set(...shade);
-          if (!mat.bumpTexture) applyMaps(mat,/teak/i.test(kind)?"oak":"lab-weave",{maps:"n",repeat:3,normal:.24});
+          const wood=/teak/i.test(kind);
+          mat.roughness=wood?.58:.88;
+          if (!mat.bumpTexture) applyMaps(mat,wood?"oak":"lab-weave",{maps:"n",repeat:wood?1.8:3.4,normal:wood?.23:.19});
           finishes.set(key,mat);
         }
         copy.material=finishes.get(key);

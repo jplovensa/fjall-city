@@ -3,7 +3,7 @@ import { makeFerryTour } from "./ferry.js";
 import { bridgeViews, civicViews } from "./district-sites.js";
 import { coastalPoint, coastalViews } from "./coastal-estate-site.js";
 import { makePodAssemblyTour } from "./drop-pod-assembly-tour.js";
-import { pods, podPoint, podRooms, podFinishes } from "./drop-pod-site.js";
+import { pods, podPoint, podRooms, podFinishes, podFront } from "./drop-pod-site.js";
 import { makeLabConversations } from "./lab-conversations.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { visitStarts } from "./visit-starts.js";
@@ -104,7 +104,7 @@ export const collection = [
         description: "A teal and bronze entrance elevation with a daylight ribbon, recessed loading canopy and roof-mounted solar panels." },
       { ...shot("Production floor", [139, 11.0, 155.5], [135, 10.8, 156.0], [118, 10, 158.8], .94),
         description: "Follow bead handling, block moulding, board cutting and the GX-100 layup and press station." },
-      { ...shot("Material bench", [138, 10.42, 169], [136, 9.9, 171], [132.7, 8.87, 175.2], .83),
+      { ...shot("Material bench", [137.0, 9.82, 170.30], [135.9, 9.61, 171.7], [132.9, 8.97, 175.18], .76),
         description: "Look at the exposed EPS core and the facing layers of a GX-100 panel sample." },
       { ...shot("Assembly bay", [132.0, 10.4, 181.0], [131.3, 10.1, 179.0], [126.6, 8.83, 174.2], .85),
         description: "A demonstration bay for showing panel handling, alignment and the finished joint." },
@@ -133,9 +133,9 @@ export const collection = [
 ];
 
 const opening = [
-  { ...shot("The coast", [231, 79, -237], [194, 60, -196], [57, 5.8, -63], .84), duration: 4.5 },
-  { ...shot("Coastal Ribbon Estate", coastalPoint([40,49,132]), coastalPoint([57,38,103]), coastalPoint([5,9.8,-18]), .81), duration: 4.1 },
-  { ...shot("Coastal Hills Villas",[4,50,-267],[-26,43,-278],[-81,28,-316],.84),duration:3.7 },
+  { ...shot("Departure from Fjäll Harbor", [19, 8.8, -186], [16, 7.35, -202], [-5,3.5,-187], .82), duration:3.9 },
+  { ...shot("Coastal Ribbon Estate", [167,7.8,-258], [156,6.2,-286], [39,13.1,-407], .84), duration:5.1 },
+  { ...shot("Ribbon Pier",[153,5.2,-291],[146,5.1,-294],[64,10,-371],.80),duration:3.5 },
   { ...shot("Fjäll City Hall", [43, 24, 36], [34, 19, 28], [-4, 11, 0], .81), duration: 4.1 },
   { ...shot("Solara Tide", [167, 36, -154], [150, 26, -141], [137, 7.8, -108], .82), duration: 4.1 },
   { ...shot("Where it’s made", [179, 22, 141], [162, 18.1, 145], [134, 13.55, 165], .82), duration: 4.4 },
@@ -160,6 +160,8 @@ export function makeCollectionTour(ui, world, actions) {
   const conversations=makeLabConversations(ui,world,()=>visitor.clearInput(),openMaterial);
   let nearbyMaterial;
   let finishDemo;
+  let coastRequest=0;
+  let boarding=false;
   const visitor = makeVisitor(ui, world, {
     ...actions,
     isVisiting: () => actions.isVisiting() && !ferry.active() && !exhibit.active() && !lab.active() && !assembly.active() && !conversations.active() && !jobs.paused(),
@@ -212,7 +214,14 @@ export function makeCollectionTour(ui, world, actions) {
     ui[id].addEventListener("click", () => mobilePanel(""));
   }
 
-  function show(id = selection.id, index = 0, isJob = false, walk = isJob) {
+  function focus(active) {
+    ui.tour.dataset.focus=active?"true":"false";
+    ui["focus-view"].setAttribute("aria-pressed",String(active));
+    ui["focus-view"].textContent=active?"Show controls":"Focus view";
+  }
+  ui["focus-view"].addEventListener("click",()=>focus(ui.tour.dataset.focus!=="true"));
+
+  function show(id = selection.id, index = id==="factory"?2:0, isJob = false, walk = isJob) {
     const next = collection.find((entry) => entry.id === id);
     if (!next) return;
     finishDemo = undefined;
@@ -227,6 +236,11 @@ export function makeCollectionTour(ui, world, actions) {
     ui["mobile-tour-bar"].hidden = false;
     ui["collection-dock"].hidden = false;
     ui["tour-description"].hidden = false;
+    ui["focus-view"].hidden = isJob || !["harbor","coastal-estate","coastal-hills","drop-pods","bridge","factory"].includes(id);
+    if(id!==selection.id) focus(false);
+    ui.tour.dataset.closeup=String((id==="drop-pods"&&next.views[index].label!=="Veranda")||(id==="bridge"&&index===2));
+    world.setSheltered((id==="drop-pods"&&next.views[index].label!=="Veranda") || id==="factory"&&index!==0
+      || id==="coastal-estate"&&index>=4&&index<8);
     ui["factory-actions"].hidden = id !== "factory";
     ui["lab-actions"].hidden = id !== "lab";
     ui["place-job"].hidden = ["lab","drop-pods","bridge","coastal-estate","harbor","coastal-hills"].includes(id);
@@ -270,13 +284,31 @@ export function makeCollectionTour(ui, world, actions) {
     for (const button of choices.children) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.view) === view));
     }
-    return visitor.select(selected, visitStarts[selection.id][index], walk || undefined);
+    const selectedView=visitor.select(selected, visitStarts[selection.id][index], walk || undefined);
+    const request=++coastRequest;
+    if(["coastal-estate","coastal-hills","harbor"].includes(id)&&!world.coastReady){
+      if(id==="coastal-estate"){
+        ui["visit-status"].hidden=false;
+        ui["visit-status"].textContent="Loading Coastal Ribbon Estate…";
+      }
+      world.ensureCoast().then(()=>{
+        if(request===coastRequest&&id==="coastal-estate"&&ui["visit-status"].textContent.startsWith("Loading Coastal"))ui["visit-status"].hidden=true;
+      }).catch(()=>{
+        if(request===coastRequest&&id==="coastal-estate"){
+          ui["visit-status"].hidden=false;
+          ui["visit-status"].textContent="The estate couldn’t load. Select this stop to retry.";
+        }
+      });
+    }
+    return selectedView;
   }
 
   function openExhibit(kind, onResult) {
     if (!onResult) visitor.close();
     else visitor.clearInput();
     finishDemo = onResult;
+    world.setSheltered(true);
+    ui["focus-view"].hidden=true;
     ui["tour-description"].hidden = true;
     mobilePanel("");
     ui["mobile-tour-bar"].hidden = true;
@@ -354,15 +386,35 @@ export function makeCollectionTour(ui, world, actions) {
 
   function setBridgeDisplay(open) {
     world.setBridgeExploded(open);
+    ui["bridge-layer-caption"].hidden=!open;
     ui["bridge-layers"].setAttribute("aria-pressed", String(open));
     ui["bridge-layers"].textContent = open ? "Close deck cutaway" : "Separate deck layers";
   }
 
-  function boardFerry() {
-    const origin=selection.id==="harbor"?0:1;
+  async function boardFerry() {
+    if(boarding||ferry.active())return;
+    const origin=selection.id==="harbor"?0:1, request=coastRequest;
+    boarding=true;
+    ui["ferry-cross"].disabled=true;
+    ui["mobile-board"].disabled=true;
+    try {
+      await world.ensureCoast();
+    } catch {
+      if(request===coastRequest){
+        ui["visit-status"].hidden=false;
+        ui["visit-status"].textContent="The estate couldn’t load. Board again to retry.";
+      }
+      return;
+    } finally {
+      boarding=false;
+      ui["ferry-cross"].disabled=false;
+      ui["mobile-board"].disabled=false;
+    }
+    if(request!==coastRequest||!actions.isVisiting())return;
     visitor.close();
+    world.setSheltered(false);
     mobilePanel("");
-    for(const id of ["tour-description","collection-dock","mobile-tour-bar","walk-stick","walk-reticle"]) ui[id].hidden=true;
+    for(const id of ["tour-description","collection-dock","mobile-tour-bar","walk-stick","walk-reticle","focus-view","bridge-layer-caption"]) ui[id].hidden=true;
     ferry.open(origin);
   }
   ui["ferry-cross"].addEventListener("click",boardFerry);
@@ -414,20 +466,28 @@ export function makeCollectionTour(ui, world, actions) {
     openMaterial,
     openPodAssembly,
     renderMenu() { pose(collection[0].views[0], 0); },
-    renderTour(dt) {
+    renderTour(dt, ferryDt=dt) {
       if (jobs.paused() || conversations.active()) return;
-      if (ferry.active()) ferry.frame(dt);
+      if (ferry.active()) ferry.frame(ferryDt);
       else if (assembly.active()) assembly.frame(dt);
       else if (lab.active()) lab.frame(dt);
       else if (exhibit.active()) exhibit.frame(dt);
       else {
         visitor.frame(dt);
+        const state=visitor.walkState();
+        if(selection.id==="drop-pods"&&state){
+          world.setSheltered(pods.some(pod=>Math.abs(state.x-pod.origin[0])<pod.width/2-.48
+            && state.z<pod.origin[2]+podFront(pod) && state.z>pod.origin[2]-pod.depth/2));
+        }
         conversations.frame(selection.id === "lab" && Boolean(visitor.walkState()) && !ui.tour.dataset.panel);
         findExhibit();
         jobs.frame(dt);
       }
     },
     close() {
+      coastRequest++;
+      focus(false);
+      ui["focus-view"].hidden=true;
       ferry.close();
       jobs.close();
       lab.close();
@@ -440,6 +500,7 @@ export function makeCollectionTour(ui, world, actions) {
       visitor.close();
     },
     startIntro() {
+      world.ensureCoast().catch(()=>{});
       clockStart = performance.now();
       currentChapter = -1;
       ui["intro-veil"].style.opacity = "1";
@@ -455,6 +516,10 @@ export function makeCollectionTour(ui, world, actions) {
       while (local >= opening[chapter].duration) local -= opening[chapter++].duration;
       const entry = opening[chapter];
       const t = local / entry.duration;
+      if((chapter===1||chapter===2)&&!world.coastReady){
+        pose(opening[0],1);
+        return;
+      }
       pose(entry, t);
       if (currentChapter !== chapter) {
         currentChapter = chapter;

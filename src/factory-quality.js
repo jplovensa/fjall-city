@@ -1,3 +1,5 @@
+import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { architecturalModel } from "./architecture-kit.js";
 import { factory } from "./factory-site.js";
@@ -45,9 +47,17 @@ export function buildQualityBench({scene,shadows,factoryLights}) {
   model.sign("GX-100  /  QUALITY BENCH","Sample record",
     ["Inspect faces · Confirm layer order","Record sample ID and batch"],x,y+.42,z+.98,2.66,1.31,Math.PI,card);
   model.finish();
-  for(const lamp of factoryLights) lamp.includedOnlyMeshes.push(...model.root.getChildMeshes());
+  const specimens=model.root.getChildMeshes();
+  for(const lamp of factoryLights) lamp.includedOnlyMeshes.push(...specimens);
+  const task=new PointLight("GX-100 sample task lighting",new Vector3(x+1.3,y+2.4,z-1.25),scene);
+  task.includedOnlyMeshes=specimens;
+  task.range=5.2;
+  task.diffuse.set(1,.91,.78);
+  task.intensity=2.1;
+  for(const mesh of specimens) if(mesh.material?.maxSimultaneousLights) mesh.material.maxSimultaneousLights=5;
 
   function draw(step,progress) {
+    task.setEnabled(step>=0);
     const amount=step===1 ? Math.min(1,progress*3.4) : 0;
     for(const [i,part] of parts.entries()) part.position.y=i*.16*amount;
     gauge.setEnabled(step===0);

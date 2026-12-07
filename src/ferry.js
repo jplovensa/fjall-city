@@ -5,7 +5,6 @@ import { applyMaps, makePbr, setArchitecturalGlass } from "./render-materials.js
 import { cityHarbor, ferryRoute, islandHarbor } from "./harbor-sites.js";
 
 const ends=[cityHarbor,islandHarbor];
-const duration=18;
 const ease=t=>t*t*(3-2*t);
 
 export function buildFerry({scene,shadows}) {
@@ -91,90 +90,173 @@ export function buildFerry({scene,shadows}) {
 }
 
 export function makeFerryTour(ui,world,onExit) {
-  const points=Curve3.CreateCatmullRomSpline(ferryRoute.map(v=>Vector3.FromArray(v)),18).getPoints();
+  const points=Curve3.CreateCatmullRomSpline(ferryRoute.map(v=>Vector3.FromArray(v)),40).getPoints();
   const distances=[0];
   for(let i=1;i<points.length;i++) distances.push(distances[i-1]+Vector3.Distance(points[i-1],points[i]));
   const length=distances.at(-1);
   const pose=new Vector3(), forward=new Vector3(), eye=new Vector3(), aim=new Vector3();
+  const look=new Vector3(), ahead=new Vector3(), behind=new Vector3(), reveal=new Vector3(38,12.2,-403);
   const {ship,wake,foam}=world.ferry;
-  let sailing=false,origin=0,elapsed=0,deckView=false;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  const held=new Set();
+  let sailing=false,origin=0,travel=0,speed=0,throttle=1,offset=0,steering=0,clock=0;
+  let piloting=false,deckView=false,lastLabel="";
+  const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+  const easeTo=(from,to,dt,rate)=>from+(to-from)*(1-Math.exp(-dt*rate));
+  const endpoint=where=>where===0?0:length;
 
-  function place(distance,direction) {
-    const i=Math.max(1,distances.findIndex(n=>n>=distance));
-    const a=points[i-1],b=points[i];
-    Vector3.LerpToRef(a,b,(distance-distances[i-1])/(distances[i]-distances[i-1]),pose);
-    b.subtractToRef(a,forward).normalize().scaleInPlace(direction);
+  function sample(distance,result) {
+    const d=clamp(distance,0,length);
+    let low=1,high=distances.length-1;
+    while(low<high){
+      const middle=(low+high)>>1;
+      if(distances[middle]<d)low=middle+1;else high=middle;
+    }
+    Vector3.LerpToRef(points[low-1],points[low],(d-distances[low-1])/(distances[low]-distances[low-1]),result);
+  }
+  function place(distance,direction,leeway=0) {
+    sample(distance,pose);
+    sample(distance-2.3,behind);
+    sample(distance+2.3,ahead);
+    ahead.subtractToRef(behind,forward).normalize().scaleInPlace(direction);
+    pose.x-=forward.z*leeway;
+    pose.z+=forward.x*leeway;
     ship.position.copyFrom(pose);
-    ship.rotation.y=Math.atan2(-forward.x,-forward.z);
+    ship.rotation.y=Math.atan2(-forward.x,-forward.z)-steering*.085;
     wake.position.copyFrom(pose);
     wake.rotation.y=ship.rotation.y;
   }
-  function render() {
-    const t=Math.min(1,elapsed/duration),direction=origin===0?1:-1;
-    const progress=ease(t);
-    place(length*(origin===0?progress:1-progress),direction);
-    ship.rotation.z=reduced.matches?0:.018*Math.sin(elapsed*2.3);
-    ship.position.y=reduced.matches?0:.064*Math.sin(elapsed*2);
-    foam.alpha=.53*Math.min(1,t*12,(1-t)*18);
-    if(deckView || reduced.matches) {
-      eye.set(pose.x+forward.x*5.75,4.82,pose.z+forward.z*5.75);
-      aim.set(pose.x+forward.x*30,5.0,pose.z+forward.z*30);
+  function label(value){
+    if(value===lastLabel)return;
+    lastLabel=value;
+    ui["ferry-status"].textContent=value;
+  }
+  function render(dt=0) {
+    const t=travel/length,direction=origin===0?1:-1;
+    place(origin===0?travel:length-travel,direction,offset);
+    const lowMotion=reduced.matches;
+    ship.rotation.z=lowMotion?0:.011*Math.sin(clock*1.64)+steering*.026;
+    ship.position.y=lowMotion?0:.038*Math.sin(clock*1.92)*clamp(speed/5,0,1);
+    foam.alpha=.38*clamp(speed/11,0,1);
+    if(deckView || lowMotion) {
+      eye.set(pose.x+forward.x*6.1,3.89,pose.z+forward.z*6.1);
+      aim.set(pose.x+forward.x*32,5.1,pose.z+forward.z*32);
     } else {
-      const side=t*.68+.46;
-      eye.set(pose.x-forward.x*20-forward.z*side*15,10.7,pose.z-forward.z*20+forward.x*side*15);
-      aim.set(pose.x+forward.x*8,2.8,pose.z+forward.z*8);
+      eye.set(pose.x-forward.x*17-forward.z*10,8.35,pose.z-forward.z*17+forward.x*10);
+      aim.set(pose.x+forward.x*10,3.0,pose.z+forward.z*10);
+      if(origin===0){
+        const weight=ease(clamp((t-.36)/.25,0,1))*(1-ease(clamp((t-.79)/.20,0,1)));
+        ahead.set(pose.x+21,5.05,pose.z+11);
+        Vector3.LerpToRef(eye,ahead,weight*.81,eye);
+        Vector3.LerpToRef(aim,reveal,weight*.77,aim);
+      }
     }
-    world.camera.position.copyFrom(eye);
-    world.camera.fov=.88;
-    world.camera.setTarget(aim);
+    const factor=!dt||lowMotion?1:1-Math.exp(-dt*4.1);
+    Vector3.LerpToRef(world.camera.position,eye,factor,world.camera.position);
+    Vector3.LerpToRef(look,aim,factor,look);
+    world.camera.fov=easeTo(world.camera.fov,deckView?.81:.83,dt||1,5);
+    world.camera.setTarget(look);
     world.recenterLight(pose.x,pose.y,pose.z);
     ui["ferry-progress"].value=t;
-    ui["ferry-status"].textContent=t<.18?"Leaving the pier":t>.84?"Approaching the pier":"Crossing the coast";
+    ui["ferry-throttle"].textContent=Math.round(throttle*100)+"% throttle";
+    label(t>.921?"Docking assist":piloting ? (throttle===0?"Engines idle":"At the helm")
+      :t<.13?"Leaving the pier":t>.67?"Coastal Ribbon Estate ahead":"Crossing the coast");
+  }
+
+  function stop(){
+    sailing=false;
+    held.clear();
+    wake.setEnabled(false);
+    ship.rotation.z=0;
+    ship.position.y=0;
+    ui["ferry-panel"].hidden=true;
   }
   function close() {
-    if(sailing) place(origin===0?0:length,origin===0?1:-1);
-    escape();
-  }
-  function escape() {
-    sailing=false;
-    wake.setEnabled(false);
-    ui["ferry-panel"].hidden=true;
+    if(sailing)place(endpoint(origin),origin===0?1:-1);
+    stop();
   }
   function finish(arrived) {
     if(!sailing)return;
     const where=arrived?1-origin:origin;
-    place(where===0?0:length,arrived?(origin===0?1:-1):(where===0?1:-1));
-    ship.rotation.z=0;
-    escape();
+    const direction=origin===0?1:-1;
+    steering=0;
+    place(endpoint(where),direction);
+    stop();
     onExit(where);
+  }
+  function pilot(active){
+    piloting=active;
+    if(!piloting){throttle=1;held.clear();}
+    ui["ferry-pilot"].textContent=active?"Resume guided crossing":"Take the helm";
+    ui["ferry-helm"].hidden=!active;
+  }
+  function adjust(action){
+    if(action==="ahead")throttle=clamp(throttle+.25,0,1);
+    else if(action==="slow")throttle=clamp(throttle-.25,0,1);
   }
   ui["ferry-arrive"].addEventListener("click",()=>finish(true));
   ui["ferry-cancel"].addEventListener("click",()=>finish(false));
+  ui["ferry-pilot"].addEventListener("click",()=>pilot(!piloting));
   ui["ferry-camera"].addEventListener("click",()=>{
     deckView=!deckView;
     ui["ferry-camera"].textContent=deckView?"Wide view":"Bow view";
-    render();
   });
+  for(const action of ["ahead","slow","port","starboard"]){
+    const button=ui["ferry-"+action];
+    button.addEventListener("pointerdown",event=>{
+      button.setPointerCapture(event.pointerId);
+      held.add(action);
+    });
+    for(const type of ["pointerup","pointercancel","lostpointercapture"])
+      button.addEventListener(type,()=>held.delete(action));
+    button.addEventListener("click",()=>adjust(action));
+  }
+  const code={KeyW:"ahead",ArrowUp:"ahead",KeyS:"slow",ArrowDown:"slow",KeyA:"port",ArrowLeft:"port",KeyD:"starboard",ArrowRight:"starboard"};
+  window.addEventListener("keydown",event=>{
+    const action=code[event.code];
+    if(!action||!sailing||!piloting)return;
+    event.preventDefault();
+    if(!event.repeat)adjust(action);
+    held.add(action);
+  });
+  window.addEventListener("keyup",event=>held.delete(code[event.code]));
+  window.addEventListener("blur",()=>held.clear());
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)held.clear();});
+
   return {
     close,finish,active:()=>sailing,
     open(from){
       origin=from;
-      elapsed=0;
+      travel=0; speed=0; offset=0; steering=0; clock=0; lastLabel="";
+      throttle=1;
       deckView=reduced.matches;
       sailing=true;
+      pilot(false);
       wake.setEnabled(true);
       ui["ferry-destination"].textContent="Sailing to "+ends[1-origin].title;
       ui["ferry-panel"].hidden=false;
       ui["ferry-camera"].hidden=reduced.matches;
       ui["ferry-camera"].textContent=deckView?"Wide view":"Bow view";
-      ui["ferry-arrive"].focus({preventScroll:true});
+      ui["ferry-pilot"].focus({preventScroll:true});
       render();
     },
     frame(dt){
-      elapsed+=dt;
-      if(elapsed>=duration)finish(true);
-      else render();
+      clock+=dt;
+      const slices=Math.max(1,Math.ceil(dt/.025)), step=dt/slices;
+      for(let i=0;i<slices;i++){
+        const remaining=length-travel;
+        const docking=remaining<13;
+        const drive=piloting&&!docking?throttle:1;
+        const cap=Math.min(13.8,Math.sqrt(6.2*remaining)+.28);
+        speed=easeTo(speed,cap*drive,step,speed<cap*drive?1.55:2.85);
+        const range=Math.min(5.2,Math.max(0,Math.min(travel-27,remaining-39)*.22));
+        const rudder=!piloting||docking?0:(held.has("starboard")?1:0)-(held.has("port")?1:0);
+        steering=easeTo(steering,rudder,step,3.1);
+        offset=clamp(easeTo(offset,rudder===0?0:offset,step,2.3)+steering*step*2.7,-range,range);
+        travel=Math.min(length,travel+speed*step);
+      }
+      if(travel>=length-.035)finish(true);
+      else render(dt);
     },
   };
 }

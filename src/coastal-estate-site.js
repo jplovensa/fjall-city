@@ -8,6 +8,8 @@ const [east,,south]=coastalPoint([116,0,134]);
 export const coastalBounds = [west,north,east,south];
 
 const views = [
+  {label:"Bay approach",desktopOffset:.13,eye:[143,11.2,124],target:[17,13,-14],feet:[60,2.82,56],
+    description:"From the bay, the white ribbons frame the glazed terraces while the hillside villas step up the ridge."},
   {label:"Estate aerial",desktopOffset:.13,eye:[48,62,178],target:[7,12,-9],feet:[60,2.82,56]},
   {label:"Arrival court",eye:[46,8,61],target:[58,5,46],feet:[80,3.07,60]},
   {label:"Seafront elevation",eye:[107,35,-128],target:[8,11,-16],feet:[50,2.48,49]},

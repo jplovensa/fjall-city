@@ -28,6 +28,8 @@ import { MeshoptCompression } from "@babylonjs/core/Meshes/Compression/meshoptCo
 
 import { vehicles } from "./driver.js";
 
+import { buildClearCoastalSky } from "./coastal-sky.js";
+import { finishCoastalEstate } from "./launch-lighting.js";
 import { buildMaterialsLab } from "./materials-lab.js";
 import { buildCampus } from "./campus.js";
 import { buildHarbor } from "./harbor.js";
@@ -45,8 +47,8 @@ export function makeWorld(canvas) {
   const engine = new Engine(canvas, true, { stencil: true, powerPreference: "high-performance" });
   const mobile = matchMedia("(pointer: coarse)").matches;
   const software = /swiftshader|llvmpipe|software/i.test(engine.getGlInfo().renderer);
-  const maxPixelRatio = software ? 1 : mobile ? 1.5 : 2;
-  const maxRenderPixels = software ? 1920 * 1080 : mobile ? 2560 * 1080 : 2560 * 1600;
+  const maxPixelRatio = software ? 1 : mobile ? 1.40 : 1.90;
+  const maxRenderPixels = software ? 1920 * 1080 : mobile ? 1920 * 1080 : 2560 * 1440;
   const resize = () => {
     const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
     const pixelRatio = Math.min(window.devicePixelRatio || 1, maxPixelRatio, Math.sqrt(maxRenderPixels / area));
@@ -56,10 +58,10 @@ export function makeWorld(canvas) {
   resize();
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
-  scene.clearColor = new Color4(.72, .78, .83, 1);
+  scene.clearColor = new Color4(.69, .79, .84, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogColor = new Color3(.72, .78, .83);
-  scene.fogDensity = .00125;
+  scene.fogColor = new Color3(.68, .78, .82);
+  scene.fogDensity = .00102;
   scene.skipPointerMovePicking = true;
   scene.skipPointerDownPicking = true;
   scene.skipPointerUpPicking = true;
@@ -67,25 +69,25 @@ export function makeWorld(canvas) {
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
   scene.imageProcessingConfiguration.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
   // Match the ACES presentation used in SECHA City's walkable neighbourhood.
-  scene.imageProcessingConfiguration.exposure = 1.16;
-  scene.imageProcessingConfiguration.contrast = 1.10;
+  scene.imageProcessingConfiguration.exposure = 1.07;
+  scene.imageProcessingConfiguration.contrast = 1.06;
 
   const camera = new FreeCamera("Camera", new Vector3(68, 24, 48), scene);
   camera.setTarget(new Vector3(-5, 7, -7));
   camera.minZ = .07;
   camera.maxZ = 5800;
   camera.fov = .89;
-  const sun = new DirectionalLight("Coastal sun", new Vector3(-.51, -.76, -.40).normalize(), scene);
+  const sun = new DirectionalLight("Coastal sun", new Vector3(-.53, -.65, -.55).normalize(), scene);
   sun.position = new Vector3(-105, 130, 51);
-  sun.intensity = 2.08;
-  sun.diffuse = new Color3(1, .94, .85);
+  sun.intensity = 2.23;
+  sun.diffuse = new Color3(1, .91, .78);
   sun.shadowMinZ = .4;
   sun.shadowMaxZ = 215;
   sun.shadowFrustumSize = 115;
   const fill = new HemisphericLight("Skylight", new Vector3(0, 1, -.3), scene);
-  fill.intensity = .63;
-  fill.diffuse = new Color3(.79, .89, 1);
-  fill.groundColor = new Color3(.37, .33, .25);
+  fill.intensity = .77;
+  fill.diffuse = new Color3(.85, .94, 1);
+  fill.groundColor = new Color3(.45, .38, .28);
 
   const lowDetail = mobile || software;
   const desktop = !lowDetail;
@@ -98,7 +100,7 @@ export function makeWorld(canvas) {
     shadows.filteringQuality = desktop ? ShadowGenerator.QUALITY_MEDIUM : ShadowGenerator.QUALITY_LOW;
     shadows.bias = .001;
     shadows.normalBias = .024;
-    shadows.darkness = .23;
+    shadows.darkness = .24;
   }
   if (cachedShadows) shadows.getShadowMap().refreshRate = 0;
   if (cascades) {
@@ -111,17 +113,12 @@ export function makeWorld(canvas) {
 
   const reflection = new HDRCubeTexture(assets + "coastal-light.hdr", scene, 128, false, true, false, true);
   scene.environmentTexture = reflection;
-  scene.environmentIntensity = .88;
-  const sky = new HDRCubeTexture(assets + "coastal-clouds.hdr", scene, lowDetail ? 128 : 256, false, false, false, false);
-  const skybox = scene.createDefaultSkybox(sky, true, 4800, 0, false);
-  if (skybox) {
-    skybox.applyFog = false;
-    skybox.material.primaryColor?.set(.92, .96, 1.0);
-  }
+  scene.environmentIntensity = .76;
+  buildClearCoastalSky(scene);
   if (desktop && SSAO2RenderingPipeline.IsSupported) {
     const ambientOcclusion = new SSAO2RenderingPipeline("Architectural contact shadows", scene,
       { ssaoRatio: .5, blurRatio: .75 }, [camera]);
-    ambientOcclusion.totalStrength = .63;
+    ambientOcclusion.totalStrength = .48;
     ambientOcclusion.radius = .7;
     ambientOcclusion.base = .24;
     ambientOcclusion.maxZ = 88;
@@ -141,11 +138,18 @@ export function makeWorld(canvas) {
     sun.position.set(x - direction.x * 99, y - direction.y * 99, z - direction.z * 99);
     if (cachedShadows) shadows.getShadowMap().resetRefreshCounter();
   };
-  return { engine, scene, camera, shadows, lowDetail, recenterLight, resize };
+  let sheltered = false;
+  function updateLight(dt) {
+    const exposure = scene.imageProcessingConfiguration.exposure;
+    scene.imageProcessingConfiguration.exposure = exposure+((sheltered?1.17:1.07)-exposure)*(1-Math.exp(-dt*2.8));
+  }
+  return { engine, scene, camera, shadows, lowDetail, recenterLight, resize, updateLight,
+    setSheltered: value=>{sheltered=value;} };
+
 }
 
-async function loadFurnishedSites(scene) {
-  const buildings = await Promise.all(Object.values(showroomSites).map(async ({ asset, version, layers = [], plots, scale = 1 }) => {
+async function loadFurnishedSites(scene,sites) {
+  const buildings = await Promise.all(sites.map(async ({ asset, version, layers = [], plots, scale = 1 }) => {
     const containers = await Promise.all([asset, ...layers].map(name => LoadAssetContainerAsync(assets + name + ".glb" + (version ? "?v=" + version : ""), scene)));
     const placements = plots.map(([x, y, z, yaw], index) => {
       const placement = new TransformNode(asset + " · plot " + (index + 1), scene);
@@ -173,7 +177,7 @@ export async function loadWorld(world, progress) {
     SceneLoader.ImportMeshAsync("", assets, "fjall-city.glb?v=runtime-crowd", scene, progress),
     SceneLoader.ImportMeshAsync("", assets, "fjall-gt.glb", scene),
     SceneLoader.ImportMeshAsync("", assets, "veil-of-light.glb", scene),
-    loadFurnishedSites(scene),
+    loadFurnishedSites(scene,Object.entries(showroomSites).filter(([id])=>id!=="coastal-estate").map(([,site])=>site)),
     SceneLoader.ImportMeshAsync("", assets, "campus-furnishings.glb?v=office-layout", scene),
   ]);
   const waterMaterials = [];
@@ -189,12 +193,12 @@ export async function loadWorld(world, progress) {
     const pool = /^(Pool water|Reflecting pool)$/i.test(mesh.material?.name ?? "");
     if (ocean || lake || pool) {
       const material = new PBRMaterial(mesh.name + " reflections", scene);
-      material.albedoColor = ocean ? new Color3(.025, .16, .22)
-        : pool ? new Color3(.034, .22, .23) : new Color3(.044, .23, .20);
-      material.roughness = ocean ? .28 : pool ? .14 : .19;
+      material.albedoColor = ocean ? new Color3(.031, .19, .247)
+        : pool ? new Color3(.034, .22, .23) : new Color3(.038, .19, .19);
+      material.roughness = ocean ? .34 : pool ? .21 : .27;
       material.metallic = 0;
       material.indexOfRefraction = 1.333;
-      material.environmentIntensity = 1.15;
+      material.environmentIntensity = ocean?.77:.87;
       material.directIntensity = .62;
       material.metallicF0Factor = 1.0;
       material.backFaceCulling = false;
@@ -205,13 +209,13 @@ export async function loadWorld(world, progress) {
       for (let index = 0; index < positions.length; index += 3) {
         point.set(positions[index], positions[index + 1], positions[index + 2]);
         Vector3.TransformCoordinatesToRef(point, transform, point);
-        const scale = pool ? .72 : 7;
+        const scale = pool ? .95 : 11.8;
         uv[index / 3 * 2] = point.x / scale;
         uv[index / 3 * 2 + 1] = point.z / scale;
       }
       mesh.setVerticesData(VertexBuffer.UVKind, uv);
       material.bumpTexture = ripple.clone();
-      material.bumpTexture.level = .25;
+      material.bumpTexture.level = ocean?.29:.20;
       waterMaterials.push(material);
       mesh.material = material;
     } else {
@@ -224,6 +228,25 @@ export async function loadWorld(world, progress) {
   }
 
   refineCityMaterials(city.meshes, shadows);
+  let coastPromise;
+  let coastPlants=[];
+  let nearbyCoast;
+  world.coastReady=false;
+  world.ensureCoast=()=>{
+    if(coastPromise)return coastPromise;
+    coastPromise=loadFurnishedSites(scene,[showroomSites["coastal-estate"]]).then(meshes=>{
+      for(const mesh of meshes){
+        mesh.isPickable=false;
+        mesh.receiveShadows=true;
+        mesh.freezeWorldMatrix();
+        if(!/^(?:Scrub|Palm)/.test(mesh.material?.name??"")&&!mesh.material?.needAlphaBlending())shadows?.addShadowCaster(mesh);
+      }
+      finishCoastalEstate(meshes,shadows);
+      coastPlants=meshes.filter(mesh=>/^Scrub/.test(mesh.material?.name??""));
+      world.coastReady=true;
+    }).catch(error=>{coastPromise=undefined;throw error;});
+    return coastPromise;
+  };
   world.factoryLights = buildFactory(world);
   const furnitureFinishes = new Set(interiors.meshes.map(mesh => mesh.material).filter(Boolean));
   for(const material of furnitureFinishes) {
@@ -275,14 +298,23 @@ export async function loadWorld(world, progress) {
   gate.setEnabled(false);
 
   return {
-    root, gate, updateVegetation,
+    root, gate,
+    updateVegetation() {
+      updateVegetation();
+      const cam=world.camera.position;
+      const near=Math.hypot(cam.x-12,cam.z+403)<(world.lowDetail?170:210);
+      if(nearbyCoast!==near&&coastPlants.length){
+        for(const mesh of coastPlants)mesh.setEnabled(near);
+        nearbyCoast=near;
+      }
+    },
     setCockpit(active) {
       if (shellGlass instanceof AbstractMesh) shellGlass.isVisible = !active;
     },
     updateWater(elapsed) {
       for (const material of waterMaterials) {
-        material.bumpTexture.uOffset = elapsed * .011;
-        material.bumpTexture.vOffset = elapsed * .006;
+        material.bumpTexture.uOffset = elapsed * .009;
+        material.bumpTexture.vOffset = elapsed * .004;
       }
     },
     setVehicle(vehicle) {

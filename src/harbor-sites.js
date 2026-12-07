@@ -37,7 +37,7 @@ export const harborViews = [
   {label:"Harbor approach",eye:[21,16,-175],target:[-8,3.9,-184],feet:[-8.8,3.87,-165]},
   {label:"Departure pier",eye:[15,11,-203],target:[-5,3.2,-187],feet:cityHarbor.feet},
 ];
-export const ribbonPierView = {label:"Ribbon Pier",eye:[162,13,-303],target:[140,3.55,-293],feet:islandHarbor.feet,
+export const ribbonPierView = {label:"Ribbon Pier",eye:[155,6.15,-291],target:[56,10,-378],feet:islandHarbor.feet,
   description:"The ferry lands at Ribbon Pier on the east shore. Walk ashore or head up to the hillside villas."};
 
 export const hills = [
@@ -77,9 +77,10 @@ export const hillBlocks=hills.flatMap(({x,y,z})=>[
   [x-4.8,y,z-4.75,x-1.4,y+.94,z-3.65],
   [x+.8,y,z-2.3,x+2.85,y+.62,z-1.13],
   [x+3.88,y,z-4.68,x+5.31,y+.81,z-3.48],
+  [x+6.58,y,z-5.73,x+9.49,y+.62,z-4.87],
 ]);
 export const hillViews=[
-  {label:"Hillside aerial",eye:[-18,59,-240],target:[-82,28,-315],feet:[-46,24.15,-295.9],
+  {label:"Hillside aerial",eye:[-21,48,-249],target:[-76,27,-315],desktopOffset:.12,feet:[-46,24.15,-295.9],
     description:"Three villas sit at different elevations on the same ridge. Walk the terraces to see where each floor steps away from the hill."},
   ...hills.map(({x,y,z,title})=>({label:title,eye:[x+19,y+7,z+16],target:[x+4.3,y+1.45,z-1.8],
     feet:[x+.25,y,z+3.1]})),
