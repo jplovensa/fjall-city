@@ -1,3 +1,4 @@
+import { harborViews, hillViews } from "./harbor-sites.js";
 import { bridgeViews, civicViews } from "./district-sites.js";
 import { coastalViews } from "./coastal-estate-site.js";
 import { pods, podPoint, podRooms } from "./drop-pod-site.js";
@@ -37,6 +38,8 @@ export const visitStarts = {
   workers: campusStarts("workers"),
   hall: districtStarts("hall", civicViews),
   "coastal-estate": districtStarts("coastal-estate", coastalViews),
+  harbor: districtStarts("harbor", harborViews),
+  "coastal-hills": districtStarts("coastal-hills", hillViews),
   bridge: districtStarts("bridge", bridgeViews),
   shelter: roomStarts("shelter"),
   veil: [

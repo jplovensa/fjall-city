@@ -45,6 +45,7 @@ function setMode(next) {
   mode = next;
   document.body.dataset.view = mode;
   ui["jobs-link"].hidden = mode !== "tour" && mode !== "play";
+  ui["ferry-link"].hidden = mode === "intro";
 }
 
 function hideDriving() {
@@ -370,6 +371,10 @@ function connectControls() {
     collectionTour.openJobs();
   };
   ui["jobs-open"].addEventListener("click", openJobs);
+  ui["ferry-link"].addEventListener("click",()=>{
+    if(mode!=="tour") showTour("harbor");
+    collectionTour.openFerry();
+  });
   ui["jobs-link"].addEventListener("click", openJobs);
   ui["collection-link"].addEventListener("click", showTour);
   ui["replay-intro"].addEventListener("click", playIntro);
@@ -451,6 +456,7 @@ try {
   document.body.classList.add("ready");
   ui.explore.disabled = false;
   ui["jobs-open"].disabled = false;
+  ui["ferry-link"].disabled = false;
   ui["materials-link"].disabled = false;
   ui["drop-pods-link"].disabled = false;
   ui.load.hidden = true;
@@ -461,7 +467,7 @@ try {
     showTour("drop-pods");
     if (params.get("assembly") === "1") collectionTour.openPodAssembly();
   } else if (visitLink === "landmark") showTour("coastal-estate");
-  else if (["hall","coastal-estate","bridge","office","factory"].includes(visitLink)) showTour(visitLink);
+  else if (["hall","coastal-estate","coastal-hills","harbor","bridge","office","factory"].includes(visitLink)) showTour(visitLink);
   else if (labLink === "ror" || labLink === "bemmels") {
     showTour("lab");
     collectionTour.openMaterial(labLink);

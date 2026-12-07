@@ -77,6 +77,10 @@ The source folder contains the furnished viewer exports `shelter.glb` and `fores
 
 Regenerate the estate GLB and its walkthrough geometry with `tools/pack-coastal-estate.mjs`. It uses the OpenSKP reader from an installed package or the module path in `COASTAL_SKP_READER`.
 
+## Harbor and hillside villas
+
+Open **Fjäll Harbor** and board the ferry to **Ribbon Pier**. The crossing can run in either direction and ends in a pier walkthrough. Switch between the wide camera and the bow view, skip to the destination, or use Escape to return to departure. On the island, **Coastal Hills Villas** opens the ridge walk and the three furnished villa viewpoints. The render and walk surfaces use the same pier and ridge geometry.
+
 ## Campus furnishings
 
 Build the campus desks, workbenches, conference table and prototype island in Blender. Pack them alongside the existing Veil of Light furnishings and the licensed mesh task chair.

@@ -16,6 +16,7 @@
       <span>FJÄLL CITY</span>
     </button>
     <div class="actions">
+      <button id="ferry-link" disabled type="button">Ferry</button>
       <button id="jobs-link" hidden type="button">Jobs</button>
       <button id="collection-link" hidden type="button">Collection</button>
       <button id="view" hidden type="button">Cockpit <kbd>C</kbd></button>
@@ -72,6 +73,11 @@
           <button id="lab-bemmels" type="button">Explore BEMMELS</button>
         </div>
         <button id="place-job" type="button">Play building job</button>
+        <div id="harbor-actions" class="factory-actions" hidden>
+          <button id="ferry-cross" class="primary" type="button">Board ferry</button>
+          <button id="hill-link" type="button">Explore hillside villas</button>
+          <button id="ribbon-pier-link" type="button">Go to Ribbon Pier</button>
+        </div>
         <div id="bridge-actions" class="factory-actions" hidden>
           <button id="bridge-layers" type="button" aria-pressed="false">Separate deck layers</button>
         </div>
@@ -81,6 +87,17 @@
           <button id="demo-assembly" type="button">Watch panel assembly</button>
         </div>
       </div>
+      <section id="ferry-panel" class="panel ferry-panel" aria-labelledby="ferry-destination" hidden>
+        <p class="kicker">Fjäll City ferry</p>
+        <h2 id="ferry-destination"></h2>
+        <progress id="ferry-progress" max="1" aria-label="Crossing progress"></progress>
+        <p id="ferry-status"></p>
+        <div class="demo-transport">
+          <button id="ferry-camera" type="button">Bow view</button>
+          <button id="ferry-arrive" type="button">Skip to arrival</button>
+          <button id="ferry-cancel" type="button">Back to departure</button>
+        </div>
+      </section>
       <section id="pod-assembly" class="panel factory-demo" aria-labelledby="pod-assembly-title" hidden>
         <div class="demo-header">
           <p class="kicker">V-Grade assembly</p>
@@ -190,6 +207,7 @@
       <div id="mobile-tour-bar" class="mobile-tour-bar" hidden>
         <button id="mobile-walk" type="button" aria-pressed="false">Walk</button>
         <button id="mobile-places" type="button" aria-expanded="false" aria-controls="collection-dock">Places</button>
+        <button id="mobile-board" type="button" class="primary" hidden>Board ferry</button>
         <button id="mobile-views" type="button" aria-expanded="false" aria-controls="tour-description">Views</button>
       </div>
       <nav id="collection-dock" class="panel collection-dock" aria-label="Fjäll collection">

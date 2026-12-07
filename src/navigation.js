@@ -1,3 +1,4 @@
+import { cityPiers, hillDecks, cityPierBlocks, hillBlocks, islandPiers, islandPierBlocks } from "./harbor-sites.js";
 import { pods, podTriangles, podWalls } from "./drop-pod-site.js";
 import { campusObstacles, campusTriangles } from "./campus-site.js";
 import { bridgeDecks, bridgeBlocks, civicDecks, civicBlocks, surface } from "./district-sites.js";
@@ -61,7 +62,9 @@ export class CityNavigation {
     this.podBlocks = Float32Array.from(pods.flatMap(podWalls).flatMap(([x0,y0,z0,x1,y1,z1]) => [x0,-z1,y0,x1,-z0,y1]));
     this.districts = Object.fromEntries(Object.entries({
       hall:[civicDecks,civicBlocks], bridge:[bridgeDecks,bridgeBlocks],
+      harbor:[cityPiers,cityPierBlocks], "coastal-hills":[hillDecks,hillBlocks],
     }).map(([id,[decks,blocks]])=>[id,{floor:new TriangleSurface(surface(decks)),blocks:walkBlocks(blocks)}]));
+    this.islandPier = {floor:new TriangleSurface(surface(islandPiers)),blocks:walkBlocks(islandPierBlocks)};
     this.campusFloor = new TriangleSurface(campusTriangles());
     const originalBlocks = new Float32Array(buffer, 12 + (drive + walk) * 4, blocks);
     const obstacles = [...factoryObstacles, ...campusObstacles].flatMap(([x0, y0, z0, x1, y1, z1]) => [x0, -z1, y0, x1, -z0, y1]);
@@ -82,6 +85,8 @@ export class CityNavigation {
       const height = floor.height(x, -z, ceiling);
       if (height !== null) return height;
     }
+    const landing = this.islandPier.floor.height(x, -z, ceiling);
+    if (landing !== null) return landing;
     const pods = this.podFloor.height(x, -z, ceiling);
     if (pods !== null) return pods;
     const campus = this.campusFloor.height(x, -z, ceiling);

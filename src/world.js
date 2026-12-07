@@ -30,6 +30,8 @@ import { vehicles } from "./driver.js";
 
 import { buildMaterialsLab } from "./materials-lab.js";
 import { buildCampus } from "./campus.js";
+import { buildHarbor } from "./harbor.js";
+import { buildFerry } from "./ferry.js";
 import { buildCivicDistrict } from "./civic-district.js";
 import { buildFactory } from "./factory.js";
 import { buildVegetation } from "./vegetation.js";
@@ -232,6 +234,8 @@ export async function loadWorld(world, progress) {
   Object.assign(world, buildDropPods(world, veil));
   world.materialExhibits = buildMaterialsLab(world);
   world.setBridgeExploded = buildCivicDistrict(world);
+  buildHarbor(world);
+  world.ferry=buildFerry(world);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();
 

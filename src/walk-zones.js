@@ -1,3 +1,4 @@
+import { cityHarborBounds, hillBounds, islandPierBounds } from "./harbor-sites.js";
 import { bridgeBounds, civicBounds } from "./district-sites.js";
 import { coastalBounds, coastalOrigin } from "./coastal-estate-site.js";
 import { podBounds } from "./drop-pod-site.js";
@@ -8,7 +9,9 @@ import { TriangleSurface } from "./navigation.js";
 const podZone = { bounds: podBounds, siteFloor: true, minHeight: 4.95 };
 const builtZones = {
   "drop-pods":podZone, hall:{bounds:civicBounds,siteFloor:true},
-  bridge:{bounds:bridgeBounds,siteFloor:true}, "coastal-estate":{bounds:coastalBounds,detailedWalls:true,origin:coastalOrigin,minHeight:1.8},
+  bridge:{bounds:bridgeBounds,siteFloor:true}, harbor:{bounds:cityHarborBounds,siteFloor:true},
+  "coastal-hills":{bounds:hillBounds,siteFloor:true},
+  "coastal-estate":{bounds:[coastalBounds[0],coastalBounds[1],islandPierBounds[2],coastalBounds[3]],detailedWalls:true,origin:coastalOrigin,minHeight:1.8},
 };
 const getZone = id => builtZones[id] ?? zones[id];
 export const usesSiteFloor = id => getZone(id).siteFloor === true;
@@ -99,6 +102,7 @@ export class WalkZone {
     const config = getZone(id);
     this.district = id === "drop-pods" ? {floor:city.podFloor,blocks:city.podBlocks} : city.districts[id];
     this.bounds = config.bounds;
+    this.pier = id === "coastal-estate" ? city.islandPier : undefined;
     this.detailedWalls = config.detailedWalls;
     this.pool = config.pool;
     this.minHeight = config.minHeight ?? -Infinity;
@@ -138,6 +142,7 @@ export class WalkZone {
     const floor = this.ground(x, z, height + up);
     if (floor === null || floor < Math.max(this.minHeight, height - down) ||
         (!this.detailedWalls && this.city.blocksWalking(x, floor, z, RADIUS, this.district?.blocks)) ||
+        (this.pier && this.city.blocksWalking(x, floor, z, RADIUS, this.pier.blocks)) ||
         this.walls?.hits(x-this.origin[0], this.origin[2]-z, floor-this.origin[1])) return null;
     return floor;
   }

@@ -1,3 +1,5 @@
+import { ribbonPierView } from "./harbor-sites.js";
+
 // The source model keeps its metre scale, authored coast and residence spacing.
 export const coastalOrigin = [20,0,-410];
 export const coastalPoint = ([x,y,z]) => [x+coastalOrigin[0],y+coastalOrigin[1],z+coastalOrigin[2]];
@@ -15,6 +17,6 @@ const views = [
   {label:"Arrival wing",eye:[49,4.47,39],target:[55,4.38,32],feet:[49,2.8,39]},
 ];
 
-export const coastalViews = views.map(({eye,target,feet,...view})=>({
+export const coastalViews = [...views.map(({eye,target,feet,...view})=>({
   ...view, eye:coastalPoint(eye), target:coastalPoint(target), feet:coastalPoint(feet),
-}));
+})),ribbonPierView];

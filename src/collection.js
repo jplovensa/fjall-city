@@ -1,3 +1,5 @@
+import { harborViews, hillViews } from "./harbor-sites.js";
+import { makeFerryTour } from "./ferry.js";
 import { bridgeViews, civicViews } from "./district-sites.js";
 import { coastalPoint, coastalViews } from "./coastal-estate-site.js";
 import { makePodAssemblyTour } from "./drop-pod-assembly-tour.js";
@@ -42,6 +44,16 @@ export const collection = [
     id: "coastal-estate", title: "Coastal Ribbon Estate", category: "Fjäll Group bespoke estate",
     description: "Four furnished residences follow a coastal headland, linking ribbon façades and solar roofs with terraced arrival roads.",
     views: districtShots(coastalViews),
+  },
+  {
+    id:"harbor",title:"Fjäll Harbor",category:"Main city ferry terminal",
+    description:"Walk down to the quay and take the ferry to Ribbon Pier.",
+    views:districtShots(harborViews),
+  },
+  {
+    id:"coastal-hills",title:"Coastal Hills Villas",category:"Coastal Ribbon Estate",
+    description:"Follow the ridge walk between three hillside villas. Raised floors and stepped terraces follow the slope and look out across the bay.",
+    views:districtShots(hillViews),
   },
   {
     id: "bridge", title: "Lagoon Bridge Station", category: "EPS + lightweight steel",
@@ -123,6 +135,7 @@ export const collection = [
 const opening = [
   { ...shot("The coast", [231, 79, -237], [194, 60, -196], [57, 5.8, -63], .84), duration: 4.5 },
   { ...shot("Coastal Ribbon Estate", coastalPoint([40,49,132]), coastalPoint([57,38,103]), coastalPoint([5,9.8,-18]), .81), duration: 4.1 },
+  { ...shot("Coastal Hills Villas",[4,50,-267],[-26,43,-278],[-81,28,-316],.84),duration:3.7 },
   { ...shot("Fjäll City Hall", [43, 24, 36], [34, 19, 28], [-4, 11, 0], .81), duration: 4.1 },
   { ...shot("Solara Tide", [167, 36, -154], [150, 26, -141], [137, 7.8, -108], .82), duration: 4.1 },
   { ...shot("Where it’s made", [179, 22, 141], [162, 18.1, 145], [134, 13.55, 165], .82), duration: 4.4 },
@@ -136,6 +149,11 @@ export function makeCollectionTour(ui, world, actions) {
   let clockStart;
   const total = opening.reduce((value, item) => value + item.duration, 0);
   const camera = world.camera;
+  const dockIndex=coastalViews.length-1;
+  const ferry=makeFerryTour(ui,world,where=>{
+    show(where===0?"harbor":"coastal-estate",where===0?1:dockIndex,false,true);
+    ui["ferry-link"].focus({preventScroll:true});
+  });
   const exhibit = makeFactoryExhibit(ui, world);
   const lab = makeMaterialsLabTour(ui, world);
   const assembly = makePodAssemblyTour(ui,world);
@@ -144,7 +162,7 @@ export function makeCollectionTour(ui, world, actions) {
   let finishDemo;
   const visitor = makeVisitor(ui, world, {
     ...actions,
-    isVisiting: () => actions.isVisiting() && !exhibit.active() && !lab.active() && !assembly.active() && !conversations.active() && !jobs.paused(),
+    isVisiting: () => actions.isVisiting() && !ferry.active() && !exhibit.active() && !lab.active() && !assembly.active() && !conversations.active() && !jobs.paused(),
     isOnJob: () => jobs.active(),
     movementLocked: () => jobs.movementLocked(),
   });
@@ -194,10 +212,11 @@ export function makeCollectionTour(ui, world, actions) {
     ui[id].addEventListener("click", () => mobilePanel(""));
   }
 
-  function show(id = selection.id, index = 0, isJob = false) {
+  function show(id = selection.id, index = 0, isJob = false, walk = isJob) {
     const next = collection.find((entry) => entry.id === id);
     if (!next) return;
     finishDemo = undefined;
+    if(ferry.active()) ferry.close();
     exhibit.close();
     lab.close();
     assembly.close();
@@ -210,7 +229,13 @@ export function makeCollectionTour(ui, world, actions) {
     ui["tour-description"].hidden = false;
     ui["factory-actions"].hidden = id !== "factory";
     ui["lab-actions"].hidden = id !== "lab";
-    ui["place-job"].hidden = ["lab","drop-pods","bridge","coastal-estate"].includes(id);
+    ui["place-job"].hidden = ["lab","drop-pods","bridge","coastal-estate","harbor","coastal-hills"].includes(id);
+    ui["harbor-actions"].hidden = !["harbor","coastal-estate","coastal-hills"].includes(id);
+    ui["ferry-cross"].hidden = id==="coastal-hills";
+    ui["ferry-cross"].textContent = id==="harbor" ? "Board ferry to Ribbon Pier" : "Board ferry to Fjäll Harbor";
+    ui["hill-link"].hidden = id!=="coastal-estate";
+    ui["ribbon-pier-link"].hidden = id==="harbor" || (id==="coastal-estate" && index===dockIndex);
+    ui["mobile-board"].hidden = id!=="harbor" && !(id==="coastal-estate" && index===dockIndex);
     ui["bridge-actions"].hidden = id !== "bridge" || index !== 2;
     if (ui["bridge-actions"].hidden) setBridgeDisplay(false);
     const selectedGroup = next.views[index].group;
@@ -245,7 +270,7 @@ export function makeCollectionTour(ui, world, actions) {
     for (const button of choices.children) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.view) === view));
     }
-    return visitor.select(selected, visitStarts[selection.id][index], isJob || undefined);
+    return visitor.select(selected, visitStarts[selection.id][index], walk || undefined);
   }
 
   function openExhibit(kind, onResult) {
@@ -333,6 +358,18 @@ export function makeCollectionTour(ui, world, actions) {
     ui["bridge-layers"].textContent = open ? "Close deck cutaway" : "Separate deck layers";
   }
 
+  function boardFerry() {
+    const origin=selection.id==="harbor"?0:1;
+    visitor.close();
+    mobilePanel("");
+    for(const id of ["tour-description","collection-dock","mobile-tour-bar","walk-stick","walk-reticle"]) ui[id].hidden=true;
+    ferry.open(origin);
+  }
+  ui["ferry-cross"].addEventListener("click",boardFerry);
+  ui["mobile-board"].addEventListener("click",boardFerry);
+  ui["hill-link"].addEventListener("click",()=>show("coastal-hills"));
+  ui["ribbon-pier-link"].addEventListener("click",()=>show("coastal-estate",dockIndex));
+
   ui["bridge-layers"].addEventListener("click", () =>
     setBridgeDisplay(ui["bridge-layers"].getAttribute("aria-pressed") !== "true"));
   ui["demo-quality"].addEventListener("click", () => openExhibit("quality"));
@@ -352,6 +389,7 @@ export function makeCollectionTour(ui, world, actions) {
       return;
     }
     if (event.code !== "Escape") return;
+    if (ferry.active()) { ferry.finish(false); return; }
     if (assembly.active()) { closePodAssembly(); return; }
     if (lab.active()) { closeMaterial(); return; }
     if (exhibit.active()) closeExhibit();
@@ -361,7 +399,14 @@ export function makeCollectionTour(ui, world, actions) {
   return {
     reducedMotion: () => context.matches,
     show,
+    openFerry(){
+      if(ferry.active())return;
+      if(selection.id==="coastal-estate" || selection.id==="coastal-hills") show("coastal-estate",dockIndex);
+      else show("harbor",1);
+      mobilePanel("views");
+    },
     openJobs() {
+      if(ferry.active())return;
       if (assembly.active()) closePodAssembly();
       conversations.close();
       jobs.openBoard();
@@ -371,7 +416,8 @@ export function makeCollectionTour(ui, world, actions) {
     renderMenu() { pose(collection[0].views[0], 0); },
     renderTour(dt) {
       if (jobs.paused() || conversations.active()) return;
-      if (assembly.active()) assembly.frame(dt);
+      if (ferry.active()) ferry.frame(dt);
+      else if (assembly.active()) assembly.frame(dt);
       else if (lab.active()) lab.frame(dt);
       else if (exhibit.active()) exhibit.frame(dt);
       else {
@@ -382,6 +428,7 @@ export function makeCollectionTour(ui, world, actions) {
       }
     },
     close() {
+      ferry.close();
       jobs.close();
       lab.close();
       assembly.close();
