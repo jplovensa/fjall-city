@@ -304,12 +304,15 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   function fixtures(pod) {
     const {vanity,shower,toilet,counter}=podFitout(pod);
     const {x:tx,z:tz}=toilet;
-    rounded(porcelain,tx,.245,tz-.055,.23,.49,.37,.106);
-    rounded(porcelain,tx,.468,tz-.16,.355,.45,.21,.065);
-    vessel(porcelain,tx,.35,tz+.025,.39,.48,[[0,.60],[.038,.88],[.101,1],[.131,.98],[.139,.81],
-      [.101,.77],[.045,.48],[.040,0]]);
-    cylinder(black,tx,.397,tz+.037,.14,.009,.15);
-    cylinder(steel,tx,.699,tz-.16,.04,.012);
+    // Use one continuous ceramic surface through the pedestal, rim and bowl.
+    vessel(porcelain,tx,0,tz+.051,.39,.51,[
+      [.012,.59],[.038,.62],[.104,.55],[.217,.52],[.315,.62],[.394,.88],
+      [.439,.985],[.470,1],[.487,.96],[.491,.83],[.472,.81],[.432,.70],
+      [.389,.43],[.375,0],
+    ]);
+    rounded(porcelain,tx,.478,tz-.225,.345,.43,.172,.065);
+    cylinder(black,tx,.379,tz+.051,.121,.006,.144);
+    cylinder(steel,tx,.700,tz-.225,.04,.012);
     rounded(stone,shower.x,.023,shower.z,shower.width,.046,shower.depth,.043,.007);
     cylinder(steel,shower.x,.051,shower.z,.079,.011);
     const sx=shower.x-.19,sz=shower.z-.31;
