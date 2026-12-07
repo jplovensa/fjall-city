@@ -472,7 +472,16 @@ try {
     showTour("lab");
     collectionTour.openMaterial(labLink);
   } else if (labLink === "visit") showTour("lab");
-  else if (collectionTour.reducedMotion()) showMenu();
+  else if (import.meta.env.MODE === "desktop" && "__TAURI_INTERNALS__" in window) {
+    const resetToHarbor = () => {
+      showMenu();
+      showTour("harbor");
+      collectionTour.openFerry();
+    };
+    resetToHarbor();
+    const { addPresentationControls } = await import("./desktop.js");
+    addPresentationControls(document.querySelector(".topbar .actions"), resetToHarbor);
+  } else if (collectionTour.reducedMotion()) showMenu();
   else playIntro();
   world.engine.runRenderLoop(frame);
 } catch (error) {

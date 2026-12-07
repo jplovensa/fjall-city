@@ -1,0 +1,6 @@
+{
+  "identifier": "presentation",
+  "description": "Let the City window switch between full screen and windowed presentation.",
+  "windows": ["main"],
+  "permissions": ["core:window:allow-is-fullscreen", "core:window:allow-set-fullscreen"]
+}

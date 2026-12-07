@@ -96,3 +96,32 @@ The original planting positions are extracted from the city source with `tools/e
 
 
 Walkthrough floors and walls are prepared from the furnished geometry and the Solara villas’ authored collision data. Navigation loads when a visitor first requests a walkthrough. The EPS factory uses the slabs and obstacles in `src/factory-site.js`. `tools/prepare_coastal_light.mjs` derives a reflection panorama from the licensed coastal sky. Desktop rendering uses cascaded shadows and a reduced-resolution ambient occlusion pass where supported. Mobile and software renderers use a single shadow map.
+
+## Desktop presentation pilot
+
+The optional Tauri build uses the same city and bundled assets as the web build.
+It opens at Fjäll Harbor and adds **Reset to dock** and **Full screen** in the top bar.
+
+On a Mac with Node 24, Rust and Xcode command-line tools, run:
+
+```sh
+npm ci
+npm run desktop:icon
+npm run tauri -- dev
+```
+
+To create an internal Apple Silicon and Intel disk image:
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+APPLE_SIGNING_IDENTITY=- npm run tauri -- build --target universal-apple-darwin --bundles dmg
+```
+
+The desktop pilot workflow also builds the disk image as an Actions artifact.
+This pilot is ad-hoc signed and is intended for internal testing. Public Mac
+distribution requires Developer ID signing and notarisation.
+
+On the presentation Mac, disconnect Wi-Fi before launching the application.
+Board the ferry, complete the crossing, open Coastal Hills Villas, then reset
+to the dock and try full-screen mode. After reconnecting, repeat in the web
+build to compare the experience on the same device.
