@@ -456,10 +456,12 @@ try {
   ui.load.hidden = true;
   const params = new URLSearchParams(location.search);
   const labLink = params.get("lab");
-  if (params.get("visit") === "drop-pods") {
+  const visitLink = params.get("visit");
+  if (visitLink === "drop-pods") {
     showTour("drop-pods");
     if (params.get("assembly") === "1") collectionTour.openPodAssembly();
-  } else if (labLink === "ror" || labLink === "bemmels") {
+  } else if (["hall","landmark","bridge","office","factory"].includes(visitLink)) showTour(visitLink);
+  else if (labLink === "ror" || labLink === "bemmels") {
     showTour("lab");
     collectionTour.openMaterial(labLink);
   } else if (labLink === "visit") showTour("lab");

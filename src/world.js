@@ -31,6 +31,8 @@ import { vehicles } from "./driver.js";
 import { buildMaterialsLab } from "./materials-lab.js";
 import { buildCampus } from "./campus.js";
 import { buildHallMark } from "./hall-mark.js";
+import { buildCivicDistrict } from "./civic-district.js";
+import { landmark, landmarkPoint } from "./district-sites.js";
 import { buildFactory } from "./factory.js";
 import { buildVegetation } from "./vegetation.js";
 import { showroomSites } from "./showroom-sites.js";
@@ -143,11 +145,12 @@ export function makeWorld(canvas) {
 }
 
 async function loadFurnishedSites(scene) {
-  const buildings = await Promise.all(Object.values(showroomSites).map(async ({ asset, version, layers = [], plots }) => {
+  const buildings = await Promise.all(Object.values(showroomSites).map(async ({ asset, version, layers = [], plots, scale = 1 }) => {
     const containers = await Promise.all([asset, ...layers].map(name => LoadAssetContainerAsync(assets + name + ".glb" + (version ? "?v=" + version : ""), scene)));
     const placements = plots.map(([x, y, z, yaw], index) => {
       const placement = new TransformNode(asset + " · plot " + (index + 1), scene);
       placement.position.set(x, y, z);
+      placement.scaling.setAll(scale);
       placement.rotationQuaternion = Quaternion.FromEulerAngles(0, yaw, 0);
       return placement;
     });
@@ -232,7 +235,9 @@ export async function loadWorld(world, progress) {
   buildCampus(world, interiors.meshes);
   Object.assign(world, buildDropPods(world, veil));
   world.materialExhibits = buildMaterialsLab(world);
-  buildHallMark(scene);
+  world.setBridgeExploded = buildCivicDistrict(world);
+  const [markX,markZ]=landmarkPoint(-4.15,0);
+  buildHallMark(scene,markX,landmark.y+(9.59-6.42)*landmark.scale,markZ,landmark.scale,landmark.yaw);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();
 

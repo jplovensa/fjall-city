@@ -10,6 +10,7 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { applyMaps, assetRoot, makePbr, setArchitecturalGlass } from "./render-materials.js";
+import { architecturalModel } from "./architecture-kit.js";
 import { campus, campusDecks } from "./campus-site.js";
 
 export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
@@ -157,9 +158,20 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
     box("Basalt rainscreen side",basalt,-w/2,.15,0,.16,.32,d);
     box("Basalt rainscreen side",basalt,w/2,.15,0,.16,.32,d);
     box("Rear wall plinth",stone,0,.15,-d/2,w,.30,.20);
-    box("Architectural ceiling",plaster,0,3.18,0,w+.26,.19,d+.28);
-    box("Shadow-gap roofline",basalt,0,3.39,0,w+.80,.24,d+.79);
-    box("Stone roof fascia",stone,0,3.55,0,w+.97,.12,d+.98);
+    if(id==="office") {
+      // Leave a real opening through all three roof layers above the reception.
+      for(const [m,y,h,w2,d2] of [[plaster,3.18,.19,w+.26,d+.28],
+        [basalt,3.39,.24,w+.80,d+.79],[stone,3.55,.12,w+.97,d+.98]]) {
+        for(const side of [-1,1]) {
+          box("Roof wing",m,side*(w2+6.1)/4,y,0,(w2-6.1)/2,h,d2);
+          box("Roof end",m,0,y,side*(d2+2.55)/4,6.1,h,(d2-2.55)/2);
+        }
+      }
+    } else {
+      box("Architectural ceiling",plaster,0,3.18,0,w+.26,.19,d+.28);
+      box("Shadow-gap roofline",basalt,0,3.39,0,w+.80,.24,d+.79);
+      box("Stone roof fascia",stone,0,3.55,0,w+.97,.12,d+.98);
+    }
     box("Finished interior floor",id==="studio" ? inlay : floor,0,.017,0,w-.11,.035,d-.12);
     const gap=id==="office"?2.72:3.02;
     glazing(0,-d/2+.06,w-.12);
@@ -176,9 +188,39 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
 
   function office() {
     shell("office");
+    const facade=architecturalModel(scene,shadows,"Office curved bronze pavilion");
+    const at=(x,y,z)=>[origin[0]+x,origin[1]+y,origin[2]+z];
+    const profile=x=>[4.78-.0115*x*x+.18*Math.sin(x*.24),6.40+.78*Math.cos(x*Math.PI/19)];
+    const crest=[],back=[];
+    for(let i=0;i<=48;i++){
+      const x=-9.3+i*18.6/48,[y,z]=profile(x);
+      crest.push(at(x,y,z));
+      back.push(at(x,3.58+.13*Math.cos(x*Math.PI/19),4.01));
+      if(i%2===0) facade.beam(metal,at(x,3.65,z-.15),at(x,y,z),.112,.26);
+    }
+    facade.tube(metal,crest,.10);
+    facade.tube(stone,crest.map(([x,y,z])=>[x,y-.15,z-.034]),.105);
+    facade.tube(lamp,crest.map(([x,y,z])=>[x,y-.17,z-.13]),.017);
+    facade.tube(basalt,crest.map(([x,,z])=>[x,origin[1]+3.67,z-.16]),.072);
+    for(let i=0;i<crest.length-1;i++){
+      const a=crest[i],b=crest[i+1],c=back[i+1],d=back[i];
+      facade.face(stone,[a,b,c,d],[0,2,1,0,3,2]);
+      const underside=[a,b,c,d].map(([x,y,z])=>[x,y-.125,z]);
+      facade.face(timber,underside,[0,1,2,0,2,3]);
+      if(i%3===0) facade.beam(metal,underside[0],underside[3],.06,.085);
+    }
+    for(const side of [-1,1])for(let i=0;i<6;i++) {
+      const x=side*(3.19+i*.92);
+      facade.beam(metal,at(x+.18*side,.20,5.99),at(x,3.60,6.03),.064,.21);
+    }
+    facade.finish();
+    box("Low-iron reception skylight",glass,0,3.77,0,6.40,.067,2.84);
+    for(const x of [-3.12,-1.56,0,1.56,3.12]) box("Skylight bronze bridge",metal,x,3.69,0,.073,.16,2.97);
+    for(const z of [-1.40,1.40]) box("Skylight bronze kerb",metal,0,3.69,z,6.45,.16,.092);
     box("Fjäll reception limestone feature wall",stone,0,1.61,-4.92,5.9,3.05,.18);
     box("Bronze reception wall reveal",metal,0,2.94,-4.805,5.4,.033,.03);
     box("Floating walnut logo wall",timber,0,1.91,-4.789,4.90,2.13,.066);
+    for(let i=-15;i<=15;i++) box("Routed walnut fluting",timber,i*.155,1.91,-4.748,.082,2.13,.036);
     box("Reception brass reveal",metal,0,2.25,-4.738,3.33,.83,.035);
     box("Reception carved stone logo plaque",basalt,0,2.25,-4.713,3.25,.76,.031);
     brand("Fjäll Group reception logo","fjall-group-logo.webp",0,2.25,-4.694,2.43,.618);
@@ -205,8 +247,15 @@ export function buildCampus({ scene, shadows, lowDetail }, furnishings) {
       const s=Math.sign(x);
       box("Experience wall plinth",stone,x,.48,-.18,.99,.96,3.98);
       for(let i=-7;i<=7;i++)box("Walnut display backing slat",timber,x+s*.40,1.57,-.18+i*.254,.095,2.7,.095);
-      samples(x-s*.48,-.18,3.65,true);
-      nameRail(s<0?"EPS EXPERIENCE HALL":"MATERIAL STUDIO",x-s*.54,2.48,-.18,3.09,s<0?Math.PI/2:-Math.PI/2);
+      if(s<0) {
+        for(const [z,height] of [[-1.45,.30],[-.24,.22],[.97,.36]]) {
+          box("Bespoke concept model base",basalt,x,1.00,z,.68,.075,.82);
+          box("Bespoke model glazing",screens,x,1.04+height/2,z,.42,height,.50);
+          box("Bespoke model roof",stone,x,1.045+height,z,.62,.058,.65);
+          for(let k=0;k<5;k++)box("Bespoke model screen",timber,x+.23,1.047+height/2,z-.21+k*.10,.026,height,.026);
+        }
+      } else samples(x-s*.43,-.18,3.50,true);
+      nameRail(s<0?"BESPOKE PROJECT GALLERY":"MATERIAL STUDIO",x-s*.54,2.48,-.18,3.09,s<0?Math.PI/2:-Math.PI/2);
     }
     box("Director’s walnut wall panel",timber,-6.41,1.45,-5.66,3.65,2.83,.11);
     box("Meeting acoustic wall",acoustic,6.17,1.42,-5.69,3.7,2.73,.13);

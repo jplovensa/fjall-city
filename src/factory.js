@@ -276,11 +276,9 @@ export function buildFactory({ scene, shadows, lowDetail }) {
     }
   }
   box("Material display table", steel, 12.1, .50, 10.3, 5.4, 1.0, 2.95);
-  box("Exposed EPS core", chalk, 12.1, 1.24, 10.3, 3.95, .42, 2.12);
-  box("Amber PU bond sample", signal, 11.67, 1.466, 10.3, 3.06, .017, 2.11);
-  for(let z=9.27;z<11.35;z+=.097) box("Fibreglass strand",bronze,11.57,1.485,z,2.87,.011,.015);
-  for(let x=10.19;x<13.03;x+=.10) box("Fibreglass cross-weave",bronze,x,1.491,10.3,.014,.011,2.10);
-  box("Kalsi facing sample", concrete, 11.29, 1.526, 10.3, 2.27, .062, 2.12);
+  for(const [x,z,w,d] of [[11,-11.0,20,.09],[17.15,-1.7,.09,18.65],[14.85,6.84,4.66,.09]]) {
+    box("Visitor route paint",power,x,.031,z,w,.013,d);
+  }
   box("Full EPS panel stack", foam, 15.8, 1.39, 13.27, 4.03, 2.55, 2.05);
   for (let y = .29; y < 2.6; y += .18) box("Panel joint reveal", chalk, 17.82, y, 13.27, .03, .025, 2.07);
 
@@ -339,11 +337,15 @@ export function buildFactory({ scene, shadows, lowDetail }) {
   label("Public factory name", "EPS FACTORY", 21.389, 7.79, 7.35, 10.35, 1.48);
   label("GX-100 facility sign", "GX-100 PANEL WORKS", 21.389, 7.13, 7.35, 8.30, .67, "#c6e5db");
   label("Visitor entrance sign", "VISITOR ENTRANCE", 21.682, 5.106, -11.9, 4.99, .55);
-  label("Interior bead station name", "BEAD HANDLING", -12.98, 5.37, -11.85, 5.9, 1.0);
+  label("Interior bead station name", "01  BEAD HANDLING", -12.98, 5.37, -11.85, 5.9, 1.0);
   label("Interior finishing name", "BLOCK MOULDING & CUTTING", -5.95, 5.17, -2.29, 11.0, 1.15);
   label("GX-100 layup line sign", "GX-100 · LAYUP & PRESS", 12.00, 3.02, 3.54, 4.88, .88);
-  label("Assembly bay name", "PANEL ASSEMBLY BAY", 3.05, 3.05, 9.25, 5.8, .91);
-  label("Materials bench name", "EPS & GX-100", 13.0, 2.59, 10.25, 4.85, .88);
+  box("Assembly bay suspended sign housing",backplate,3.01,3.05,9.25,.09,.53,4.43);
+  for(const z of [7.37,11.13]) box("Assembly sign hanger",steel,3.01,5.11,z,.046,3.65,.046);
+  label("Assembly bay name", "03  PANEL ASSEMBLY BAY", 3.062, 3.05, 9.25, 4.28, .45);
+  box("Quality bench bronze nameplate frame",bronze,14.81,.71,10.30,.048,.36,2.60);
+  box("Quality bench nameplate",backplate,14.84,.71,10.30,.028,.315,2.54);
+  label("Materials bench name", "02  GX-100 QUALITY BENCH", 14.861, .71, 10.30, 2.45, .28);
   for (const [material, meshes] of chunks) {
     for (const mesh of meshes) mesh.computeWorldMatrix(true);
     const merged = Mesh.MergeMeshes(meshes, true, true);

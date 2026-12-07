@@ -1,3 +1,4 @@
+import { bridgeViews, civicViews, landmarkViews } from "./district-sites.js";
 import { pods, podPoint, podRooms } from "./drop-pod-site.js";
 import { campus, campusPoint } from "./campus-site.js";
 import { veilPoint } from "./veil-site.js";
@@ -20,6 +21,10 @@ const campusStarts = id => campus[id].rooms.map(([, , target, feet]) => {
   return { zone:"campus", feet:campusPoint(id,feet), look:[x,z] };
 });
 
+const districtStarts = (id, views) => views.map(({feet,target}) => ({
+  zone:id, feet, look:[target[0],target[2]], targetHeight:target[1],
+}));
+
 export const visitStarts = {
   "drop-pods": pods.flatMap(pod => podRooms(pod).map(({feet,target,look}) => {
     const [x,y,z] = podPoint(pod,look ?? target);
@@ -29,10 +34,9 @@ export const visitStarts = {
   studio: campusStarts("studio"),
   office: campusStarts("office"),
   workers: campusStarts("workers"),
-  hall: [
-    { zone: "hall", feet: [14, 6.42, 10], look: [-10, -1] },
-    { zone: "hall", feet: [13.1, 6.42, 1], look: [-10, -1] },
-  ],
+  hall: districtStarts("hall", civicViews),
+  landmark: districtStarts("landmark", landmarkViews),
+  bridge: districtStarts("bridge", bridgeViews),
   shelter: roomStarts("shelter"),
   veil: [
     veilStart([-40.05,-.07,1.1], [-40.05,1,-4.8]),

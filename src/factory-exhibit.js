@@ -6,6 +6,7 @@ import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
 import { loadLiveAssembly } from "./assembly-motion.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { buildLayup, layupViews } from "./panel-line.js";
+import { buildQualityBench } from "./factory-quality.js";
 import { factory } from "./factory-site.js";
 import { applyMaps, makePbr, setArchitecturalGlass } from "./render-materials.js";
 
@@ -25,6 +26,16 @@ const assembly = [
   stage("Guide and seat", "One installer braces the fixed panel while the other guides the roller saddle into the joint.", 4.15, [8.12,1.57,12.38], [5.83,1.12,9.40]),
   stage("Check the joint", "The installer checks the seam by hand. Then both workers release the grips and step clear.", 5.1, [4.06,1.64,12.27], [5.62,1.17,9.35]),
 ];
+const quality = [
+  stage("Inspect panel faces", "Slide the inspection gauge along the sample. Look for surface damage, irregular edges or gaps around the facing.", 6, [15.7,2.06,7.5], [12.1,1.50,10.3]),
+  stage("Reveal the layer stack", "Separate the facings to see the Kalsi boards, fibreglass reinforcement and PU adhesive around the EPS core.", 7, [16.4,2.83,6.6], [12.1,1.85,10.30]),
+  stage("Record the sample", "The sample record links these observations back to the production batch before release to assembly.", 5, [15.15,2.21,13.2], [12.13,1.57,10.9]),
+];
+const demonstrations = {
+  production:{title:"GX-100 production simulation",steps:production},
+  assembly:{title:"Panel assembly demonstration",steps:assembly},
+  quality:{title:"GX-100 quality inspection",steps:quality},
+};
 const ease = (v) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 const blend = (a, b, t) => a + (b - a) * t;
 const worldPosition = (local) => new Vector3(factory.x + local[0], factory.y + local[1], factory.z + local[2]);
@@ -138,6 +149,7 @@ export function makeFactoryExhibit(ui, world) {
   const total = (steps) => steps.reduce((n, item) => n + item.seconds, 0);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const process = buildProcess(world);
+  const bench = buildQualityBench(world);
   let demo, assemblyPromise, asset, playing=false, time=0, last=-1, request=0;
   const label = (n) => Number(n).toFixed(0).padStart(2, "0");
   const seek = (next) => {
@@ -160,6 +172,7 @@ export function makeFactoryExhibit(ui, world) {
     request++;
     demo=null; playing=false; last=-1;
     process.close();
+    bench.draw(-1,0);
     asset?.root.setEnabled(false);
     ui["factory-demo"].hidden=true;
     ui["demo-confirm"].hidden=true;
@@ -169,11 +182,11 @@ export function makeFactoryExhibit(ui, world) {
   async function open(kind, confirm) {
     close();
     const current=++request;
-    demo={ kind,confirm,steps:kind==="assembly" ? assembly : production };
+    demo={ kind,confirm,...demonstrations[kind] };
     time=0;
     ui["factory-demo"].hidden=false;
     ui["factory-demo"].dataset.kind=kind;
-    ui["demo-type"].textContent=kind==="assembly" ? "Panel assembly demonstration" : "GX-100 production simulation";
+    ui["demo-type"].textContent=demo.title;
     ui["demo-controls"].hidden=true;
     ui["demo-steps"].replaceChildren();
     ui["demo-title"].textContent="Preparing the demonstration";
@@ -192,13 +205,13 @@ export function makeFactoryExhibit(ui, world) {
       const start=offset;
       offset+=item.seconds;
       const button=Object.assign(document.createElement("button"),{
-        type:"button",textContent:item.name,onclick:()=>seek(start+.001),
+        type:"button",textContent:item.name,onclick:()=>seek(start+(kind==="quality" && item===quality[1] && !playing ? item.seconds*.5 : .001)),
       });
       ui["demo-steps"].append(button);
     }
     ui["demo-scrub"].max=total(demo.steps);
     ui["demo-controls"].hidden=false;
-    playing=!reducedMotion.matches;
+    playing=kind!=="quality" && !reducedMotion.matches;
     render();
   }
 
@@ -221,7 +234,8 @@ export function makeFactoryExhibit(ui, world) {
     ui["demo-confirm"].hidden = !demo.confirm || time < total(demo.steps) - .035;
     if (demo.kind==="assembly") {
       asset.draw(time);
-    } else process.draw(index,t,time);
+    } else if(demo.kind==="quality") bench.draw(index,t);
+    else process.draw(index,t,time);
     const motion=reducedMotion.matches ? 0 : ease(t);
     const from=worldPosition(step.from), target=worldPosition(step.at);
     if (demo.kind==="assembly") {
@@ -234,6 +248,11 @@ export function makeFactoryExhibit(ui, world) {
         target.y -= .45;
       }
       world.camera.fov=portrait ? 1.18 : index===0 ? .79 : .77;
+      world.camera.setTarget(target);
+    } else if(demo.kind==="quality") {
+      const portrait = matchMedia("(max-width: 670px) and (orientation: portrait)").matches;
+      world.camera.position.copyFrom(portrait ? Vector3.Lerp(from,target,-.38) : from);
+      world.camera.fov=portrait ? 1.16 : .80;
       world.camera.setTarget(target);
     } else {
       world.camera.position.copyFrom(Vector3.Lerp(from,target,motion*.072));

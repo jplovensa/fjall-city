@@ -1,3 +1,4 @@
+import { bridgeViews, civicViews, landmarkViews } from "./district-sites.js";
 import { makePodAssemblyTour } from "./drop-pod-assembly-tour.js";
 import { pods, podPoint, podRooms, podFinishes } from "./drop-pod-site.js";
 import { makeLabConversations } from "./lab-conversations.js";
@@ -26,14 +27,25 @@ const roomShots = id => showroomRooms[id].map(room => ({
 const campusShots = id => campus[id].rooms.map(([label, eye, target]) =>
   shot(label,campusPoint(id,eye),campusPoint(id,eye),campusPoint(id,target),.87));
 
+const districtShots = views => views.map(({label,eye,target,description}) => ({
+  ...shot(label,eye,eye,target,.86), portraitFov:1.12, description,
+}));
+
 export const collection = [
   {
-    id: "hall", title: "Fjäll Hall", category: "Pavilion",
-    description: "A curved solar canopy shades the central courtyard and opens onto Lagoon Park.",
-    views: [
-      shot("Solar canopy", [61, 28, 40], [50, 25, 33], [-2, 8, -5]),
-      shot("Courtyard", [13.1, 8.12, 1], [12, 8.12, 1], [-10, 7.9, -1], .94),
-    ],
+    id: "hall", title: "Fjäll City Hall", category: "Bespoke architecture gallery",
+    description: "Orbit the 360° dome, then step beneath its oculus to explore four Fjäll bespoke projects in miniature.",
+    views: districtShots(civicViews),
+  },
+  {
+    id: "landmark", title: "Signature Pavilion", category: "Fjäll City landmark",
+    description: "The original hero pavilion stands on its own terrace, with a sweeping solar roof and curved timber ribs.",
+    views: districtShots(landmarkViews),
+  },
+  {
+    id: "bridge", title: "Lagoon Bridge Station", category: "EPS + lightweight steel",
+    description: "Walk the lagoon crossing and inspect an enlarged deck section at the bridge station.",
+    views: districtShots(bridgeViews),
   },
   {
     id: "shelter", title: "Shelter of Sky", category: "Signature villa",
@@ -73,7 +85,7 @@ export const collection = [
   },
   {
     id: "factory", title: "Fjäll Group EPS Factory", category: "Factory concept",
-    description: "Follow the full GX-100 panel from EPS bead receiving to reinforced layup, pressing and assembly.",
+    description: "Follow GX-100 from EPS bead receiving through reinforced layup and pressing, then inspect a sample and see how the panels are joined.",
     views: [
       { ...shot("Exterior", [176,18.6,139], [170,17.3,145], [141,12.3,165], .86),
         description: "A teal and bronze entrance elevation with a daylight ribbon, recessed loading canopy and roof-mounted solar panels." },
@@ -102,14 +114,15 @@ export const collection = [
   },
   {
     id: "office", title: "Fjäll Group Office", category: "Jakarta office concept",
-    description: "The Jakarta office concept brings the oval reception, travertine, walnut and teal into a set of material galleries and meeting spaces.",
+    description: "A curved bronze screen frames the arrival. Inside, a travertine reception, walnut model gallery and daylit workspaces bring the project journey under one roof.",
     views: campusShots("office"),
   },
 ];
 
 const opening = [
   { ...shot("The coast", [231, 79, -237], [194, 60, -196], [57, 5.8, -63], .84), duration: 4.5 },
-  { ...shot("Fjäll Hall", [49, 27, 31], [33, 18.5, 23], [-3.0, 8.3, -4], .81), duration: 4.1 },
+  { ...shot("Signature Pavilion", [94, 22, 2], [82, 17, 10], [62, 10.5, 21], .81), duration: 4.1 },
+  { ...shot("Fjäll City Hall", [43, 24, 36], [34, 19, 28], [-4, 11, 0], .81), duration: 4.1 },
   { ...shot("Solara Tide", [167, 36, -154], [150, 26, -141], [137, 7.8, -108], .82), duration: 4.1 },
   { ...shot("Where it’s made", [179, 22, 141], [162, 18.1, 145], [134, 13.55, 165], .82), duration: 4.4 },
 ];
@@ -196,7 +209,9 @@ export function makeCollectionTour(ui, world, actions) {
     ui["tour-description"].hidden = false;
     ui["factory-actions"].hidden = id !== "factory";
     ui["lab-actions"].hidden = id !== "lab";
-    ui["place-job"].hidden = id === "lab" || id === "drop-pods";
+    ui["place-job"].hidden = ["lab","drop-pods","bridge","landmark"].includes(id);
+    ui["bridge-actions"].hidden = id !== "bridge" || index !== 2;
+    if (ui["bridge-actions"].hidden) setBridgeDisplay(false);
     const selectedGroup = next.views[index].group;
     villa.hidden = id !== "solara";
     if (id === "solara") villa.value = selectedGroup;
@@ -311,6 +326,15 @@ export function makeCollectionTour(ui, world, actions) {
   ui["lab-close"].addEventListener("click",closeMaterial);
   ui["lab-near"].addEventListener("click",()=>{ if (nearbyMaterial) openMaterial(nearbyMaterial); });
 
+  function setBridgeDisplay(open) {
+    world.setBridgeExploded(open);
+    ui["bridge-layers"].setAttribute("aria-pressed", String(open));
+    ui["bridge-layers"].textContent = open ? "Close deck cutaway" : "Separate deck layers";
+  }
+
+  ui["bridge-layers"].addEventListener("click", () =>
+    setBridgeDisplay(ui["bridge-layers"].getAttribute("aria-pressed") !== "true"));
+  ui["demo-quality"].addEventListener("click", () => openExhibit("quality"));
   ui["demo-production"].addEventListener("click", () => openExhibit("production"));
   ui["demo-assembly"].addEventListener("click", () => openExhibit("assembly"));
   ui["demo-close"].addEventListener("click", () => closeExhibit());

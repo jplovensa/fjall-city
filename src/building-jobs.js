@@ -5,14 +5,14 @@ const option = (label, result, points, next) => ({ label, result, points, next }
 
 export const buildingJobs = [
   {
-    id: "opening-call", site: "hall", title: "Before the Doors Open", place: "Fjäll Hall", target: 70,
-    brief: "The first design tour is about to arrive. Check the solar courtyard and arrange a clear route for the group.",
+    id: "opening-call", site: "hall", title: "Before the Doors Open", place: "Fjäll City Hall", target: 70,
+    brief: "The first design tour is about to arrive. Check the dome gallery and arrange a clear route for the group.",
     start: 0,
     steps: [
-      mark("Courtyard entrance", "Collect the opening checklist", 1),
-      mark("Under the solar canopy", "Survey the canopy sightlines", 1, { feet: [-12, 6.42, -2] }),
-      mark("Guest arrival", "Send the first tour group", 0, { question: "The courtyard is filling up. Where should the group wait before they enter?", options: [
-        option("Meet them under the canopy", "The courtyard host confirms a shaded area clear of the main aisle.", 20),
+      mark("Gallery entrance", "Collect the opening checklist", 1),
+      mark("Under the dome", "Survey the gallery sightlines", 1, { feet: [-12, 6.42, -2] }),
+      mark("Guest arrival", "Send the first tour group", 0, { question: "The gallery is filling up. Where should the group wait before they enter?", options: [
+        option("Meet them under the dome", "The courtyard host confirms a shaded area clear of the main aisle.", 20),
         option("Hold the group at the entrance", "The tour can still start, but the host will need to stagger arrivals.", 5),
       ] }),
     ],

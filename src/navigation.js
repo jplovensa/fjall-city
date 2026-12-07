@@ -1,9 +1,12 @@
 import { pods, podTriangles, podWalls } from "./drop-pod-site.js";
 import { campusObstacles, campusTriangles } from "./campus-site.js";
+import { bridgeDecks, bridgeBlocks, civicDecks, civicBlocks, landmarkDecks, landmarkBlocks, surface } from "./district-sites.js";
 import { factoryTriangles, factoryObstacles } from "./factory-site.js";
 
 // The binary uses Blender X/Y as the ground plane and Z as elevation.
 const CELL = 12;
+const walkBlocks = obstacles => Float32Array.from(obstacles.flatMap(
+  ([x0,y0,z0,x1,y1,z1]) => [x0,-z1,y0,x1,-z0,y1]));
 
 export class TriangleSurface {
   constructor(values, cell = CELL) {
@@ -56,6 +59,9 @@ export class CityNavigation {
     this.factoryFloor = new TriangleSurface(factoryTriangles(false));
     this.podFloor = new TriangleSurface(podTriangles());
     this.podBlocks = Float32Array.from(pods.flatMap(podWalls).flatMap(([x0,y0,z0,x1,y1,z1]) => [x0,-z1,y0,x1,-z0,y1]));
+    this.districts = Object.fromEntries(Object.entries({
+      hall:[civicDecks,civicBlocks], bridge:[bridgeDecks,bridgeBlocks], landmark:[landmarkDecks,landmarkBlocks],
+    }).map(([id,[decks,blocks]])=>[id,{floor:new TriangleSurface(surface(decks)),blocks:walkBlocks(blocks)}]));
     this.campusFloor = new TriangleSurface(campusTriangles());
     const originalBlocks = new Float32Array(buffer, 12 + (drive + walk) * 4, blocks);
     const obstacles = [...factoryObstacles, ...campusObstacles].flatMap(([x0, y0, z0, x1, y1, z1]) => [x0, -z1, y0, x1, -z0, y1]);
@@ -72,6 +78,10 @@ export class CityNavigation {
   }
 
   walkHeight(x, z, ceiling = Infinity) {
+    for (const {floor} of Object.values(this.districts)) {
+      const height = floor.height(x, -z, ceiling);
+      if (height !== null) return height;
+    }
     const pods = this.podFloor.height(x, -z, ceiling);
     if (pods !== null) return pods;
     const campus = this.campusFloor.height(x, -z, ceiling);

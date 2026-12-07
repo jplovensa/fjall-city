@@ -1,10 +1,16 @@
+import { bridgeBounds, civicBounds, landmarkBounds } from "./district-sites.js";
 import { podBounds } from "./drop-pod-site.js";
 import zones from "./walk-zones.json" with { type: "json" };
 import { showroomSites } from "./showroom-sites.js";
 import { TriangleSurface } from "./navigation.js";
 
 const podZone = { bounds: podBounds, siteFloor: true, minHeight: 4.95 };
-const getZone = id => id === "drop-pods" ? podZone : zones[id];
+const builtZones = {
+  "drop-pods":podZone, hall:{bounds:civicBounds,siteFloor:true},
+  bridge:{bounds:bridgeBounds,siteFloor:true}, landmark:{bounds:landmarkBounds,siteFloor:true},
+};
+const getZone = id => builtZones[id] ?? zones[id];
+export const usesSiteFloor = id => getZone(id).siteFloor === true;
 
 const CELL = 2.5;
 const FOOT = .32;
@@ -90,7 +96,7 @@ export class WalkZone {
   constructor(city, id, buffer = null) {
     this.city = city;
     const config = getZone(id);
-    this.pods = id === "drop-pods";
+    this.district = id === "drop-pods" ? {floor:city.podFloor,blocks:city.podBlocks} : city.districts[id];
     this.bounds = config.bounds;
     this.detailedWalls = config.detailedWalls;
     this.pool = config.pool;
@@ -106,7 +112,7 @@ export class WalkZone {
   }
 
   ground(x, z, ceiling) {
-    if (this.pods) return this.city.podFloor.height(x, -z, ceiling);
+    if (this.district) return this.district.floor.height(x, -z, ceiling);
     const scene = this.city.walkHeight(x, z, ceiling);
     if (this.siteFloor) return scene;
     const model = this.floors.height(x, -z, ceiling);
@@ -127,7 +133,7 @@ export class WalkZone {
     }
     const floor = this.ground(x, z, height + up);
     if (floor === null || floor < Math.max(this.minHeight, height - down) ||
-        (!this.detailedWalls && this.city.blocksWalking(x, floor, z, RADIUS, this.pods ? this.city.podBlocks : undefined)) ||
+        (!this.detailedWalls && this.city.blocksWalking(x, floor, z, RADIUS, this.district?.blocks)) ||
         this.walls?.hits(x, -z, floor)) return null;
     return floor;
   }
@@ -150,7 +156,7 @@ export function makeWalkLoader(city, assetRoot) {
   const loaded = new Map();
   return (id) => {
     if (!loaded.has(id)) {
-      const promise = getZone(id).siteFloor ? Promise.resolve(new WalkZone(city, id))
+      const promise = usesSiteFloor(id) ? Promise.resolve(new WalkZone(city, id))
         : fetch(assetRoot + "walk/" + id + ".bin" + (id === "veil" ? "?v=furnished-veil" : "?v=furnished-collection"))
           .then((response) => {
             if (!response.ok) throw new Error("Couldn’t load the walkable area.");

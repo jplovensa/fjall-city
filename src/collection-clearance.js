@@ -1,3 +1,4 @@
+import { bridgeBounds, civicBounds, landmarkBounds } from "./district-sites.js";
 import { inCampusPlot } from "./campus-site.js";
 import { showroomSites } from "./showroom-sites.js";
 
@@ -10,7 +11,7 @@ const footprints = {
   waterfront: [-10, 10, -5.3, 5.4],
   suites: [-12.3, 12.3, -8.8, 9.5],
 };
-const originalPlots = [[-23.4,-9.65,14.35,9.65], [8.2,60.1,24.9,74.9]];
+const originalPlots = [civicBounds, bridgeBounds, landmarkBounds, [8.2,60.1,24.9,74.9]];
 
 function onPlot(x, z, [east, , south, angle], [left, right, near, far]) {
   const dx = x - east, dz = z - south;

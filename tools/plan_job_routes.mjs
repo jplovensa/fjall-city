@@ -1,7 +1,7 @@
 // Build route hints from the same collision surfaces the walkthrough uses.
 import { readFileSync, writeFileSync } from "node:fs";
 import { CityNavigation } from "../src/navigation.js";
-import { WalkZone } from "../src/walk-zones.js";
+import { WalkZone, usesSiteFloor } from "../src/walk-zones.js";
 import { buildingJobs } from "../src/building-jobs.js";
 
 const asset = name => Uint8Array.from(readFileSync(new URL("../public/assets/" + name, import.meta.url))).buffer;
@@ -61,7 +61,7 @@ const routes={};
 let failures=0;
 for (const job of buildingJobs) {
   const id=job.spawn.zone;
-  if (!zones.has(id)) zones.set(id,new WalkZone(city,id,id==="campus"?null:asset("walk/"+id+".bin")));
+  if (!zones.has(id)) zones.set(id,new WalkZone(city,id,usesSiteFloor(id)?null:asset("walk/"+id+".bin")));
   const zone=zones.get(id);
   const resolved=[job.spawn,...job.steps].map(entry=>point(zone.start(entry.feet)));
   const paths={};
