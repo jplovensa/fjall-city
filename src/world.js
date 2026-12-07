@@ -1,3 +1,4 @@
+import { buildDropPods } from "./drop-pods.js";
 import { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
@@ -229,6 +230,7 @@ export async function loadWorld(world, progress) {
     if(material.name === "Campus gallery terrazzo") applyMaps(material, "campus-terrazzo", { maps:"dn", normal:.25 });
   }
   buildCampus(world, interiors.meshes);
+  world.setPodFinish = buildDropPods(world);
   world.materialExhibits = buildMaterialsLab(world);
   buildHallMark(scene);
   const updateVegetation = await buildVegetation(world, city.meshes);

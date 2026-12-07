@@ -46,6 +46,13 @@
           <option value="waterfront">One bedroom</option>
           <option value="suites">Two bedrooms</option>
         </select>
+        <div id="pod-controls" hidden>
+          <p id="pod-area" aria-live="polite"></p>
+          <div class="pod-options">
+            <label>Villa<select id="pod-select"></select></label>
+            <label>Cladding<select id="pod-finish"></select></label>
+          </div>
+        </div>
         <div id="tour-views" class="tour-views" aria-label="Camera viewpoints"></div>
         <div class="visit-controls" aria-label="Explore this location">
           <div class="visit-modes">
@@ -169,6 +176,7 @@
       </fieldset>
       <div class="launch-actions">
         <button id="explore" class="primary" type="button" disabled>Explore the collection</button>
+        <button id="drop-pods-link" type="button" disabled>Explore Drop Pod Villas</button>
         <button id="materials-link" type="button" disabled>Visit Materials Lab</button>
         <button id="jobs-open" type="button" disabled>Play building jobs</button>
         <button id="start" type="button" hidden>Start The Solar Run</button>

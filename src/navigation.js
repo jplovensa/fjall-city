@@ -1,3 +1,4 @@
+import { pods, podTriangles, podWalls } from "./drop-pod-site.js";
 import { campusObstacles, campusTriangles } from "./campus-site.js";
 import { factoryTriangles, factoryObstacles } from "./factory-site.js";
 
@@ -53,6 +54,8 @@ export class CityNavigation {
     this.footpaths = new TriangleSurface(new Float32Array(buffer, 12 + drive * 4, walk));
     this.factoryRoads = new TriangleSurface(factoryTriangles(true));
     this.factoryFloor = new TriangleSurface(factoryTriangles(false));
+    this.podFloor = new TriangleSurface(podTriangles());
+    this.podBlocks = Float32Array.from(pods.flatMap(podWalls).flatMap(([x0,y0,z0,x1,y1,z1]) => [x0,-z1,y0,x1,-z0,y1]));
     this.campusFloor = new TriangleSurface(campusTriangles());
     const originalBlocks = new Float32Array(buffer, 12 + (drive + walk) * 4, blocks);
     const obstacles = [...factoryObstacles, ...campusObstacles].flatMap(([x0, y0, z0, x1, y1, z1]) => [x0, -z1, y0, x1, -z0, y1]);
@@ -69,6 +72,8 @@ export class CityNavigation {
   }
 
   walkHeight(x, z, ceiling = Infinity) {
+    const pods = this.podFloor.height(x, -z, ceiling);
+    if (pods !== null) return pods;
     const campus = this.campusFloor.height(x, -z, ceiling);
     if (campus !== null) return campus;
     const floor = this.factoryFloor.height(x, -z, ceiling);
@@ -79,9 +84,9 @@ export class CityNavigation {
     return road === null ? path : Math.max(path, road);
   }
 
-  blocksWalking(x, height, z, radius = .25) {
+  blocksWalking(x, height, z, radius = .25, blocks = this.blocks) {
     const y = -z;
-    const b = this.blocks;
+    const b = blocks;
     for (let i = 0; i < b.length; i += 6) {
       if (x + radius > b[i] && x - radius < b[i + 3] &&
           y + radius > b[i + 1] && y - radius < b[i + 4] &&

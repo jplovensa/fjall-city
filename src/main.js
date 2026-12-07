@@ -66,7 +66,7 @@ function showMenu() {
   ui["collection-link"].hidden = true;
   ui["launch-kicker"].textContent = "The Fjäll Group collection";
   ui["launch-title"].textContent = "Fjäll City";
-  ui["launch-copy"].textContent = "Tour the villas, explore RoR and BEMMELS in the Materials Lab, and visit the GX-100 factory.";
+  ui["launch-copy"].textContent = "Walk through the villa collection, compare Drop Pod layouts and see how Fjäll materials are made.";
   ui.start.textContent = "Start The Solar Run";
   for (const item of [ui.explore, ui["materials-link"], ui.start, ui.roam, ui.garage, ui["replay-intro"]]) item.hidden = false;
   collectionTour.renderMenu();
@@ -363,6 +363,7 @@ function connectControls() {
   });
   ui.home.addEventListener("click", showMenu);
   ui.explore.addEventListener("click", showTour);
+  ui["drop-pods-link"].addEventListener("click", () => showTour("drop-pods"));
   ui["materials-link"].addEventListener("click", () => showTour("lab"));
   const openJobs = () => {
     if (mode !== "tour") showTour();
@@ -451,9 +452,12 @@ try {
   ui.explore.disabled = false;
   ui["jobs-open"].disabled = false;
   ui["materials-link"].disabled = false;
+  ui["drop-pods-link"].disabled = false;
   ui.load.hidden = true;
-  const labLink = new URLSearchParams(location.search).get("lab");
-  if (labLink === "ror" || labLink === "bemmels") {
+  const params = new URLSearchParams(location.search);
+  const labLink = params.get("lab");
+  if (params.get("visit") === "drop-pods") showTour("drop-pods");
+  else if (labLink === "ror" || labLink === "bemmels") {
     showTour("lab");
     collectionTour.openMaterial(labLink);
   } else if (labLink === "visit") showTour("lab");

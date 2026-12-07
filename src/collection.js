@@ -1,3 +1,4 @@
+import { pods, podPoint, podRooms, podFinishes } from "./drop-pod-site.js";
 import { makeLabConversations } from "./lab-conversations.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { visitStarts } from "./visit-starts.js";
@@ -58,6 +59,14 @@ export const collection = [
     id: "solara", title: "Solara Tide", category: "Waterfront villas",
     description: "The family estate sits above a coastal neighbourhood of one- and two-bedroom villas.",
     views: solaraSites.flatMap(roomShots),
+  },
+  {
+    id: "drop-pods", title: "Drop Pod Villas", category: "Modular villas",
+    views: pods.flatMap(pod => podRooms(pod).map(({label, eye, target}) => ({
+      ...shot(label, podPoint(pod,eye), podPoint(pod,eye), podPoint(pod,target), .89),
+      group: pod.id,
+      description: pod.copy,
+    }))),
   },
   {
     id: "factory", title: "Fjäll Group EPS Factory", category: "Factory concept",
@@ -141,6 +150,18 @@ export function makeCollectionTour(ui, world, actions) {
   const villa = ui["villa-select"];
   villa.addEventListener("change", () => show("solara", selection.views.findIndex(entry => entry.group === villa.value)));
 
+  const podMenu = ui["pod-select"];
+  const finishMenu = ui["pod-finish"];
+  const finishes = new Map(pods.map(pod => [pod.id,pod.finish]));
+  podMenu.append(...pods.map(pod => new Option(pod.title,pod.id)));
+  finishMenu.append(...podFinishes.map(([key,label]) => new Option(label,key)));
+  podMenu.addEventListener("change", () => show("drop-pods", selection.views.findIndex(entry => entry.group === podMenu.value)));
+  finishMenu.addEventListener("change", () => {
+    const pod = selection.views[view].group;
+    finishes.set(pod,finishMenu.value);
+    world.setPodFinish(pod,finishMenu.value);
+  });
+
   function mobilePanel(panel) {
     ui.tour.dataset.panel = panel;
     ui["mobile-views"].setAttribute("aria-expanded", String(panel === "views"));
@@ -170,10 +191,17 @@ export function makeCollectionTour(ui, world, actions) {
     ui["tour-description"].hidden = false;
     ui["factory-actions"].hidden = id !== "factory";
     ui["lab-actions"].hidden = id !== "lab";
-    ui["place-job"].hidden = id === "lab";
-    const selectedGroup = id === "solara" ? next.views[index].group : undefined;
+    ui["place-job"].hidden = id === "lab" || id === "drop-pods";
+    const selectedGroup = next.views[index].group;
     villa.hidden = id !== "solara";
-    if (selectedGroup) villa.value = selectedGroup;
+    if (id === "solara") villa.value = selectedGroup;
+    ui["pod-controls"].hidden = id !== "drop-pods";
+    if (id === "drop-pods") {
+      const pod = pods.find(item => item.id === selectedGroup);
+      podMenu.value = pod.id;
+      finishMenu.value = finishes.get(pod.id);
+      ui["pod-area"].textContent = pod.area + " m² interior" + (pod.balcony ? " · " + pod.balcony + " m² balcony" : "");
+    }
     selection = next;
     view = index;
     const selected = selection.views[view];

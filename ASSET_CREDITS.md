@@ -23,3 +23,5 @@ The Materials Lab’s RoR and BEMMELS scenes are original illustrative models ba
 
 - Materials Lab surfacing uses adapted [Rubber 001](https://ambientcg.com/view?id=Rubber001) and [Fabric 030](https://ambientcg.com/view?id=Fabric030) maps from ambientCG (CC0). Fabric maps are used as a visual proxy for the reinforcement weave. Shingle texture uses the existing Poly Haven aggregate maps as a visual proxy.
 - The lab cast includes the rigged [Jordan locomotion character](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-jordan-3d-person-animated-911f1584) from Innerscene (CC0), alongside existing crowd rigs. The lab names, roles and dialogue were written for Fjäll City.
+
+The Drop Pod Villas district is an original Babylon.js showroom interpretation of the *Fjall Group Drop Pod Commercial Offering*. Its wood shingle and bamboo cladding maps use the existing CC0 Poly Haven oak grain with authored joints and surface normals.

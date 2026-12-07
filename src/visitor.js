@@ -88,7 +88,8 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
       ground = feet.y;
       eye = ground + HEIGHT;
       heading = Math.atan2(start.look[0] - x, start.look[1] - z);
-      pitch = 0;
+      pitch = start.targetHeight == null ? 0 : Math.atan2(start.targetHeight - eye,
+        Math.hypot(start.look[0] - x, start.look[1] - z));
       moveMode = "walk";
       display();
       drawWalk(0);

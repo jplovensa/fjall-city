@@ -1,3 +1,4 @@
+import { pods, podPoint, podRooms } from "./drop-pod-site.js";
 import { campus, campusPoint } from "./campus-site.js";
 import { veilPoint } from "./veil-site.js";
 import { showroomPointAt, showroomRooms, solaraSites } from "./showroom-sites.js";
@@ -20,6 +21,10 @@ const campusStarts = id => campus[id].rooms.map(([, , target, feet]) => {
 });
 
 export const visitStarts = {
+  "drop-pods": pods.flatMap(pod => podRooms(pod).map(({feet,target}) => {
+    const [x,y,z] = podPoint(pod,target);
+    return { zone: "drop-pods", feet: podPoint(pod,feet), look: [x,z], targetHeight: y };
+  })),
   lab: campusStarts("lab"),
   studio: campusStarts("studio"),
   office: campusStarts("office"),

@@ -1,0 +1,115 @@
+// Areas are from the commercial offering. Mesh dimensions are for the virtual showroom.
+export const podFinishes = [
+  ["volcanic", "Volcanic render"],
+  ["shingle", "Wood shingles"],
+  ["earth", "Earth render"],
+  ["bamboo", "Bamboo cladding"],
+];
+
+export const pods = [
+  { id: "m", title: "M-Grade", area: 40, origin: [-97, 7.92, 142], width: 6.98, depth: 6.42, height: 4.12, finish: "volcanic",
+    copy: "An open bedroom and lounge with a minibar, built-in storage and an en suite." },
+  { id: "p", title: "P-Grade", area: 40, balcony: 11, origin: [-80, 7.48, 141], width: 7.2, depth: 6.36, height: 4.45, finish: "shingle",
+    copy: "A guest suite with a furnished veranda, a sitting area and an en suite." },
+  { id: "s", title: "S-Grade", area: 64, balcony: 11, origin: [-63, 7.90, 145], width: 9.1, depth: 7.85, height: 4.84, finish: "earth",
+    copy: "A larger villa with a defined bedroom and separate spaces to sit and dine." },
+  { id: "studio", title: "S-Grade Studio", area: 64, balcony: 11, origin: [-44, 8.58, 141], width: 9.1, depth: 7.85, height: 4.84, finish: "bamboo",
+    copy: "An independent living layout with a built-in kitchen and dining area." },
+  { id: "v", title: "V-Grade", area: 81, balcony: 11, origin: [-24, 8.56, 143], width: 9.8, depth: 8.72, height: 6.35, finish: "volcanic",
+    copy: "A two-level villa with living and kitchen downstairs and a bedroom and wardrobe on the mezzanine." },
+];
+
+export const podBounds = [-104, 135, -17, 158];
+export const podPoint = (pod, [x, y, z]) => [pod.origin[0] + x, pod.origin[1] + y, pod.origin[2] + z];
+export const podFront = pod => pod.depth / 2 - .56;
+export const verandaEnd = pod => pod.depth / 2 + (pod.balcony ? 1.65 : 1.17);
+export const promenade = pods.map(pod => [pod.origin[0], pod.origin[1], 154.6]);
+export const loftLevel = 2.72;
+
+export function podRooms(pod) {
+  const z = pod.depth / 2;
+  const rooms = [
+    { label: "Veranda", eye: [4.45, 3.5, z + 8.8], target: [-1.15, pod.height * .41, .2], feet: [0, 0, z + .78] },
+    { label: pod.id === "studio" ? "Studio kitchen" : "Living area", eye: [0, 1.75, z - .99], target: [-1.45, 1.25, -1.35], feet: [0, 0, z - 1.1] },
+  ];
+  if (pod.id === "v") {
+    rooms.push({ label: "Mezzanine", eye: [.62, loftLevel + 1.55, -1.52], target: [-.86, loftLevel + .8, -3.12],
+      feet: [.62, loftLevel, -1.52] });
+  } else {
+    rooms.push({ label: "Bedroom", eye: [-.34, 1.73, -.68], target: [1.75, .86, -z + 1.17], feet: [-.34, 0, -.68] });
+  }
+  return rooms;
+}
+
+export function podWalls(pod) {
+  const w = pod.width / 2, d = pod.depth / 2, z = podFront(pod);
+  const segment = ([x0, y0, z0, x1, y1, z1]) => [...podPoint(pod, [x0, y0, z0]), ...podPoint(pod, [x1, y1, z1])];
+  const walls = [
+    [-w-.1, -.2, -d, -w+.75, 2.25, z],
+    [w-.75, -.2, -d, w+.1, 2.25, z],
+    [-w, 0, -d, w, 2.1, -d+.76],
+    [-w, 0, z-.08, -.75, 2.6, z+.08],
+    [.75, 0, z-.08, w, 2.6, z+.08],
+    [-w+.75, 0, -d+.8, -1.68, 2.14, -d+2.0],
+    [-w+.75, 0, .92, pod.id === "v" ? -1.59 : -1.08, .81, 2.18],
+    [1.12, 0, .95, Math.min(3.2,w-.6), .72, 2.20],
+  ];
+  if (pod.id === "v") {
+    walls.push([-1.89, 0, -d+.79, -1.66, loftLevel, .95], [-.68, loftLevel+.24, -.98, 1.52, loftLevel+1.08, -.9],
+      [-1.56, loftLevel, -d+.74, -.05, loftLevel+.68, -1.95],
+      [1.50, loftLevel, -d+.76, 1.60, loftLevel+1.05, -.98]);
+  } else {
+    walls.push([.7, 0, -d+.75, Math.min(2.55,w-.74), .64, -d+2.82]);
+  }
+  if (pod.id === "s") walls.push([.79, 0, -.53, 2.61, 2.14, -.37]);
+  if (pod.balcony) {
+    const edge=verandaEnd(pod);
+    walls.push([w-1.70, 0, edge-1.03, w-.83, .88, edge-.23]);
+    walls.push([w-2.37, 0, edge-.89, w-1.87, .51, edge-.40]);
+  }
+  return walls.map(segment);
+}
+
+// World coordinates converted to the city's Blender-style floor triangle convention.
+export function podTriangles() {
+  const data = [];
+  function quad(a, b, c, d) {
+    for (const [x,y,z] of [a,b,c,a,c,d]) data.push(x, -z, y);
+  }
+  function rect(pod, x0, x1, z0, z1, y) {
+    quad(...[[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]].map(p => podPoint(pod,p)));
+  }
+  for (let i = 0; i < pods.length; i++) {
+    const pod = pods[i], half = pod.width / 2, d = pod.depth / 2;
+    rect(pod, -half+.52, half-.52, -d+.55, verandaEnd(pod), 0);
+    rect(pod, -.91, .91, verandaEnd(pod)-.06, 154.6 - pod.origin[2], 0);
+    if (pod.id === "v") {
+      rect(pod, -1.61, 1.57, -d+.65, -1.395, loftLevel);
+      rect(pod, -.635, 1.575, -1.4, -.935, loftLevel);
+      for (let j = 0; j < 15; j++) {
+        const edge = stairFront - j * stairRun;
+        rect(pod, stairLeft, stairRight, edge-stairRun, edge, (j+1)*loftLevel/15);
+      }
+    }
+    const next = promenade[i+1];
+    const [x,y,z] = promenade[i];
+    if (next) quad([x,y,z-1], [next[0],next[1],z-1], [next[0],next[1],z+1], [x,y,z+1]);
+  }
+  return Float32Array.from(data);
+}
+
+export const stairFront = 1.71;
+export const stairRun = .207;
+export const stairLeft = -1.68;
+export const stairRight = -.67;
+
+
+export function onDropPodSite(x, z) {
+  if (x >= -100 && x <= -21 && Math.abs(z - 154.6) < 3.1) return true;
+  return pods.some(pod => {
+    const [px,,pz] = pod.origin;
+    return (x > px-2 && x < px+7 && z > pz+3 && z < pz+13)
+      || (Math.abs(x-px) < pod.width/2+1.5 && z > pz-pod.depth/2-1.8 && z < pz+verandaEnd(pod)+1.9)
+      || (Math.abs(x-px) < 2.25 && z > pz && z < 156.5);
+  });
+}
