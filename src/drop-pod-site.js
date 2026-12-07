@@ -33,7 +33,7 @@ export const loftLevel = 2.72;
 export function podRooms(pod) {
   const z = pod.depth / 2;
   const rooms = [
-    { label: "Veranda", eye: [4.3, 4.05, z + 10.05], target: [-2.7, pod.height * .42, .2], look: [0,1.42,-1.10], feet: [0, 0, z + .78] },
+    { label: "Veranda", eye: [4.3, 4.05, z + 10.05], target: [-2.7, pod.height * .34, .2], look: [0,1.42,-1.10], feet: [0, 0, z + .78] },
     { label: pod.id === "studio" ? "Studio kitchen" : "Living area", eye: [.36, 1.75, z - .84], target: [pod.id === "studio" ? -1.76 : -2.32, .97, pod.id === "studio" ? -.32 : 1.05], feet: [.34, 0, z - 1.00] },
   ];
   if (pod.id === "v") {

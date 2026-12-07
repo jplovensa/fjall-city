@@ -323,11 +323,12 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   }
 
   function sign(pod) {
-    const z=verandaEnd(pod)+1.24, x=2.15;
-    const width=2.04,height=.79,y=.59,front=z+.070;
+    const z=verandaEnd(pod)+.98, x=2.15;
+    const width=2.04,height=.79,y=1.09,front=z+.070;
     box(black,x,y,z,width+.085,height+.08,.133);
     box(paving,1.966,-.13,z,2.07,.26,.69);
-    box(basalt,x,.145,z,width+.15,.29,.31);
+    box(basalt,x,.09,z,width+.15,.18,.31);
+    for(const dx of [-.68,.68]) box(black,x+dx,.42,z,.07,.53,.12);
     box(basalt,x,-.65,z,1.78,1.14,.46);
     const left=x-width/2,right=x+width/2,bottom=y-height/2,top=y+height/2;
     rail(signEdge,[[left,bottom,front],[left,top,front],[right,top,front],
