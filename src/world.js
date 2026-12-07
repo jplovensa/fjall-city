@@ -12,21 +12,17 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { LoadAssetContainerAsync, SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
-import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
-import { CascadedShadowGenerator } from "@babylonjs/core/Lights/Shadows/cascadedShadowGenerator.js";
-import { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
-import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import "@babylonjs/core/Helpers/sceneHelpers.js";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import "@babylonjs/loaders/glTF";
 import { MeshoptCompression } from "@babylonjs/core/Meshes/Compression/meshoptCompression.js";
 
 import { vehicles } from "./driver.js";
+import { makeRenderQuality } from "./render-quality.js";
+import { createWaterMaterials } from "./water-material.js";
 
 import { buildClearCoastalSky } from "./coastal-sky.js";
 import { finishCoastalEstate } from "./launch-lighting.js";
@@ -47,15 +43,6 @@ export function makeWorld(canvas) {
   const engine = new Engine(canvas, true, { stencil: true, powerPreference: "high-performance" });
   const mobile = matchMedia("(pointer: coarse)").matches;
   const software = /swiftshader|llvmpipe|software/i.test(engine.getGlInfo().renderer);
-  const maxPixelRatio = software ? 1 : mobile ? 1.40 : 1.90;
-  const maxRenderPixels = software ? 1920 * 1080 : mobile ? 1920 * 1080 : 2560 * 1440;
-  const resize = () => {
-    const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, maxPixelRatio, Math.sqrt(maxRenderPixels / area));
-    // Babylon divides the canvas dimensions by its hardware scaling level.
-    engine.setHardwareScalingLevel(1 / pixelRatio);
-  };
-  resize();
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
   scene.clearColor = new Color4(.69, .79, .84, 1);
@@ -68,9 +55,8 @@ export function makeWorld(canvas) {
   scene.ambientColor = new Color3(.28, .31, .30);
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
   scene.imageProcessingConfiguration.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  // Match the ACES presentation used in SECHA City's walkable neighbourhood.
-  scene.imageProcessingConfiguration.exposure = 1.07;
-  scene.imageProcessingConfiguration.contrast = 1.06;
+  scene.imageProcessingConfiguration.exposure = 1.04;
+  scene.imageProcessingConfiguration.contrast = 1.035;
 
   const camera = new FreeCamera("Camera", new Vector3(68, 24, 48), scene);
   camera.setTarget(new Vector3(-5, 7, -7));
@@ -89,61 +75,34 @@ export function makeWorld(canvas) {
   fill.diffuse = new Color3(.85, .94, 1);
   fill.groundColor = new Color3(.45, .38, .28);
 
-  const lowDetail = mobile || software;
-  const desktop = !lowDetail;
-  const cachedShadows = lowDetail;
-  const cascades = desktop && CascadedShadowGenerator.IsSupported;
-  const shadows = cascades ? new CascadedShadowGenerator(1024, sun, true, camera)
-    : new ShadowGenerator(software ? 640 : mobile ? 768 : 1280, sun);
-  if (shadows) {
-    shadows.usePercentageCloserFiltering = true;
-    shadows.filteringQuality = desktop ? ShadowGenerator.QUALITY_MEDIUM : ShadowGenerator.QUALITY_LOW;
-    shadows.bias = .001;
-    shadows.normalBias = .024;
-    shadows.darkness = .24;
-  }
-  if (cachedShadows) shadows.getShadowMap().refreshRate = 0;
-  if (cascades) {
-    shadows.numCascades = 3;
-    shadows.shadowMaxZ = 145;
-    shadows.lambda = .64;
-    shadows.stabilizeCascades = true;
-    shadows.cascadeBlendPercentage = .13;
-  }
-
-  const reflection = new HDRCubeTexture(assets + "coastal-light.hdr", scene, 128, false, true, false, true);
-  scene.environmentTexture = reflection;
-  scene.environmentIntensity = .76;
+  const lowDetail=mobile||software;
+  const quality=makeRenderQuality(scene,camera,sun,canvas,{mobile,software});
+  const {shadows,cascades}=quality;
+  // Linear, mip-filtered Radiance IBL for physically based diffuse and specular.
+  scene.environmentTexture=new HDRCubeTexture(assets+"coastal-light.hdr",scene,128,false,true,false,true);
+  scene.environmentIntensity=.82;
   buildClearCoastalSky(scene);
-  if (desktop && SSAO2RenderingPipeline.IsSupported) {
-    const ambientOcclusion = new SSAO2RenderingPipeline("Architectural contact shadows", scene,
-      { ssaoRatio: .5, blurRatio: .75 }, [camera]);
-    ambientOcclusion.totalStrength = .48;
-    ambientOcclusion.radius = .7;
-    ambientOcclusion.base = .24;
-    ambientOcclusion.maxZ = 88;
-    ambientOcclusion.samples = 8;
-    ambientOcclusion.expensiveBlur = false;
-    new FxaaPostProcess("Edge anti-aliasing", 1, camera);
-  }
   let shadowCentre;
   const recenterLight = (x, y, z) => {
     if (cascades) return;
     const updateDistance = software ? 16 : 9;
-    if (cachedShadows && shadowCentre &&
+    if (shadowCentre &&
         Math.hypot(x - shadowCentre.x, y - shadowCentre.y, z - shadowCentre.z) < updateDistance) return;
     shadowCentre ??= new Vector3();
     shadowCentre.set(x, y, z);
     const direction = sun.direction;
     sun.position.set(x - direction.x * 99, y - direction.y * 99, z - direction.z * 99);
-    if (cachedShadows) shadows.getShadowMap().resetRefreshCounter();
+    shadows.getShadowMap().resetRefreshCounter();
   };
   let sheltered = false;
   function updateLight(dt) {
     const exposure = scene.imageProcessingConfiguration.exposure;
-    scene.imageProcessingConfiguration.exposure = exposure+((sheltered?1.17:1.07)-exposure)*(1-Math.exp(-dt*2.8));
+    const next=sheltered?1.13:1.04;
+    const change=(next-exposure)*(1-Math.exp(-dt*2.8));
+    if(Math.abs(next-exposure)>.0003)scene.imageProcessingConfiguration.exposure=exposure+change;
   }
-  return { engine, scene, camera, shadows, lowDetail, recenterLight, resize, updateLight,
+  return { engine, scene, camera, shadows, lowDetail, recenterLight, resize:quality.resize, updateLight,
+    updateRendering:quality.frame, focusInspection:quality.focus,
     setSheltered: value=>{sheltered=value;} };
 
 }
@@ -180,10 +139,7 @@ export async function loadWorld(world, progress) {
     loadFurnishedSites(scene,Object.entries(showroomSites).filter(([id])=>id!=="coastal-estate").map(([,site])=>site)),
     SceneLoader.ImportMeshAsync("", assets, "campus-furnishings.glb?v=office-layout", scene),
   ]);
-  const waterMaterials = [];
-  const ripple = new Texture(assets + "water-normal.png", scene);
-  ripple.uScale = 1;
-  ripple.vScale = 1;
+  const water=createWaterMaterials(scene,assets);
 
   for (const mesh of [...city.meshes, ...veil.meshes, ...showrooms, ...interiors.meshes]) {
     if (!mesh.getTotalVertices()) continue;
@@ -192,32 +148,7 @@ export async function loadWorld(world, progress) {
     const lake = /freshwater mirror/i.test(mesh.name);
     const pool = /^(Pool water|Reflecting pool)$/i.test(mesh.material?.name ?? "");
     if (ocean || lake || pool) {
-      const material = new PBRMaterial(mesh.name + " reflections", scene);
-      material.albedoColor = ocean ? new Color3(.031, .19, .247)
-        : pool ? new Color3(.034, .22, .23) : new Color3(.038, .19, .19);
-      material.roughness = ocean ? .34 : pool ? .21 : .27;
-      material.metallic = 0;
-      material.indexOfRefraction = 1.333;
-      material.environmentIntensity = ocean?.77:.87;
-      material.directIntensity = .62;
-      material.metallicF0Factor = 1.0;
-      material.backFaceCulling = false;
-      const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
-      const uv = new Float32Array(positions.length / 3 * 2);
-      const transform = mesh.computeWorldMatrix(true);
-      const point = new Vector3();
-      for (let index = 0; index < positions.length; index += 3) {
-        point.set(positions[index], positions[index + 1], positions[index + 2]);
-        Vector3.TransformCoordinatesToRef(point, transform, point);
-        const scale = pool ? .95 : 11.8;
-        uv[index / 3 * 2] = point.x / scale;
-        uv[index / 3 * 2 + 1] = point.z / scale;
-      }
-      mesh.setVerticesData(VertexBuffer.UVKind, uv);
-      material.bumpTexture = ripple.clone();
-      material.bumpTexture.level = ocean?.29:.20;
-      waterMaterials.push(material);
-      mesh.material = material;
+      water.assign(mesh,ocean?"fjord":pool?"pool":"lake");
     } else {
       mesh.receiveShadows = Boolean(shadows);
       if (shadows && !/District (01|03|05|12)/.test(mesh.name) && !mesh.material?.needAlphaBlending()) {
@@ -258,6 +189,8 @@ export async function loadWorld(world, progress) {
   Object.assign(world, buildDropPods(world, veil));
   world.materialExhibits = buildMaterialsLab(world);
   world.setBridgeExploded = buildCivicDistrict(world);
+  const courtyardLighting=scene.getMaterialByName("Warm architectural lighting");
+  if(courtyardLighting instanceof PBRMaterial)courtyardLighting.emissiveIntensity=1.65;
   const buildCoastalHills=buildHarbor(world);
   world.ferry=buildFerry(world);
   const updateVegetation = await buildVegetation(world, city.meshes);
@@ -270,11 +203,27 @@ export async function loadWorld(world, progress) {
   const wheels = nodes.filter((node) => /^Wheel (Front|Rear) [LR]$/.test(node.name));
   for (const wheel of wheels) wheel.rotationQuaternion = null;
   const paint = scene.getMaterialByName("Body | sandstone metallic");
-  if (paint instanceof PBRMaterial) {
-    paint.roughness = .31;
-    paint.clearCoat.isEnabled = true;
-    paint.clearCoat.intensity = .82;
-    paint.clearCoat.roughness = .135;
+  const paintFinishes={
+    gt:{roughness:.255,coat:.90,coatRoughness:.115},
+    touring:{roughness:.31,coat:.82,coatRoughness:.16},
+  };
+  function setVehicle(vehicle){
+    if(!(paint instanceof PBRMaterial))return;
+    const finish=paintFinishes[vehicle];
+    paint.albedoColor.set(...vehicles[vehicle].colour);
+    paint.roughness=finish.roughness;
+    paint.metallic=.62;
+    paint.environmentIntensity=1.05;
+    paint.clearCoat.isEnabled=true;
+    paint.clearCoat.intensity=finish.coat;
+    paint.clearCoat.roughness=finish.coatRoughness;
+    paint.clearCoat.indexOfRefraction=1.48;
+  }
+  setVehicle("gt");
+  const headlights=scene.getMaterialByName("Daytime LEDs");
+  if(headlights instanceof PBRMaterial){
+    headlights.emissiveColor.set(.89,.95,1);
+    headlights.emissiveIntensity=1.9;
   }
 
   for (const mesh of car.meshes) {
@@ -312,15 +261,8 @@ export async function loadWorld(world, progress) {
     setCockpit(active) {
       if (shellGlass instanceof AbstractMesh) shellGlass.isVisible = !active;
     },
-    updateWater(elapsed) {
-      for (const material of waterMaterials) {
-        material.bumpTexture.uOffset = elapsed * .009;
-        material.bumpTexture.vOffset = elapsed * .004;
-      }
-    },
-    setVehicle(vehicle) {
-      if (paint) paint.albedoColor = new Color3(...vehicles[vehicle].colour);
-    },
+    updateWater:water.frame,
+    setVehicle,
     place(driver) {
       root.position.set(driver.x, driver.y + .08, driver.z);
       root.rotation.y = driver.yaw;

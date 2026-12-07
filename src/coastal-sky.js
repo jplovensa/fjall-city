@@ -20,6 +20,7 @@ export function buildClearCoastalSky(scene) {
     fragmentSource:`
       precision mediump float;
       varying vec3 ray;
+      uniform float postProcessed;
       void main(){
         vec3 d=normalize(ray);
         float y=clamp(d.y,0.,1.);
@@ -34,9 +35,16 @@ export function buildClearCoastalSky(scene) {
             +sin(longitude*17.-y*24.)*.21+cos(longitude*8.+y*61.)*.23;
         float cloud=smoothstep(.47,.88,streak)*smoothstep(.025,.095,y)*(1.-smoothstep(.19,.36,y));
         sky=mix(sky,vec3(.95,.94,.91),cloud*.31);
-        gl_FragColor=vec4(sky,1.);
+        // Keep the hand-graded sky in display space when no final ACES pass
+        // runs. The HDR pipeline takes linear radiance.
+        gl_FragColor=vec4(mix(sky,pow(sky,vec3(2.55))*.77,postProcessed),1.);
       }`,
-  },{attributes:["position"],uniforms:["worldViewProjection"]});
+  },{attributes:["position"],uniforms:["worldViewProjection","postProcessed"]});
   material.disableDepthWrite=true;
   sky.material=material;
+  const config=scene.imageProcessingConfiguration;
+  const sync=()=>material.setFloat("postProcessed",config.applyByPostProcess?1:0);
+  const listener=config.onUpdateParameters.add(sync);
+  material.onDisposeObservable.add(()=>config.onUpdateParameters.remove(listener));
+  sync();
 }

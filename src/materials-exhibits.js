@@ -55,16 +55,19 @@ function weaveTexture(scene) {
 
 export function buildMaterialExhibits(scene, pavilion) {
   const finish = (label, rgb, rough, metal) => makePbr(scene, "Materials Lab / " + label, rgb, rough, metal);
-  const rubber = applyMaps(finish("RoR membrane", [.34, .39, .38], .68), "lab-rubber", { maps: "dnr", repeat: 2.8, normal: .26 });
+  const rubber = applyMaps(finish("RoR membrane", [.30, .34, .33], .71), "lab-rubber", { maps: "dnr", repeat: 2.4, normal: .29 });
   const base = applyMaps(finish("Illustrative roof substrate", [.69, .65, .53], .84), "campus-mineral", { maps: "dn", repeat: 1.8, normal: .28 });
   const weave = applyMaps(finish("Woven glass sample", [.89, .87, .77], .74), "lab-weave", { maps:"nr", repeat:3, normal:.32 });
   weave.albedoTexture = weaveTexture(scene);
-  const metal = finish("Forming tools", [.29, .40, .41], .3, .62);
+  const metal = finish("Forming tools", [.32, .39, .40], .34, .78);
+  metal.anisotropy.isEnabled=true;
+  metal.anisotropy.intensity=.38;
   const fibres = [finish("Basalt tow", [.085, .072, .044], .57), finish("Crossing basalt tow", [.150, .119, .072], .48)];
   for(const material of fibres){
     material.bumpTexture = weave.bumpTexture;
     material.anisotropy.isEnabled=true;
-    material.anisotropy.intensity=.56;
+    material.anisotropy.intensity=.41;
+    material.environmentIntensity=.83;
   }
   const guide = finish("Inspection highlight", [.10, .49, .37], .37);
   guide.emissiveColor.set(.11, .55, .37);

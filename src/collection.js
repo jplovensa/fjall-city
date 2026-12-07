@@ -25,6 +25,7 @@ const roomShots = id => showroomRooms[id].map(room => ({
   ...shot(room.label, showroomPointAt(id, room.eye), showroomPointAt(id, room.eye),
     showroomPointAt(id, room.target), .91),
   group: id,
+  inspection: !/exterior|aerial|overview/i.test(room.label),
 }));
 
 const campusShots = id => campus[id].rooms.map(([label, eye, target]) =>
@@ -58,7 +59,7 @@ export const collection = [
   {
     id: "bridge", title: "Lagoon Bridge Station", category: "EPS + lightweight steel",
     description: "Walk the lagoon crossing and inspect an enlarged deck section at the bridge station.",
-    views: districtShots(bridgeViews),
+    views: districtShots(bridgeViews).map(view=>({...view,inspection:view.label==="Hybrid cutaway"})),
   },
   {
     id: "shelter", title: "Shelter of Sky", category: "Signature villa",
@@ -93,6 +94,7 @@ export const collection = [
       group: pod.id,
       walkFov,
       portraitFov,
+      inspection: label!=="Veranda",
       description: pod.copy,
     }))),
   },
@@ -284,7 +286,8 @@ export function makeCollectionTour(ui, world, actions) {
     for (const button of choices.children) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.view) === view));
     }
-    const selectedView=visitor.select(selected, visitStarts[selection.id][index], walk || undefined);
+    const inspection=selected.inspection || (id==="veil"&&index>0) || (id==="coastal-estate"&&index>=4&&index<=7);
+    const selectedView=visitor.select(selected,visitStarts[selection.id][index],walk||undefined,inspection);
     const request=++coastRequest;
     if(["coastal-estate","coastal-hills","harbor"].includes(id)&&!world.coastReady){
       const showLoading=id!=="harbor";

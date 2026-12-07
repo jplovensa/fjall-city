@@ -7,6 +7,7 @@ export function makeMaterialsLabTour(ui, world) {
   const panel = ui["lab-exhibit"];
   const list = ui["lab-steps"];
   const scrub = ui["lab-progress"];
+  const specimenFocus = new Vector3();
   let product, stage = 0, time = 0, playing = false;
   let shown = -1;
   const current = () => materials[product].stops[stage];
@@ -29,6 +30,7 @@ export function makeMaterialsLabTour(ui, world) {
     const camera = world.camera;
     const from = specPoint(product, eye);
     const target = specPoint(product, at);
+    specimenFocus.copyFrom(target);
     const portrait = matchMedia("(max-width: 670px) and (orientation: portrait)").matches;
     if (portrait) {
       from.addInPlace(from.subtract(target).scale(.34));
@@ -123,6 +125,8 @@ export function makeMaterialsLabTour(ui, world) {
   return {
     open, close, active:()=>product,
     frame(dt) {
+      if (!product) return;
+      world.focusInspection(Vector3.Distance(world.camera.position,specimenFocus));
       if (!playing) return;
       time+=dt;
       if (time >= current()[2]) {

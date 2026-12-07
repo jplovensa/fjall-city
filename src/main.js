@@ -348,6 +348,7 @@ function frame() {
   content.updateVegetation();
   const onFoot = (mode === "tour" && !ui["walk-reticle"].hidden) || (mode === "play" && !paused && !driving);
   updateCrowds(dt, onFoot);
+  world.updateRendering(elapsed,dt,mode!=="tour"||onFoot);
   world.scene.render();
 }
 

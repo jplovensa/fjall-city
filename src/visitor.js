@@ -12,7 +12,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
   const pressed = new Set(), pointers = new Map();
   const target = new Vector3();
   const stick = makeJoystick(ui["walk-stick"]);
-  let entry, start, zone;
+  let entry, start, zone, inspect;
   let moveMode = "orbit";
   let walkRequest = 0;
   let heading = 0, pitch = 0, azimuth = 0, elevation = 0, radius = 0;
@@ -81,6 +81,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
       framing.z += Math.sin(azimuth)*radius*entry.desktopOffset;
       camera.setTarget(framing);
     } else camera.setTarget(centre);
+    if(inspect && moveMode==="orbit")world.focusInspection(Vector3.Distance(camera.position,centre));
   }
 
   async function walk() {
@@ -226,8 +227,9 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
       }
       return Math.abs(y - h) < .28;
     },
-    select(nextEntry, nextStart, retainWalk = moveMode !== "orbit") {
+    select(nextEntry, nextStart, retainWalk = moveMode !== "orbit", inspection = false) {
       entry = nextEntry;
+      inspect = inspection;
       start = nextStart;
       zone = null;
       orbit();

@@ -57,7 +57,9 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   const stone = mapped("Stone vanity and worktop", [.89,.86,.76], .45, "campus-terrazzo", { maps:"dn", normal:.31 });
   const basalt = mapped("Dark foundation stone", [.51,.49,.43], .89, "rock", { maps:"dn", normal:.43 });
   const black = pbr("Bronze anodised aluminium", [.20,.15,.10], .36, .67);
-  const steel = pbr("Satin stainless", [.53,.56,.60], .43, .73);
+  const steel = pbr("Satin stainless", [.52,.56,.60], .35, .82);
+  steel.anisotropy.isEnabled=true;
+  steel.anisotropy.intensity=.42;
   const signEdge = pbr("Mint sign diffuser", [.15,.52,.43], .31);
   signEdge.emissiveColor.set(.17,.87,.63);
   const loungeLinen=mapped("Textured oatmeal upholstery",[.81,.74,.62],.89,"lab-weave",{maps:"n",repeat:3,normal:.32});
@@ -85,7 +87,8 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   light.emissiveColor.set(.60,.36,.15);
   const glass = pbr("Low iron glazing", [.80,.88,.88], .13);
   setArchitecturalGlass(glass, [.79,.87,.88], .16);
-  glass.environmentIntensity=.83;
+  glass.environmentIntensity=.93;
+  glass.roughness=.16;
   const rear = pbr("Tinted rear glazing", [.52,.68,.65], .19);
   setArchitecturalGlass(rear, [.54,.64,.61], .34);
   rear.environmentIntensity=.76;
