@@ -47,10 +47,13 @@ export function podRooms(pod) {
   } else {
     rooms.push({label:"Bedroom",eye:[-.04,1.76,.70],target,feet:[-.04,0,.70],portraitFov:1.28});
   }
-  const bathroomZ=(bathroom.opening[0]+bathroom.opening[1])/2;
-  const centreZ=(bathroom.back+bathroom.front)/2;
-  rooms.push({label:"Bathroom",eye:[.26,1.71,bathroomZ],feet:[-.22,0,bathroomZ],
-    target:[bathroom.left+.51,1.10,centreZ],portraitFov:1.38});
+  const bathEntry=(bathroom.opening[0]+bathroom.opening[1])/2;
+  const {vanity,shower}=bathroom;
+  rooms.push({label:"Bathroom",eye:[.26,1.71,bathEntry],feet:[-.22,0,bathEntry],
+    target:[vanity.x,1.19,vanity.z-.085],walkFov:1.08,portraitFov:1.41});
+  const showerEye=[bathroom.right-.31,1.62,shower.z+.16];
+  rooms.push({label:"Shower",eye:showerEye,feet:[showerEye[0],0,showerEye[2]],
+    target:[shower.x-.12,1.12,shower.z-.07],walkFov:1.19,portraitFov:1.49});
   return rooms;
 }
 

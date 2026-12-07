@@ -56,7 +56,11 @@ export function buildPodAssembly(scene, model) {
   const slab=group("Concrete foundation option",()=>box(paving,0,-.465,0,w-.35,.63,d+.20));
   const outer=ringOutline(w,h,.07,-.09);
   const liner=ringOutline(w-.32,h-.24,0,.026);
-  const zeroLine=liner.map(([x,y],i)=>[x,i<=16 ? -.028 : y]);
+  const inner=liner.map(([x,y],i)=>{
+    // Lower the bottom chord without leaving gaps where the side panels join it.
+    const blend=i<=16?0:Math.min(1,(i-16)/5,(liner.length-i)/5);
+    return [x,-.028+(y+.028)*blend];
+  });
   const starts=[0,16,50,81,96];
   const travel=[[0,.85,2.4],[3.9,2.1,.75],[.6,4.85,1.3],[-3.65,2.0,.7]];
   const rings=Array.from({length:4},(_,ring)=>{
@@ -64,7 +68,7 @@ export function buildPodAssembly(scene, model) {
     return starts.slice(0,-1).map((start,part)=>{
       const end=starts[part+1];
       const range=profile=> Array.from({length:end-start+1},(_,i)=>profile[(start+i)%profile.length]);
-      const [a,b]=[range(outer),range(part===0?zeroLine:liner)];
+      const [a,b]=[range(outer),range(inner)];
       return group("Composite ring "+(ring+1)+" segment "+(part+1),()=>{
         belt(fascia,a,a,z0,z1,false,true,false);
         belt(bamboo,b,b,z0,z1,true,true,false);
@@ -81,6 +85,7 @@ export function buildPodAssembly(scene, model) {
   const fixed=group("Stair and fixed joinery",()=>model.joinery(pod));
   const fittings=group("Sanitaryware and electrical fittings",()=>model.fixtures(pod));
   const furnishings=group("Furnished handover",()=>model.living(pod));
+  const flooring=group("Finished floor at handover",()=>model.finishedFloor(pod));
   const finishedProfile=ringOutline(w,h,.115,-.101);
   const skin=group("Exterior finish and entry landing",()=>{
     belt(finished,finishedProfile,finishedProfile,-d/2,d/2);
@@ -115,6 +120,7 @@ export function buildPodAssembly(scene, model) {
     move(glazing,cutaway || stage<4?-1:stage===4?(t-.18)*1.3:1,[0,.35,3.6]);
     move(fixed,stage<4?-1:stage===4?t*1.32:1,[0,1.85,1.05]);
     move(fittings,stage<5?-1:t*1.55,[0,.85,.65]);
+    flooring.setEnabled(stage===5 && t>=.28);
     move(furnishings,stage<5?-1:(t-.53)*2.14,[0,.70,.35]);
     move(skin,stage===5 && !cutaway ? (t-.85)/.15 : -1,[0,.34,0]);
   }

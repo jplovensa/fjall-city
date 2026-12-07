@@ -4,12 +4,37 @@ import { fileURLToPath } from "node:url";
 import { NodeIO, getBounds } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
+import { ceramicSurface, wcBowl, wcSeat } from "../src/drop-pod-bath-mesh.js";
 import { podBathroom, podFitout } from "../src/drop-pod-layout.js";
 import { podOutline, shellSpan } from "../src/drop-pod-profile.js";
 import { loftLevel, podFront, podPoint, podRooms, pods, promenade, stairFront } from "../src/drop-pod-site.js";
 
 import { CityNavigation } from "../src/navigation.js";
 import { WalkZone } from "../src/walk-zones.js";
+
+function checkCeramic(label,profile,closed) {
+  const {vertices,indices}=ceramicSurface(profile,48,closed);
+  const edges=new Map();
+  let volume=0;
+  for(let i=0;i<indices.length;i+=3) {
+    const ids=indices.slice(i,i+3);
+    const [a,b,c]=ids.map(id=>vertices[id]);
+    const u=b.map((v,k)=>v-a[k]),w=c.map((v,k)=>v-a[k]);
+    const normal=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+    assert.ok(Math.hypot(...normal)>1e-8,label+" has a zero-area face");
+    volume+=a.reduce((sum,v,k)=>sum+v*normal[k],0)/6;
+    for(let j=0;j<3;j++) {
+      const from=ids[j],to=ids[(j+1)%3];
+      const key=[Math.min(from,to),Math.max(from,to)].join(":");
+      const [count,direction]=edges.get(key)??[0,0];
+      edges.set(key,[count+1,direction+Math.sign(to-from)]);
+    }
+  }
+  assert.ok(volume>0,label+" faces point inward");
+  assert.ok([...edges.values()].every(([count,direction])=>count===2 && direction===0),label+" has a gap or inconsistent faces");
+}
+checkCeramic("WC bowl",wcBowl,false);
+checkCeramic("WC seat",wcSeat,true);
 
 await MeshoptDecoder.ready;
 const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS)

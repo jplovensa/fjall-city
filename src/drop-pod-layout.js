@@ -59,10 +59,10 @@ export function podBathroom(pod) {
   const right=loft?-.76:compact?-.54:-.62;
   const opening=[back+(loft?1.08:1.00),back+(loft?2.08:1.96)];
   const double=pod.id==="m";
-  const vanity={x:left+(double?.70:.61),z:front-.272,width:double?1.22:.91,
-    depth:.43,height:.87,front:-1};
-  const shower={x:left+.49,z:back+.49,width:.92,depth:.91,height:1.98};
-  const toilet={x:left+.31,z:front-.93,width:.39,depth:.58,height:.70};
+  const vanity={x:left+(double?.70:.61),y:.17,z:front-.265,width:double?1.22:.91,
+    depth:.41,height:.70,front:-1};
+  const shower={x:left+(compact?.465:.495),z:back+.56,width:compact?.87:.93,depth:1.01,height:2.04};
+  const toilet={x:left+.337,y:.20,z:front-.86,width:.612,depth:.39,height:.29};
   return {left,right,back,front,opening,vanity,shower,toilet,double};
 }
 
@@ -74,8 +74,8 @@ function bathWalls({left,right,back,front,opening,shower}) {
     [left,0,front-t,right,high,front+t],
     [right-t,0,back,right+t,high,start],
     [right-t,0,end,right+t,high,front],
-    [shower.x-shower.width/2,0,shower.z+shower.depth/2-.014,
-      shower.x+shower.width/2,shower.height,shower.z+shower.depth/2+.014],
+    [shower.x-shower.width/2,0,shower.z+shower.depth/2-.008,
+      shower.x+shower.width/2,shower.height,shower.z+shower.depth/2+.008],
   ];
 }
 

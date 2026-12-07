@@ -135,7 +135,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
     }
     eye = dt ? eye + (ground + HEIGHT - eye) * (1 - Math.exp(-dt * 13)) : ground + HEIGHT;
     camera.position.set(x, eye, z);
-    camera.fov = viewFov(.94);
+    camera.fov = viewFov(entry?.walkFov ?? .94);
     const forward = Math.cos(pitch);
     target.set(x + Math.sin(heading) * forward * 10, eye + Math.sin(pitch) * 10, z + Math.cos(heading) * forward * 10);
     camera.setTarget(target);

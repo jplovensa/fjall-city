@@ -63,9 +63,10 @@ export const collection = [
   },
   {
     id: "drop-pods", title: "Drop Pod Villas", category: "Modular villas",
-    views: pods.flatMap(pod => podRooms(pod).map(({label, eye, target, portraitFov}) => ({
-      ...shot(label, podPoint(pod,eye), podPoint(pod,eye), podPoint(pod,target), .89),
+    views: pods.flatMap(pod => podRooms(pod).map(({label, eye, target, walkFov, portraitFov}) => ({
+      ...shot(label, podPoint(pod,eye), podPoint(pod,eye), podPoint(pod,target), walkFov ?? .89),
       group: pod.id,
+      walkFov,
       portraitFov,
       description: pod.copy,
     }))),
