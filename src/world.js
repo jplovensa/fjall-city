@@ -230,7 +230,7 @@ export async function loadWorld(world, progress) {
     if(material.name === "Campus gallery terrazzo") applyMaps(material, "campus-terrazzo", { maps:"dn", normal:.25 });
   }
   buildCampus(world, interiors.meshes);
-  world.setPodFinish = buildDropPods(world);
+  Object.assign(world, buildDropPods(world, veil));
   world.materialExhibits = buildMaterialsLab(world);
   buildHallMark(scene);
   const updateVegetation = await buildVegetation(world, city.meshes);

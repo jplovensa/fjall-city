@@ -456,8 +456,10 @@ try {
   ui.load.hidden = true;
   const params = new URLSearchParams(location.search);
   const labLink = params.get("lab");
-  if (params.get("visit") === "drop-pods") showTour("drop-pods");
-  else if (labLink === "ror" || labLink === "bemmels") {
+  if (params.get("visit") === "drop-pods") {
+    showTour("drop-pods");
+    if (params.get("assembly") === "1") collectionTour.openPodAssembly();
+  } else if (labLink === "ror" || labLink === "bemmels") {
     showTour("lab");
     collectionTour.openMaterial(labLink);
   } else if (labLink === "visit") showTour("lab");

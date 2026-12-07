@@ -454,3 +454,26 @@ body:has(.factory-demo[data-kind="assembly"]) .vignette {
   border: 1px solid #516661; border-radius: 5px; padding: 6px 7px;
   font: inherit; color: #fff; background: #1b2a26;
 }
+
+#pod-assembly-open { margin-top: 10px; font-size: 11px; min-height: 36px; }
+#pod-assembly { width: min(382px, calc(100% - 28px)); }
+#pod-assembly h2 { font-size: clamp(23px, 3vw, 32px); }
+#pod-stage-count { color: #a7c4b9; font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#pod-stage-buttons { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin-top: 10px; }
+#pod-stage-buttons button { padding: 7px 6px; font-size: 11px; }
+.pod-assembly-options { margin: 11px 0 4px; align-items: end; }
+.pod-cutaway-label { display: flex; align-items: center; gap: 5px; min-height: 34px; }
+#pod-timeline { flex: 1; min-width: 90px; accent-color: #9bd8bf; }
+#pod-assembly .lab-spec { color: #b4c9c2; font-size: 11px; margin-top: 8px; }
+@media (pointer: coarse), (max-width: 670px) {
+  #pod-stage-buttons button, #pod-assembly-open { min-height: 42px; }
+}
+
+#pod-assembly .demo-transport { margin: 11px 0; }
+@media (pointer: fine) and (min-width: 671px) {
+  #tour[data-place="drop-pods"] .tour-description { width: min(334px, 39vw); }
+  #tour[data-place="drop-pods"] .tour-description h1 { font-size: clamp(29px, 3.7vw, 46px); }
+}
+@media (pointer: coarse), (max-width: 670px) {
+  #pod-assembly .demo-transport { position: sticky; top: -11px; z-index: 1; padding: 4px 0; background: #14221fec; }
+}

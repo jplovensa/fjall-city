@@ -25,3 +25,5 @@ The Materials Lab’s RoR and BEMMELS scenes are original illustrative models ba
 - The lab cast includes the rigged [Jordan locomotion character](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-jordan-3d-person-animated-911f1584) from Innerscene (CC0), alongside existing crowd rigs. The lab names, roles and dialogue were written for Fjäll City.
 
 The Drop Pod Villas district is an original Babylon.js showroom interpretation of the *Fjall Group Drop Pod Commercial Offering*. Its wood shingle and bamboo cladding maps use the existing CC0 Poly Haven oak grain with authored joints and surface normals.
+
+Drop Pod furniture reuses Fjäll Group’s furnished Veil of Light geometry, recoloured for the five interiors. The animated V-Grade sequence follows the six construction stages in the Drop Pod offering.

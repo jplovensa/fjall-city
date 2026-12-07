@@ -52,6 +52,7 @@
             <label>Villa<select id="pod-select"></select></label>
             <label>Cladding<select id="pod-finish"></select></label>
           </div>
+          <button id="pod-assembly-open" class="primary" type="button">Watch the pod go together</button>
         </div>
         <div id="tour-views" class="tour-views" aria-label="Camera viewpoints"></div>
         <div class="visit-controls" aria-label="Explore this location">
@@ -76,6 +77,33 @@
           <button id="demo-assembly" type="button">Watch panel assembly</button>
         </div>
       </div>
+      <section id="pod-assembly" class="panel factory-demo" aria-labelledby="pod-assembly-title" hidden>
+        <div class="demo-header">
+          <p class="kicker">V-Grade assembly</p>
+          <button id="pod-assembly-close" type="button">Back to villas</button>
+        </div>
+        <h2 id="pod-assembly-title">From foundation to handover</h2>
+        <div class="demo-transport">
+          <button id="pod-play" class="primary" type="button">Play process</button>
+          <input id="pod-timeline" type="range" min="0" max="1" step=".025" value="0" aria-label="Assembly timeline">
+        </div>
+        <div class="lab-stage-line">
+          <h3 id="pod-stage-title" aria-live="polite"></h3>
+          <span id="pod-stage-count"></span>
+        </div>
+        <p id="pod-stage-copy"></p>
+        <div id="pod-stage-buttons" aria-label="Assembly stages"></div>
+        <div class="pod-options pod-assembly-options">
+          <label>Foundation
+            <select id="pod-foundation">
+              <option value="frame">Footings and frame</option>
+              <option value="concrete">Concrete foundation</option>
+            </select>
+          </label>
+          <label class="pod-cutaway-label"><input id="pod-cutaway" type="checkbox"> Cutaway view</label>
+        </div>
+        <p class="lab-spec">Illustrative sequence based on the Drop Pod commercial offering.</p>
+      </section>
       <section id="lab-exhibit" class="panel factory-demo lab-exhibit" aria-labelledby="lab-product" hidden>
         <div class="demo-header">
           <p class="kicker">Materials Lab</p>

@@ -1,3 +1,9 @@
+import { buildPodAssembly } from "./drop-pod-assembly.js";
+import { makePodProps } from "./drop-pod-interiors.js";
+import { podInteriors } from "./drop-pod-layout.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
@@ -6,7 +12,6 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
 import { CreateTube } from "@babylonjs/core/Meshes/Builders/tubeBuilder.js";
-import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { applyMaps, assetRoot, makePbr, setArchitecturalGlass } from "./render-materials.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
@@ -42,7 +47,8 @@ function clipX(poly, x, side) {
   return result;
 }
 
-export function buildDropPods({ scene, shadows, lowDetail }) {
+export function buildDropPods({ scene, shadows, lowDetail }, veil) {
+  const prop = makePodProps(scene,shadows,veil);
   const pbr = (name, tone, roughness, metallic) => makePbr(scene, "Drop Pods / "+name, tone, roughness, metallic);
   const mapped = (name, colour, rough, map, options) => applyMaps(pbr(name,colour,rough), map, options);
   const shellFinish = {
@@ -54,13 +60,19 @@ export function buildDropPods({ scene, shadows, lowDetail }) {
   const fascia = mapped("Ivory stucco ring", [.91,.87,.77], .67, "campus-mineral", { maps:"n", normal:.24 });
   const teak = mapped("Oiled teak joinery", [.76,.59,.40], .58, "oak", { maps:"dn", normal:.31 });
   const bamboo = mapped("Laminated bamboo lining", [.87,.72,.49], .64, "oak", { maps:"dn", normal:.24 });
+  const plaster = mapped("Warm matte mineral liner", [.82,.79,.72], .82, "campus-mineral", { maps:"n", repeat:1.8, normal:.29 });
+  const walnut = mapped("Rift-sawn walnut veneer",[.52,.37,.27],.52,"oak",{maps:"dn",normal:.26});
+  const washedOak = mapped("Limewashed oak veneer",[.94,.87,.71],.64,"oak",{maps:"dn",normal:.24});
+  const bronze = pbr("Brushed architectural bronze",[.44,.30,.16],.35,.73);
+  const studioLiner = mapped("Studio satin bamboo liner", [.95,.82,.61], .65, "pod-bamboo", { maps:"dn", normal:.22 });
   const floor = mapped("Satin bamboo floor", [.92,.80,.59], .52, "oak", { maps:"dn", repeat:3, normal:.27 });
   const paving = mapped("Honed terrace stone", [.89,.82,.70], .79, "concrete", { maps:"dn", normal:.36 });
   const stone = mapped("Stone vanity and worktop", [.89,.86,.76], .45, "campus-terrazzo", { maps:"dn", normal:.31 });
   const basalt = mapped("Dark foundation stone", [.51,.49,.43], .89, "rock", { maps:"dn", normal:.43 });
   const black = pbr("Bronze anodised aluminium", [.20,.15,.10], .36, .67);
-  const linen = mapped("Ivory woven seat fabric", [.88,.81,.69], .91, "lab-weave", { maps:"n", repeat:3, normal:.33 });
-  const sage = mapped("Sage woven fabric", [.30,.38,.30], .92, "lab-weave", { maps:"n", repeat:2, normal:.27 });
+  const steel = pbr("Satin stainless", [.53,.56,.60], .31, .85);
+  const signEdge = pbr("Mint sign diffuser", [.15,.52,.43], .31);
+  signEdge.emissiveColor.set(.17,.87,.63);
   const porcelain = pbr("Glossy basin", [.91,.88,.81], .23);
   const light = pbr("Warm recessed lighting", [.87,.67,.32], .3);
   light.emissiveColor.set(.60,.36,.15);
@@ -77,6 +89,7 @@ export function buildDropPods({ scene, shadows, lowDetail }) {
   const shells = new Map();
   let groups = new Map();
   let origin = [0,0,0];
+  let assemblyPart = null;
   const position = (x,y,z) => new Vector3(origin[0]+x,origin[1]+y,origin[2]+z);
   function piece(mesh, mat) {
     mesh.material = mat;
@@ -131,10 +144,10 @@ export function buildDropPods({ scene, shadows, lowDetail }) {
     mesh.material = mat;
     return batch ? piece(mesh,mat) : mesh;
   }
-  function belt(mat, a, b, z0, z1, swap = false, batch = true) {
+  function belt(mat, a, b, z0, z1, swap = false, batch = true, closed = true) {
     const points = [], indices = [], uv = [];
     let distance = 0;
-    for (let i = 0; i <= a.length; i++) {
+    for (let i = 0; i < a.length + Number(closed); i++) {
       const k = i % a.length;
       if (i) distance += Math.hypot(a[k][0]-a[i-1][0], a[k][1]-a[i-1][1]);
       points.push([...a[k],z0],[...b[k],z1]);
@@ -150,20 +163,26 @@ export function buildDropPods({ scene, shadows, lowDetail }) {
     for (let i=1;i<poly.length-1;i++) index.push(...(reverse?[0,i+1,i]:[0,i,i+1]));
     return meshData(mat,poly.map(([x,y])=>[x,y,z]),index,poly.flatMap(([x,y])=>[x*.45,y*.45]));
   }
-  function facade(pod) {
+  function shell(pod) {
     const {width:w,height:h,depth:d} = pod;
-    const profile = outline(w-.54,h-.35,.0,.08);
     const liner = outline(w-.32,h-.24,0,.026);
     const outer = outline(w,h,.07,-.09);
-    const z = podFront(pod);
     const shell = belt(shellFinish[pod.finish],outer,outer,-d/2,d/2,false,false);
     shell.isPickable = false;
     shell.receiveShadows = Boolean(shadows);
     shadows?.addShadowCaster(shell);
     shells.set(pod.id,shell);
-    belt(bamboo,liner,liner,-d/2,d/2,true);
+    // The bottom chord sits below the finished floor so the shell cannot obscure the bamboo boards.
+    const innerWalls=liner.slice(16).concat([liner[0]]);
+    belt(pod.id === "studio" ? studioLiner : plaster,innerWalls,innerWalls,-d/2,d/2,true,true,false);
     belt(fascia,outer,liner,d/2,d/2-.12);
     belt(fascia,outer,liner,-d/2,-d/2+.12,true);
+  }
+
+  function glazing(pod) {
+    const {width:w,height:h,depth:d}=pod;
+    const profile=outline(w-.54,h-.35,0,.08);
+    const z=podFront(pod);
     rail(black,profile.concat([profile[0]]).map(([x,y])=>[x,y,z]), .033);
     const strips = [-w,-w*.29,-.75,.75,w*.28,w];
     for (let i=0;i<strips.length-1;i++) {
@@ -188,44 +207,27 @@ export function buildDropPods({ scene, shadows, lowDetail }) {
     belt(bamboo,backProfile,window,-d/2+.21,-d/2+.21);
     plate(rear,window,-d/2+.215,true);
     rail(black,window.concat([window[0]]).map(([x,y])=>[x,y,-d/2+.20]),.037);
+    if (pod.id==="p" || pod.id==="s" || pod.id==="studio") {
+      const depthZ=-d/2+.25;
+      for (const x of [-1.43,-1.31,-1.19,-1.07,-.95]) {
+        const reach=1.02*Math.sqrt(1-(x/1.66)**2);
+        box(teak,x,centreY,depthZ,.036,2*reach,.084);
+      }
+    }
   }
 
-  function bed(x,z,y=0) {
-    box(teak,x,y+.19,z,1.80,.37,2.13);
-    upholstery(linen,x,y+.425,z,1.83,.27,2.17,0,.32);
-    upholstery(linen,x,y+.562,z+.27,1.86,.12,1.54,0,.37);
-    upholstery(sage,x,y+.627,z+.59,1.87,.042,.88,0,.28);
-    for (const dz of [.19,.95]) rail(linen,[[x-.86,y+.646,z+dz],[x+.86,y+.646,z+dz]],.006);
-    box(bamboo,x,y+.58,z-.98,1.91,1.06,.10);
-    for (const dx of [-.42,.42]) upholstery(linen,x+dx,y+.62,z-.70,.68,.18,.52,dx*.10,.62);
+  function bed(pod,x,z,y=0) {
+    prop(pod,"guest-bed",position(x,y,z),-Math.PI/2,.92,assemblyPart);
+    const sideX=x-(pod.id==="v" ? .91 : 1.10);
+    if(pod.id!=="v") prop(pod,"guest-side-a",position(sideX,y,z-.75),0,.63,assemblyPart);
   }
-  function couch(x,z,angle=0) {
-    const point = (u,v) => [x+u*Math.cos(angle)+v*Math.sin(angle),z-u*Math.sin(angle)+v*Math.cos(angle)];
-    const [bx,bz] = point(0,.26);
-    for (const dx of [-.67,.67]) for(const dz of [-.27,.27]) {
-      const [lx,lz]=point(dx,dz);
-      cylinder(teak,lx,.095,lz,.053,.19);
+  function counter(x,z,length,kitchen,veneer=teak) {
+    upholstery(veneer,x,.43,z,length,.84,.62,0,.15);
+    upholstery(stone,x,.875,z,length+.06,.062,.69,0,.11);
+    const bays=Math.ceil(length/.62);
+    for(let i=1;i<bays;i++) {
+      box(black,x-length/2+i*length/bays,.45,z+.306,.007,.74,.008);
     }
-    upholstery(sage,x,.31,z,1.88,.32,.83,angle,.41);
-    upholstery(sage,bx,.59,bz,1.87,.50,.26,angle,.44);
-    for (const dx of [-.56,.56]) {
-      const [cx,cz] = point(dx,.13);
-      upholstery(linen,cx,.59,cz,.43,.44,.20,angle+dx*.12,.65);
-    }
-  }
-  function dining(x,z) {
-    cylinder(teak,x,.37,z,.21,.72);
-    cylinder(stone,x,.755,z,1.01,.07);
-    for (const dx of [-.67,.67]) {
-      cylinder(black,x+dx,.22,z,.07,.44);
-      oval(bamboo,x+dx,.44,z,.43,.115,.45);
-      oval(bamboo,x+dx*1.29,.67,z,.12,.51,.45);
-    }
-    oval(porcelain,x,.81,z,.28,.07,.27);
-  }
-  function counter(x,z,length,kitchen) {
-    box(teak,x,.44,z,length,.88,.63);
-    box(stone,x,.91,z,length+.05,.055,.67);
     for (let offset=-length/2+.47;offset<length/2-.20;offset+=.54) {
       box(black,x+offset,.70,z+.322,.18,.015,.015);
     }
@@ -233,36 +235,38 @@ export function buildDropPods({ scene, shadows, lowDetail }) {
       box(black,x-.53,.948,z,.47,.016,.41);
       for (const offset of [-.12,.12]) cylinder(black,x-.53+offset,.963,z,.16,.014);
     }
-    const sx = x+length/2-.34;
-    box(black,sx,.947,z,.39,.021,.35);
-    rail(black,[[sx,.95,z-.23],[sx,1.14,z-.23],[sx,1.18,z-.17],[sx,1.16,z-.08]],.015);
+
   }
 
-  function furniture(pod) {
+  function partitions(pod) {
+    const w=pod.width/2,d=pod.depth/2,bathZ=-d+1.62;
+    box(bamboo,-w+.70,1.02,bathZ,.13,2.04,1.62);
+    box(bamboo,-w+1.40,1.02,bathZ+.49,1.44,2.04,.12);
+    if(pod.id==="v") {
+      box(basalt,-1.61,1.27,-3.66,.16,2.53,.17);
+      box(basalt,1.40,1.27,-3.66,.16,2.53,.17);
+    }
+  }
+
+  function joinery(pod) {
     const w = pod.width/2, d = pod.depth/2;
     const loft = pod.id === "v";
     const kitchen = loft || pod.id === "studio";
+    const veneer=loft || pod.id==="s" ? walnut : pod.id==="p" || pod.id==="studio" ? washedOak : teak;
     const bathX = -w+1.42, bathZ = -d+1.62;
-    counter(bathX,bathZ,1.22,false);
-    box(bamboo,-w+.70,1.02,bathZ,.13,2.04,1.62);
-    box(bamboo,-w+1.40,1.02,bathZ+.49,1.44,2.04,.12);
+    counter(bathX,bathZ,1.22,false,veneer);
     box(rear,-w+2.09,1.56,bathZ,.033,.98,.79);
-    oval(porcelain,bathX,.36,bathZ+.94,.43,.70,.52);
-    box(stone,bathX,.018,bathZ-.49,1.01,.034,.56);
-    rail(black,[[bathX-.34,1.62,bathZ-.81],[bathX-.34,2.12,bathZ-.81],
-      [bathX-.34,2.12,bathZ-.46]],.014);
-    cylinder(black,bathX-.34,2.106,bathZ-.46,.22,.028);
+
     if (pod.id === "s") {
       for(let offset=0;offset<12;offset++) box(teak,.84+offset*.153,1.04,-.45,.045,2.08,.11);
       box(black,1.68,2.08,-.45,1.78,.035,.125);
     }
 
     if (loft) {
-      counter(1.18,-d+1.36,2.74,true);
+      counter(1.18,-d+1.36,2.74,true,veneer);
       box(bamboo,.02,loftLevel-.10,-2.87,3.2,.20,2.95);
       box(bamboo,.47,loftLevel-.10,-1.1675,2.21,.20,.465);
-      bed(-.80,-2.88,loftLevel);
-      box(teak,1.20,loftLevel+.64,-3.72,.68,1.28,.46);
+      upholstery(walnut,1.20,loftLevel+.64,-3.72,.68,1.28,.46,0,.16);
       box(glass,.42,loftLevel+.52,-.972,2.19,1.04,.035);
       box(black,.42,loftLevel+1.04,-.972,2.22,.044,.06);
       box(glass,1.56,loftLevel+.52,-2.64,.035,1.04,3.35);
@@ -273,44 +277,89 @@ export function buildDropPods({ scene, shadows, lowDetail }) {
         box(teak,middle,top-.08,z,stairRight-stairLeft,.16,stairRun+.017);
         if(j%3===0) box(black,stairLeft+.029,top+.42,z,.038,.85,.038);
       }
-      rail(black,[[stairLeft+.029,1.03,stairFront-.105],[stairLeft+.029,loftLevel+.85,stairFront-14.5*stairRun]],.026);
+      const lower=stairFront-.105, upper=stairFront-14.5*stairRun;
+      for(const x of [stairLeft+.16,stairRight-.16]) {
+        rail(black,[[x,.088,lower+.08],[x,loftLevel-.16,upper-.025]],.043);
+      }
+      rail(black,[[stairLeft+.029,1.03,lower],[stairLeft+.029,loftLevel+.85,upper]],.026);
     } else {
-      bed(1.59,-d+1.83);
-      box(teak,w-.99,.91,-d+1.40,.57,1.82,1.24);
-      if (kitchen) counter(-1.48,-.28,2.55,true);
-      else counter(-1.42,-.47,1.44,false);
+      upholstery(veneer,w-1.36,.842,-d+1.40,.57,1.68,1.24,0,.13);
+      box(bronze,w-1.65,.90,-d+1.34,.018,.32,.023);
+      box(bronze,w-1.65,.90,-d+1.46,.018,.32,.023);
+      if (kitchen) counter(-1.48,-.28,2.55,true,veneer);
+      else counter(-1.42,-.47,1.44,false,veneer);
     }
-    if (kitchen && !loft) dining(-2.02,1.56);
-    else couch(loft ? -2.56 : -2.03,1.66,.05);
-    dining(Math.min(2.12,w-1.1),1.54);
-    oval(linen,.31,.023,1.34,2.45,.033,1.44);
-    rail(light,[[-1.44,pod.height*.71,-d+.72],[-1.44,pod.height*.71,d-.85]],.018);
+  }
+
+  function fixtures(pod) {
+    const w=pod.width/2, d=pod.depth/2;
+    const bathX=-w+1.42,bathZ=-d+1.62;
+    oval(porcelain,bathX,.32,bathZ+.93,.38,.59,.54);
+    upholstery(porcelain,bathX,.605,bathZ+.95,.39,.055,.55,0,.26);
+    box(stone,bathX,.020,bathZ-.49,1.01,.036,.56);
+    rail(steel,[[bathX-.34,1.64,bathZ-.81],[bathX-.34,2.12,bathZ-.81],
+      [bathX-.34,2.12,bathZ-.46]],.015);
+    cylinder(steel,bathX-.34,2.106,bathZ-.46,.22,.028);
+    oval(porcelain,bathX,.964,bathZ,.48,.145,.33);
+    rail(steel,[[bathX,.91,bathZ-.23],[bathX,1.16,bathZ-.23],[bathX,1.19,bathZ-.12]],.013);
+    if(pod.id==="studio" || pod.id==="v") {
+      const x=pod.id==="v" ? 2.15 : -.57,z=pod.id==="v" ? -d+1.36 : -.28;
+      box(steel,x,.91,z,.42,.018,.34);
+      box(black,x,.922,z,.35,.011,.27);
+      rail(steel,[[x,.90,z-.24],[x,1.11,z-.24],[x,1.17,z-.16],[x,1.14,z-.08]],.014);
+    }
+    for(const x of [-1,1]) {
+      rail(light,[[x*.94,pod.height*.67,-d+.72],[x*.94,pod.height*.67,d-.85]],.017);
+    }
+  }
+
+  function living(pod) {
+    const d=pod.depth/2;
+    if(pod.id==="v") bed(pod,-.78,-2.86,loftLevel);
+    else bed(pod,1.59,-d+1.83);
+    for(const [id,x,z,angle,scale] of podInteriors[pod.id]) {
+      prop(pod,id,position(x,.012,z),angle,scale,assemblyPart);
+    }
   }
 
   function sign(pod) {
-    const z = verandaEnd(pod)-.23, x = -pod.width/2+.90;
-    box(black,x,.60,z,1.31,.70,.11);
-    box(basalt,x,.23,z,1.40,.44,.32);
-    const texture = new DynamicTexture(pod.title+" placard",{ width:512,height:256 },scene,false);
-    const ctx = texture.getContext();
-    ctx.fillStyle="#152621";
-    ctx.fillRect(0,0,512,256);
-    ctx.fillStyle="#8ed4c6";
-    ctx.font="32px sans-serif";
-    ctx.fillText("FJÄLL  /  DROP POD VILLAS",38,65);
-    ctx.fillStyle="#f8f1df";
-    ctx.font="bold 51px sans-serif";
-    ctx.fillText(pod.title,38,137);
-    ctx.font="29px sans-serif";
-    ctx.fillText(pod.area+" m² interior",38,196);
+    const z=verandaEnd(pod)+1.24, x=2.15;
+    const width=2.04,height=.79,y=.59,front=z+.070;
+    box(black,x,y,z,width+.085,height+.08,.133);
+    box(paving,1.966,-.13,z,2.07,.26,.69);
+    box(basalt,x,.145,z,width+.15,.29,.31);
+    box(basalt,x,-.65,z,1.78,1.14,.46);
+    const left=x-width/2,right=x+width/2,bottom=y-height/2,top=y+height/2;
+    rail(signEdge,[[left,bottom,front],[left,top,front],[right,top,front],
+      [right,bottom,front],[left,bottom,front]],.009);
+    const texture=new DynamicTexture(pod.title+" backlit lettering",{width:1024,height:400},scene,true);
+    const ctx=texture.getContext();
+    const inset=77;
+    const layout=(line,weight,size,centreY,color)=>{
+      let font=size;
+      do { ctx.font=weight+" "+font+"px Arial, sans-serif"; font-=2; }
+      while(ctx.measureText(line).width>1024-2*inset && font>=18);
+      ctx.fillStyle=color;
+      ctx.textAlign="center";
+      ctx.textBaseline="middle";
+      ctx.fillText(line,512,centreY);
+    };
+    const shade=ctx.createLinearGradient(0,0,0,400);
+    shade.addColorStop(0,"#12342e");
+    shade.addColorStop(1,"#061a16");
+    ctx.fillStyle=shade;
+    ctx.fillRect(0,0,1024,400);
+    layout("FJÄLL GROUP   /   DROP POD VILLAS",600,38,78,"#8ce6ce");
+    layout(pod.title,700,105,203,"#fff3dd");
+    layout(pod.area+" m²  INTERIOR",500,39,323,"#d0e9dc");
     texture.update();
-    const material=pbr(pod.title+" placard",[.91,.91,.89],.70);
-    material.albedoTexture=texture;
+    const material=new StandardMaterial(pod.title+" sign diffuser",scene);
+    material.disableLighting=true;
+    material.backFaceCulling=false;
     material.emissiveTexture=texture;
-    material.emissiveColor.set(.26,.26,.26);
-    const face=CreatePlane(pod.title+" sign",{width:1.22,height:.61,sideOrientation:Mesh.DOUBLESIDE},scene);
-    face.position.copyFrom(position(x,.60,z+.056));
-    piece(face,material);
+    // Explicit front-facing UVs keep the full lettering upright and unmirrored.
+    meshData(material,[[left,bottom,front],[right,bottom,front],[right,top,front],
+      [left,top,front]],[0,1,2,0,2,3],[0,0,1,0,1,1,0,1]);
   }
 
   function veranda(pod) {
@@ -333,11 +382,8 @@ export function buildDropPods({ scene, shadows, lowDetail }) {
     }
     if (pod.balcony) {
       const seatX=w-1.27, seatZ=edge-.65;
-      upholstery(sage,seatX,.36,seatZ,.75,.23,.67,.12);
-      upholstery(sage,seatX,.63,seatZ+.24,.70,.43,.20,.12);
-      for(const dx of [-.24,.24]) for(const dz of [-.21,.21]) cylinder(teak,seatX+dx,.125,seatZ+dz,.043,.25);
-      cylinder(black,seatX-.85,.23,seatZ,.055,.46);
-      cylinder(teak,seatX-.85,.47,seatZ,.49,.042);
+      prop(pod,"terrace-chair-0",position(seatX,.01,seatZ),1.77,.78);
+      prop(pod,"terrace-table",position(seatX-.85,.01,seatZ),0,.82);
     }
     sign(pod);
     if (pod.id === "v") {
@@ -352,26 +398,42 @@ export function buildDropPods({ scene, shadows, lowDetail }) {
     }
   }
 
-  function batch() {
+  function batch(parent = null) {
+    const result=[];
     for (const [mat, meshes] of groups) {
       const mesh = meshes.length > 1 ? Mesh.MergeMeshes(meshes,true,true) : meshes[0];
+      mesh.parent=parent;
       mesh.receiveShadows = Boolean(shadows);
-      if (!mat.needAlphaBlending()) shadows?.addShadowCaster(mesh);
-      mesh.freezeWorldMatrix();
+      if (mat !== signEdge && !mat.disableLighting && !mat.needAlphaBlending()) shadows?.addShadowCaster(mesh);
+      if (!parent) mesh.freezeWorldMatrix();
+      result.push(mesh);
     }
     groups = new Map();
+    return result;
   }
   // Ensure both faces of thin, transmissive panels and profile joins remain visible.
-  for (const mat of [fascia,bamboo,...Object.values(shellFinish)]) {
+  for (const mat of [fascia,bamboo,plaster,studioLiner,...Object.values(shellFinish)]) {
     mat.backFaceCulling = false;
     mat.twoSidedLighting = true;
   }
   for (const pod of pods) {
     origin = pod.origin;
-    facade(pod);
+    shell(pod);
+    glazing(pod);
     veranda(pod);
-    furniture(pod);
     batch();
+    const firstInteriorMesh=scene.meshes.length;
+    partitions(pod);
+    joinery(pod);
+    fixtures(pod);
+    living(pod);
+    batch();
+    const fill = new PointLight(pod.title+" warm bounced light",position(.05,pod.height*.59,1.55),scene);
+    fill.diffuse.set(1,.88,.71);
+    fill.intensity=lowDetail ? 4 : 6;
+    fill.range=10;
+    fill.includedOnlyMeshes=scene.meshes.slice(firstInteriorMesh);
+
   }
   origin = [0,0,0];
   for (let i=0;i<promenade.length-1;i++) {
@@ -383,8 +445,22 @@ export function buildDropPods({ scene, shadows, lowDetail }) {
     }
   }
   batch();
-  return (pod, finish) => {
-    const shell = shells.get(pod);
-    if (shell && shellFinish[finish]) shell.material = shellFinish[finish];
+  const core=mapped("Exposed composite panel edge",[.84,.82,.75],.89,"eps",{maps:"n",normal:.48});
+  core.backFaceCulling=false;
+  const podAssembly=buildPodAssembly(scene,{
+    box,cylinder,belt,ringOutline:outline,glazing,partitions,joinery,fixtures,living,batch,
+    materials:{paving,basalt,steel,black,fascia,bamboo,core,finished:shellFinish.volcanic},
+    build(parent,draw) {
+      assemblyPart=parent;
+      draw();
+      assemblyPart=null;
+    },
+  });
+  return {
+    podAssembly,
+    setPodFinish(pod,finish) {
+      const shell=shells.get(pod);
+      if(shell && shellFinish[finish]) shell.material=shellFinish[finish];
+    },
   };
 }

@@ -21,8 +21,8 @@ const campusStarts = id => campus[id].rooms.map(([, , target, feet]) => {
 });
 
 export const visitStarts = {
-  "drop-pods": pods.flatMap(pod => podRooms(pod).map(({feet,target}) => {
-    const [x,y,z] = podPoint(pod,target);
+  "drop-pods": pods.flatMap(pod => podRooms(pod).map(({feet,target,look}) => {
+    const [x,y,z] = podPoint(pod,look ?? target);
     return { zone: "drop-pods", feet: podPoint(pod,feet), look: [x,z], targetHeight: y };
   })),
   lab: campusStarts("lab"),

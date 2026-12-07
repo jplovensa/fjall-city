@@ -1,3 +1,5 @@
+import { podFurnitureWalls } from "./drop-pod-layout.js";
+
 // Areas are from the commercial offering. Mesh dimensions are for the virtual showroom.
 export const podFinishes = [
   ["volcanic", "Volcanic render"],
@@ -19,6 +21,8 @@ export const pods = [
     copy: "A two-level villa with living and kitchen downstairs and a bedroom and wardrobe on the mezzanine." },
 ];
 
+export const podAssemblyOrigin = [-65,8.43,175];
+
 export const podBounds = [-104, 135, -17, 158];
 export const podPoint = (pod, [x, y, z]) => [pod.origin[0] + x, pod.origin[1] + y, pod.origin[2] + z];
 export const podFront = pod => pod.depth / 2 - .56;
@@ -29,8 +33,8 @@ export const loftLevel = 2.72;
 export function podRooms(pod) {
   const z = pod.depth / 2;
   const rooms = [
-    { label: "Veranda", eye: [4.45, 3.5, z + 8.8], target: [-1.15, pod.height * .41, .2], feet: [0, 0, z + .78] },
-    { label: pod.id === "studio" ? "Studio kitchen" : "Living area", eye: [0, 1.75, z - .99], target: [-1.45, 1.25, -1.35], feet: [0, 0, z - 1.1] },
+    { label: "Veranda", eye: [4.3, 4.05, z + 10.05], target: [-2.7, pod.height * .42, .2], look: [0,1.42,-1.10], feet: [0, 0, z + .78] },
+    { label: pod.id === "studio" ? "Studio kitchen" : "Living area", eye: [.36, 1.75, z - .84], target: [pod.id === "studio" ? -1.76 : -2.32, .97, pod.id === "studio" ? -.32 : 1.05], feet: [.34, 0, z - 1.00] },
   ];
   if (pod.id === "v") {
     rooms.push({ label: "Mezzanine", eye: [.62, loftLevel + 1.55, -1.52], target: [-.86, loftLevel + .8, -3.12],
@@ -51,8 +55,7 @@ export function podWalls(pod) {
     [-w, 0, z-.08, -.75, 2.6, z+.08],
     [.75, 0, z-.08, w, 2.6, z+.08],
     [-w+.75, 0, -d+.8, -1.68, 2.14, -d+2.0],
-    [-w+.75, 0, .92, pod.id === "v" ? -1.59 : -1.08, .81, 2.18],
-    [1.12, 0, .95, Math.min(3.2,w-.6), .72, 2.20],
+    ...podFurnitureWalls(pod.id),
   ];
   if (pod.id === "v") {
     walls.push([-1.89, 0, -d+.79, -1.66, loftLevel, .95], [-.68, loftLevel+.24, -.98, 1.52, loftLevel+1.08, -.9],
@@ -105,6 +108,7 @@ export const stairRight = -.67;
 
 
 export function onDropPodSite(x, z) {
+  if (Math.abs(x-podAssemblyOrigin[0]) < 11 && z > 165 && z < 195) return true;
   if (x >= -100 && x <= -21 && Math.abs(z - 154.6) < 3.1) return true;
   return pods.some(pod => {
     const [px,,pz] = pod.origin;

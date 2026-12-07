@@ -1,3 +1,4 @@
+import { makePodAssemblyTour } from "./drop-pod-assembly-tour.js";
 import { pods, podPoint, podRooms, podFinishes } from "./drop-pod-site.js";
 import { makeLabConversations } from "./lab-conversations.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -121,12 +122,13 @@ export function makeCollectionTour(ui, world, actions) {
   const camera = world.camera;
   const exhibit = makeFactoryExhibit(ui, world);
   const lab = makeMaterialsLabTour(ui, world);
+  const assembly = makePodAssemblyTour(ui,world);
   const conversations=makeLabConversations(ui,world,()=>visitor.clearInput(),openMaterial);
   let nearbyMaterial;
   let finishDemo;
   const visitor = makeVisitor(ui, world, {
     ...actions,
-    isVisiting: () => actions.isVisiting() && !exhibit.active() && !lab.active() && !conversations.active() && !jobs.paused(),
+    isVisiting: () => actions.isVisiting() && !exhibit.active() && !lab.active() && !assembly.active() && !conversations.active() && !jobs.paused(),
     isOnJob: () => jobs.active(),
     movementLocked: () => jobs.movementLocked(),
   });
@@ -182,6 +184,7 @@ export function makeCollectionTour(ui, world, actions) {
     finishDemo = undefined;
     exhibit.close();
     lab.close();
+    assembly.close();
     conversations.close();
     nearbyMaterial = undefined;
     ui["lab-near"].hidden = true;
@@ -202,6 +205,7 @@ export function makeCollectionTour(ui, world, actions) {
       finishMenu.value = finishes.get(pod.id);
       ui["pod-area"].textContent = pod.area + " m² interior" + (pod.balcony ? " · " + pod.balcony + " m² balcony" : "");
     }
+    ui.tour.dataset.place = id;
     selection = next;
     view = index;
     const selected = selection.views[view];
@@ -273,6 +277,21 @@ export function makeCollectionTour(ui, world, actions) {
     show("lab", key === "ror" ? 1 : 2);
   }
 
+  function openPodAssembly() {
+    if (selection.id !== "drop-pods") return;
+    mobilePanel("");
+    for(const id of ["tour-description","mobile-tour-bar","collection-dock","walk-stick","walk-reticle"]) ui[id].hidden=true;
+    assembly.open();
+  }
+  function closePodAssembly() {
+    show(selection.id,view);
+    const target=ui["pod-assembly-open"].getClientRects().length ? ui["pod-assembly-open"] : ui["mobile-views"];
+    target.focus({preventScroll:true});
+  }
+
+  ui["pod-assembly-open"].addEventListener("click",openPodAssembly);
+  ui["pod-assembly-close"].addEventListener("click",closePodAssembly);
+
   function findExhibit() {
     const position = selection.id === "lab" && visitor.walkState();
     const [x,,z] = materialLab.origin;
@@ -306,6 +325,7 @@ export function makeCollectionTour(ui, world, actions) {
       return;
     }
     if (event.code !== "Escape") return;
+    if (assembly.active()) { closePodAssembly(); return; }
     if (lab.active()) { closeMaterial(); return; }
     if (exhibit.active()) closeExhibit();
     else if (ui.tour.dataset.panel) mobilePanel("");
@@ -314,12 +334,18 @@ export function makeCollectionTour(ui, world, actions) {
   return {
     reducedMotion: () => context.matches,
     show,
-    openJobs() { conversations.close(); jobs.openBoard(); },
+    openJobs() {
+      if (assembly.active()) closePodAssembly();
+      conversations.close();
+      jobs.openBoard();
+    },
     openMaterial,
+    openPodAssembly,
     renderMenu() { pose(collection[0].views[0], 0); },
     renderTour(dt) {
       if (jobs.paused() || conversations.active()) return;
-      if (lab.active()) lab.frame(dt);
+      if (assembly.active()) assembly.frame(dt);
+      else if (lab.active()) lab.frame(dt);
       else if (exhibit.active()) exhibit.frame(dt);
       else {
         visitor.frame(dt);
@@ -331,6 +357,7 @@ export function makeCollectionTour(ui, world, actions) {
     close() {
       jobs.close();
       lab.close();
+      assembly.close();
       conversations.close();
       nearbyMaterial = undefined;
       ui["lab-near"].hidden = true;
