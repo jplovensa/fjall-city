@@ -3,7 +3,6 @@ export const loftLevel = 2.72;
 
 // Dimensions of the source geometry, measured before applying each placement's scale.
 const dimensions = {
-  "living-sofa":[1.500,.828,2.794], "living-table":[1.418,.655,1.418],
   "living-chair-a":[.851,.955,.834], "living-chair-b":[.851,.955,.834],
   "living-plant":[.803,1.837,.874], "living-olive":[.803,1.639,.874],
   "entry-plant":[.803,1.276,.874], "terrace-table":[.559,.633,.559],
@@ -11,44 +10,69 @@ const dimensions = {
   "guest-bed":[2.334,.880,2.021], "guest-side-a":[.479,.980,.479],
 };
 const prop = (id,x,z,angle,scale,y=0) => ({id,x,y,z,angle,scale});
-const lounges = {
+// The upholstered models face along +X in the source, while the dining chair faces +Z.
+function chairTowards(id,x,z,lookX,lookZ,scale) {
+  const sourceHeading=id==="dining-chair-0"?.144:1.766;
+  return prop(id,x,z,Math.atan2(lookX-x,lookZ-z)-sourceHeading,scale);
+}
+
+const loungeProps = {
   m: [
-    prop("living-sofa",-1.91,1.26,Math.PI,[.62,.84,.66]),
-    prop("living-table",-.96,1.02,0,.34),
-    prop("entry-rug",-1.54,1.00,quarter,1.10),
-    prop("entry-plant",1.99,1.98,0,.48),
+    prop("entry-plant",1.93,1.91,0,.48),
   ],
   p: [
-    prop("living-chair-a",-1.95,1.44,-.85,.78),
-    prop("living-chair-b",1.27,1.38,2.35,.72),
-    prop("terrace-table",-1.21,.64,0,.69),
-    prop("living-rug",.00,1.36,0,.53),
-    prop("entry-plant",1.94,2.16,.7,.46),
+    chairTowards("living-chair-a",-1.86,.83,-.99,1.35,.74),
+    chairTowards("living-chair-a",-1.81,1.94,-.99,1.35,.75),
+    prop("entry-plant",1.82,2.10,.45,.47),
   ],
   s: [
-    prop("living-sofa",-2.44,1.14,Math.PI,[.69,.90,.75]),
-    prop("living-table",-1.36,1.25,0,.44),
-    prop("living-chair-a",2.07,1.39,2.17,.87),
-    prop("living-rug",-.99,1.30,0,.74),
-    prop("living-plant",2.60,2.50,.74,.52),
+    chairTowards("living-chair-a",-1.04,2.67,-1.37,1.31,.80),
+    prop("living-plant",2.50,2.43,.74,.53),
   ],
   studio: [
-    prop("dining-chair-0",-2.78,1.72,quarter,.91),
-    prop("dining-chair-0",-1.49,1.73,-quarter,.91),
-    prop("living-chair-b",2.03,1.19,1.92,.86),
-    prop("terrace-table",2.48,1.92,.18,.73),
-    prop("entry-rug",-.10,2.23,0,1.17),
+    chairTowards("dining-chair-0",-2.84,1.72,-2.14,1.72,.91),
+    chairTowards("dining-chair-0",-1.42,1.73,-2.14,1.72,.91),
+    chairTowards("living-chair-b",1.97,1.12,2.48,1.92,.86),
     prop("living-olive",2.58,2.66,1,.50),
   ],
   v: [
-    prop("living-sofa",-2.48,1.06,Math.PI,[.66,.92,.73]),
-    prop("living-table",-2.50,2.73,0,.51),
-    prop("living-chair-a",2.08,1.77,2.13,.87),
-    prop("living-chair-b",1.98,.12,1.13,.82),
-    prop("terrace-table",2.45,.89,.20,.70),
-    prop("living-rug",-1.50,1.62,0,.74),
-    prop("living-plant",2.48,2.83,.3,.54),
+    chairTowards("living-chair-a",1.50,2.83,1.40,1.32,.80),
+    chairTowards("living-chair-b",1.70,-.43,1.40,1.32,.83),
+    prop("living-plant",2.46,2.95,.30,.55),
+    prop("entry-plant",-2.69,2.58,0,.51),
   ],
+};
+
+const composition = {
+  m: {
+    sofa:{x:-1.88,z:1.28,width:.84,depth:1.79,height:.78,facing:1},
+    tables:[{x:-.96,z:1.11,width:.53,depth:.68,height:.34}],
+    rug:{x:-1.50,z:1.28,width:1.61,depth:1.96},
+    focus:[-1.45,.72,1.17],
+  },
+  p: {
+    tables:[{x:-.99,z:1.35,width:.49,depth:.52,height:.40}],
+    rug:{x:-1.55,z:1.41,width:1.60,depth:1.86},
+    focus:[-1.55,.76,1.41],
+  },
+  s: {
+    sofa:{x:-2.38,z:1.20,width:.87,depth:1.99,height:.80,facing:1},
+    tables:[{x:-1.37,z:1.31,width:.63,depth:.85,height:.35}],
+    bench:{x:2.24,z:1.25,width:.52,depth:1.36,height:.47},
+    rug:{x:-1.71,z:1.51,width:2.06,depth:2.53},
+    focus:[-1.69,.74,1.42],
+  },
+  studio: {
+    tables:[{x:2.48,z:1.92,width:.43,depth:.47,height:.44}],
+    rug:{x:2.07,z:1.78,width:1.48,depth:1.88},
+    focus:[-2.14,.87,1.69],
+  },
+  v: {
+    sofa:{x:2.42,z:1.12,width:.88,depth:1.91,height:.80,facing:-1},
+    tables:[{x:1.40,z:1.32,width:.65,depth:.96,height:.34}],
+    rug:{x:1.88,z:1.36,width:1.98,depth:2.49},
+    focus:[1.88,.76,1.47],
+  },
 };
 
 export function podBathroom(pod) {
@@ -89,17 +113,17 @@ export function podFitout(pod) {
     : studio ? {x:-2.07,z:-.32,width:1.94,depth:.64,height:.94,kitchen:true}
     : {x:compact?-1.62:-2.09,z:bathroom.front+.207,width:compact?1.12:1.34,depth:.29,height:.94};
   // The eaves are lowest beside the bed. Place low storage forward of it in single-level pods.
-  const storage=loft ? {x:1.07,y:loftLevel,z:-3.48,width:.60,depth:.58,height:1.04}
+  const storage=loft ? {x:1.16,y:loftLevel,z:-3.25,width:.46,depth:.94,height:.82}
     : {x:compact?1.99:2.56,y:0,z:compact?.22:-.17,width:.49,depth:1.15,height:compact?.91:1.15};
   const bed=loft ? prop("guest-bed",-.59,-2.93,-quarter,.87,loftLevel)
     : prop("guest-bed",compact?1.08:1.40,-d+1.49,-quarter,compact?.82:.90);
-  const lamp=loft ? prop("guest-side-a",.51,-2.16,0,.60,loftLevel)
+  const lamp=loft ? prop("guest-side-a",.63,-2.23,0,.60,loftLevel)
     : prop("guest-side-a",compact?2.14:2.60,-d+.91,0,.62);
   const veranda=pod.balcony ? [
-    prop("terrace-chair-0",w-1.12,d+1.00,1.13,.75),
+    chairTowards("terrace-chair-0",w-1.12,d+1.00,w-1.91,d+1.02,.75),
     prop("terrace-table",w-1.91,d+1.02,0,.75),
   ] : [];
-  return {bathroom,counter,storage,bed,veranda,furniture:[bed,lamp,...lounges[pod.id]]};
+  return {bathroom,counter,storage,bed,veranda,lounge:composition[pod.id],furniture:[bed,lamp,...loungeProps[pod.id]]};
 }
 
 function propBox(item) {
@@ -114,12 +138,12 @@ function cabinetBox({x,y=0,z,width,depth,height}) {
   return [x-width/2,y,z-depth/2,x+width/2,y+height,z+depth/2];
 }
 
-export const studioTable = { x:-2.14,z:1.72,width:.66,depth:.67,height:.74 };
+export const studioTable = { x:-2.14,z:1.72,width:.77,depth:.88,height:.74 };
 
 export function podFurnitureWalls(pod) {
-  const {bathroom,counter,storage,veranda,furniture}=podFitout(pod);
+  const {bathroom,counter,storage,veranda,furniture,lounge}=podFitout(pod);
   return [...furniture,...veranda].map(propBox).filter(Boolean)
-    .concat([bathroom.vanity,bathroom.toilet,counter,storage].map(cabinetBox))
+    .concat([bathroom.vanity,bathroom.toilet,counter,storage,...lounge.tables,lounge.sofa,lounge.bench].filter(Boolean).map(cabinetBox))
     .concat(pod.id==="studio"?[cabinetBox(studioTable)]:[])
     .concat(bathWalls(bathroom));
 }

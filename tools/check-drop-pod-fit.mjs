@@ -5,9 +5,9 @@ import { NodeIO, getBounds } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
 import { ceramicSurface, wcBowl, wcSeat } from "../src/drop-pod-bath-mesh.js";
-import { podBathroom, podFitout } from "../src/drop-pod-layout.js";
+import { podBathroom, podFitout, studioTable } from "../src/drop-pod-layout.js";
 import { podOutline, shellSpan } from "../src/drop-pod-profile.js";
-import { loftLevel, podFront, podPoint, podRooms, pods, promenade, stairFront } from "../src/drop-pod-site.js";
+import { loftLevel, podFront, podPoint, podRooms, pods, promenade, stairFront, stairLeft, stairRight, stairRun } from "../src/drop-pod-site.js";
 
 import { CityNavigation } from "../src/navigation.js";
 import { WalkZone } from "../src/walk-zones.js";
@@ -102,8 +102,30 @@ for(const pod of pods) {
   // The renderer omits the liner's bottom panel. Below the liner edges, the exterior
   // sidewall and timber floor determine clearance rather than the omitted bottom arc.
   const liningStart=Math.max(inner[0][1],inner[16][1]);
+  const {lounge,furniture}=podFitout(pod);
+  const loungeShapes=[...lounge.tables,lounge.sofa,lounge.bench,pod.id==="studio"?studioTable:null].filter(Boolean);
   const checks=[];
-  for(const prop of podFitout(pod).furniture) {
+  const floorZ=-pod.depth/2+.238, glazingZ=podFront(pod)-.035;
+  function checkVolume(label,shape,footScale,footHeight) {
+    const {x,z,width:w,depth:d,height:h}=shape;
+    for(let y=.017;y<h;y+=.019) {
+      const half=w*(y<footHeight?footScale:1)/2;
+      const [lo,hi]=shellSpan(y<liningStart?outer:inner,y);
+      assert.ok(x-half>=lo+.018 && x+half<=hi-.018,pod.title+" "+label+" crosses the shell");
+    }
+    assert.ok(z-d/2>=floorZ && z+d/2<=glazingZ,pod.title+" "+label+" crosses glazing");
+    checks.push({id:label,min:[x-w/2,0,z-d/2],max:[x+w/2,h,z+d/2]});
+  }
+  for(const shape of loungeShapes) {
+    const type=shape===lounge.sofa?"sofa":shape===lounge.bench?"bench":"table";
+    checkVolume(type,shape,type==="sofa"?.69:type==="bench"?.79:.55,
+      type==="sofa"?.129:type==="bench"?shape.height-.142:shape.height-.046);
+  }
+  const rug=lounge.rug;
+  const [rugLeft,rugRight]=shellSpan(outer,.029);
+  assert.ok(rug.x-rug.width/2>rugLeft && rug.x+rug.width/2<rugRight &&
+    rug.z-rug.depth/2>floorZ && rug.z+rug.depth/2<glazingZ,pod.title+" rug crosses the floor perimeter");
+  for(const prop of furniture) {
     if(!vertices.has(prop.id)) vertices.set(prop.id,modelVertices(models.get(prop.id)));
     const [sx,sy,sz]=Array.isArray(prop.scale)?prop.scale:[prop.scale,prop.scale,prop.scale];
     const c=Math.cos(prop.angle),s=Math.sin(prop.angle);
@@ -118,6 +140,14 @@ for(const pod of pods) {
     }
     if(!prop.id.endsWith("-rug")) checks.push({id:prop.id,min,max});
   }
+  if(pod.id==="v") {
+    const zoneMin=[stairLeft-.24,0,stairFront-15*stairRun-.057];
+    const zoneMax=[stairRight+.24,loftLevel,stairFront+.86];
+    for(const item of checks){
+      const overlaps=zoneMin.every((min,i)=>item.max[i]>min && item.min[i]<zoneMax[i]);
+      assert.ok(!overlaps,item.id+" crosses the V-Grade stair approach or handrail clearance");
+    }
+  }
   for(const [i,first] of checks.entries()) {
     for(const second of checks.slice(i+1)) {
       const gap=first.min.map((lo,axis)=>{
@@ -129,6 +159,9 @@ for(const pod of pods) {
 }
 const vGrade=pods.find(pod=>pod.id==="v");
 const stairTop=podPoint(vGrade,[-1.10,loftLevel,-1.60]);
+const stairApproach=podPoint(vGrade,[-1.10,0,stairFront+.76]);
+walkSegment(podPoint(vGrade,[0,0,stairFront+.76]),stairApproach,"V-Grade aisle to stair");
+walkSegment(stairApproach,podPoint(vGrade,[-1.10,0,stairFront+.10]),"V-Grade stair base");
 walkSegment(podPoint(vGrade,[-1.10,0,stairFront+.10]),stairTop,"V-Grade stairs");
 walkSegment(stairTop,podPoint(vGrade,[.50,loftLevel,-1.60]),"V-Grade landing");
 console.log("All five Drop Pods pass shell, glazing, furniture, bathroom and walkway checks.");

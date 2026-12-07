@@ -32,18 +32,20 @@ export { loftLevel };
 
 export function podRooms(pod) {
   const z=pod.depth/2;
-  const {bed,counter,bathroom}=podFitout(pod);
+  const {bed,bathroom,lounge}=podFitout(pod);
   const studio=pod.id==="studio";
   const rooms = [
     { label:"Veranda", eye:[4.3,4.05,z+10.05], target:[-2.7,pod.height*.34,.2], look:[0,1.42,-1.10], feet:[0,0,z+.78] },
     { label:studio?"Studio kitchen":"Living area", eye:[.30,1.76,z-1.02],
-      target:studio?[counter.x,.94,counter.z]:[-1.52,.78,1.01],
+      target:lounge.focus,
       feet:[.30,0,z-1.04], portraitFov:1.26 },
   ];
   const target=[bed.x,bed.y+.52,bed.z+.10];
   if (pod.id==="v") {
-    rooms.push({label:"Mezzanine",eye:[.85,loftLevel+1.62,-1.42],target,
-      feet:[.85,loftLevel,-1.42],portraitFov:1.30});
+    rooms.push({label:"Stair",eye:[-.22,1.74,3.14],target:[(stairLeft+stairRight)/2,1.24,.68],
+      feet:[-.22,0,3.14],walkFov:1.11,portraitFov:1.34});
+    rooms.push({label:"Mezzanine",eye:[.83,loftLevel+1.62,-1.31],target,
+      feet:[.81,loftLevel,-1.32],walkFov:1.06,portraitFov:1.36});
   } else {
     rooms.push({label:"Bedroom",eye:[-.04,1.76,.70],target,feet:[-.04,0,.70],portraitFov:1.28});
   }

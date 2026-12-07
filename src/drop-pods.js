@@ -60,6 +60,11 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   const steel = pbr("Satin stainless", [.53,.56,.60], .31, .85);
   const signEdge = pbr("Mint sign diffuser", [.15,.52,.43], .31);
   signEdge.emissiveColor.set(.17,.87,.63);
+  const loungeLinen=mapped("Textured oatmeal upholstery",[.81,.74,.62],.89,"lab-weave",{maps:"n",repeat:3,normal:.32});
+  const loungeOlive=mapped("Olive woven upholstery",[.34,.43,.34],.88,"lab-weave",{maps:"n",repeat:3,normal:.33});
+  const loungeClay=mapped("Clay woven upholstery",[.52,.33,.24],.89,"lab-weave",{maps:"n",repeat:3,normal:.33});
+  const rugStone=mapped("Woven flatweave rug",[.64,.57,.45],.94,"lab-weave",{maps:"n",repeat:4,normal:.32});
+  const rugOlive=mapped("Olive flatweave rug",[.35,.40,.30],.94,"lab-weave",{maps:"n",repeat:4,normal:.31});
   const bathTile=mapped("Honed ivory limestone",[.91,.85,.73],.70,"campus-mineral",{maps:"dn",normal:.24,repeat:2.4});
   const bathFloor=mapped("Sandstone shower floor",[.75,.67,.54],.78,"campus-mineral",{maps:"dn",normal:.27,repeat:2.3});
   const showerStone=mapped("Honed shower stone",[.66,.58,.46],.72,"campus-mineral",{maps:"dn",normal:.32,repeat:2.6});
@@ -416,16 +421,67 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
     for(const x of [-1,1]) rail(light,[[x*.91,pod.height*.63,-d+.61],[x*.91,pod.height*.63,d-.83]],.015);
   }
 
+  function loungeSofa({x,z,width:w,depth:d,height:h,facing}, fabric) {
+    const r=Math.min(w*.35,.29);
+    rounded(walnut,x,.077,z,w*.69,.13,d*.89,r*.71);
+    rounded(fabric,x,.232,z,w*.99,.205,d*.997,r);
+    const seatX=x+facing*w*.082;
+    for(const t of [-.245,.245]) {
+      rounded(fabric,seatX,.375,z+t*d,w*.75,.128,d*.466,w*.27,.042);
+    }
+
+    // The padded back follows a shallow crescent and tapers into the two arms.
+    const section=Array.from({length:20},(_,i)=>{
+      const t=i/19,u=2*t-1;
+      const taper=i===0||i===19?0:Math.sin(Math.PI*t)**.37;
+      return [z+u*d*.476,w*.235*taper,h*.481*taper,
+        x-facing*w*(.371-.267*Math.abs(u)**2.18)];
+    });
+    const shape=ceramicSurface(section,lowDetail?16:22);
+    const points=shape.vertices.map(([px,pz,v])=>{
+      const edge=Math.abs((pz-z)/(d*.476));
+      return [px,h*(.746-.207*edge*edge)-v,pz];
+    });
+    meshData(fabric,points,shape.indices,shape.uvs);
+
+    // A low lumbar cushion leans back into the upholstery with rounded seams.
+    const pillowX=x-facing*w*.20,pillowZ=z+d*.205;
+    ceramic(loungeLinen,pillowX,0,pillowZ,[
+      [.426,0,0],[.435,.108,.234],[.456,.162,.341,-facing*.007],
+      [.503,.171,.370,-facing*.013],[.553,.143,.331,-facing*.031],
+      [.579,.093,.245,-facing*.047],[.586,0,0,-facing*.055],
+    ]);
+  }
+
+  function loungeTable({x,z,width:w,depth:d,height:h}, dining=false) {
+    ceramic(walnut,x,0,z,[
+      [.014,0,0],[.014,w*.55,d*.51],[.05,w*.54,d*.50],[h*.30,w*.39,d*.36],
+      [h*.65,w*.42,d*.39],[h-.025,w*.46,d*.44],[h-.025,0,0],
+    ]);
+    rounded(stone,x,h-.023,z,w,.046,d,Math.min(w,d)*.37,.012);
+    if(!dining){
+      ceramic(porcelain,x+.076,h,z-.035,[
+        [0,0,0],[0,.081,.081],[.016,.117,.116],[.038,.137,.136],[.046,.132,.132],
+        [.046,.113,.113],[.027,.090,.090],[.018,0,0],
+      ]);
+    }
+  }
+
   function living(pod) {
-    for(const {id,x,y,z,angle,scale} of podFitout(pod).furniture) {
+    const {furniture,lounge}=podFitout(pod);
+    for(const {id,x,y,z,angle,scale} of furniture) {
       prop(pod,id,position(x,y+.012,z),angle,scale,assemblyPart);
     }
-    if(pod.id==="studio") {
-      const {x,z,width:w,depth:d,height:h}=studioTable;
-      cylinder(black,x,.033,z,.345,.066);
-      cylinder(teak,x,h/2,z,.125,h-.05);
-      rounded(stone,x,h-.024,z,w,.048,d,.24,.012);
+    const {rug,sofa,tables,bench}=lounge;
+    cylinder(pod.id==="v"?rugOlive:rugStone,rug.x,.022,rug.z,rug.width,.015,rug.depth);
+    if(sofa) loungeSofa(sofa,pod.id==="s"?loungeClay:pod.id==="v"?loungeOlive:loungeLinen);
+    for(const table of tables) loungeTable(table);
+    if(bench) {
+      const {x,z,width:w,depth:d,height:h}=bench;
+      rounded(walnut,x,.164,z,w*.79,.29,d*.88,.135);
+      rounded(loungeLinen,x,h-.071,z,w,.142,d,.209,.029);
     }
+    if(pod.id==="studio") loungeTable(studioTable,true);
   }
 
   function sign(pod) {
