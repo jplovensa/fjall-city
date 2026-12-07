@@ -32,7 +32,7 @@ export { loftLevel };
 
 export function podRooms(pod) {
   const z=pod.depth/2;
-  const {bed,counter}=podFitout(pod);
+  const {bed,counter,bathroom}=podFitout(pod);
   const studio=pod.id==="studio";
   const rooms = [
     { label:"Veranda", eye:[4.3,4.05,z+10.05], target:[-2.7,pod.height*.34,.2], look:[0,1.42,-1.10], feet:[0,0,z+.78] },
@@ -47,6 +47,10 @@ export function podRooms(pod) {
   } else {
     rooms.push({label:"Bedroom",eye:[-.04,1.76,.70],target,feet:[-.04,0,.70],portraitFov:1.28});
   }
+  const bathroomZ=(bathroom.opening[0]+bathroom.opening[1])/2;
+  const centreZ=(bathroom.back+bathroom.front)/2;
+  rooms.push({label:"Bathroom",eye:[.26,1.71,bathroomZ],feet:[-.22,0,bathroomZ],
+    target:[bathroom.left+.51,1.10,centreZ],portraitFov:1.38});
   return rooms;
 }
 
@@ -56,14 +60,13 @@ export function podWalls(pod) {
   const walls = [
     [-w-.1, -.2, -d, -w+.75, 2.25, z],
     [w-.75, -.2, -d, w+.1, 2.25, z],
-    [-w, 0, -d, w, 2.1, -d+.76],
+    [-w, 0, -d, w, 2.1, -d+.29],
     [-w, 0, z-.08, -.75, 2.6, z+.08],
     [.75, 0, z-.08, w, 2.6, z+.08],
-    [-w+.75, 0, -d+.8, -1.68, 2.14, -d+2.0],
     ...podFurnitureWalls(pod),
   ];
   if (pod.id === "v") {
-    walls.push([-1.89, 0, -d+.79, -1.66, loftLevel, .95], [-.68, loftLevel+.24, -.98, 1.52, loftLevel+1.08, -.9],
+    walls.push([-1.89, 0, -1.39, -1.66, loftLevel, .95], [-.68, loftLevel+.24, -.98, 1.52, loftLevel+1.08, -.9],
       [1.50, loftLevel, -d+.76, 1.60, loftLevel+1.05, -.98]);
   }
   if (pod.id === "s") walls.push([.91, 0, -.71, 2.68, 1.95, -.61]);

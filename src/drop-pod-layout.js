@@ -13,7 +13,7 @@ const dimensions = {
 const prop = (id,x,z,angle,scale,y=0) => ({id,x,y,z,angle,scale});
 const lounges = {
   m: [
-    prop("living-sofa",-1.91,.94,Math.PI,[.62,.84,.66]),
+    prop("living-sofa",-1.91,1.26,Math.PI,[.62,.84,.66]),
     prop("living-table",-.96,1.02,0,.34),
     prop("entry-rug",-1.54,1.00,quarter,1.10),
     prop("entry-plant",1.99,1.98,0,.48),
@@ -51,17 +51,43 @@ const lounges = {
   ],
 };
 
+export function podBathroom(pod) {
+  const compact=pod.id==="m" || pod.id==="p", loft=pod.id==="v";
+  const back=-pod.depth/2+.49;
+  const front=back+(loft?2.42:compact?2.28:2.35);
+  const left=loft?-2.74:compact?-2.15:-2.60;
+  const right=loft?-.76:compact?-.54:-.62;
+  const opening=[back+(loft?1.08:1.00),back+(loft?2.08:1.96)];
+  const double=pod.id==="m";
+  const vanity={x:left+(double?.70:.61),z:front-.272,width:double?1.22:.91,
+    depth:.43,height:.87,front:-1};
+  const shower={x:left+.49,z:back+.49,width:.92,depth:.91,height:1.98};
+  const toilet={x:left+.31,z:front-.93,width:.39,depth:.58,height:.70};
+  return {left,right,back,front,opening,vanity,shower,toilet,double};
+}
+
+function bathWalls({left,right,back,front,opening,shower}) {
+  const [start,end]=opening, high=2.18, t=.055;
+  return [
+    [left-t,0,back-t,left+t,high,front+t],
+    [left,0,back-t,right,high,back+t],
+    [left,0,front-t,right,high,front+t],
+    [right-t,0,back,right+t,high,start],
+    [right-t,0,end,right+t,high,front],
+    [shower.x-shower.width/2,0,shower.z+shower.depth/2-.014,
+      shower.x+shower.width/2,shower.height,shower.z+shower.depth/2+.014],
+  ];
+}
+
 export function podFitout(pod) {
   const w=pod.width/2,d=pod.depth/2;
   const compact=pod.id==="m" || pod.id==="p";
   const loft=pod.id==="v";
   const studio=pod.id==="studio";
-  const vanity={ x:loft?-2.48:compact?-1.66:-2.07,z:-d+.85,width:compact?.86:1.06,depth:.49,height:.90 };
-  const shower={ x:loft?-2.65:compact?-1.98:-2.55,z:-d+1.75,width:loft?.84:compact?.73:.88,depth:.90,height:1.95 };
-  const toilet={ x:loft?-1.98:compact?-1.20:-1.68,z:-d+1.91,width:.40,depth:.65,height:.70 };
+  const bathroom=podBathroom(pod);
   const counter=loft ? {x:1.24,z:-d+1.00,width:2.13,depth:.62,height:.94,kitchen:true}
     : studio ? {x:-2.07,z:-.32,width:1.94,depth:.64,height:.94,kitchen:true}
-    : {x:compact?-1.74:-2.09,z:-.48,width:compact?1.16:1.34,depth:.53,height:.94};
+    : {x:compact?-1.62:-2.09,z:bathroom.front+.207,width:compact?1.12:1.34,depth:.29,height:.94};
   // The eaves are lowest beside the bed. Place low storage forward of it in single-level pods.
   const storage=loft ? {x:1.07,y:loftLevel,z:-3.48,width:.60,depth:.58,height:1.04}
     : {x:compact?1.99:2.56,y:0,z:compact?.22:-.17,width:.49,depth:1.15,height:compact?.91:1.15};
@@ -73,7 +99,7 @@ export function podFitout(pod) {
     prop("terrace-chair-0",w-1.12,d+1.00,1.13,.75),
     prop("terrace-table",w-1.91,d+1.02,0,.75),
   ] : [];
-  return {vanity,shower,toilet,counter,storage,bed,veranda,furniture:[bed,lamp,...lounges[pod.id]]};
+  return {bathroom,counter,storage,bed,veranda,furniture:[bed,lamp,...lounges[pod.id]]};
 }
 
 function propBox(item) {
@@ -91,10 +117,9 @@ function cabinetBox({x,y=0,z,width,depth,height}) {
 export const studioTable = { x:-2.14,z:1.72,width:.66,depth:.67,height:.74 };
 
 export function podFurnitureWalls(pod) {
-  const { vanity, shower, toilet, counter, storage, veranda, furniture }=podFitout(pod);
+  const {bathroom,counter,storage,veranda,furniture}=podFitout(pod);
   return [...furniture,...veranda].map(propBox).filter(Boolean)
-    .concat([vanity,toilet,counter,storage].map(cabinetBox))
+    .concat([bathroom.vanity,bathroom.toilet,counter,storage].map(cabinetBox))
     .concat(pod.id==="studio"?[cabinetBox(studioTable)]:[])
-    .concat([[shower.x-shower.width/2,0,shower.z-shower.depth/2,
-      shower.x-shower.width/2+.055,shower.height,shower.z+shower.depth/2]]);
+    .concat(bathWalls(bathroom));
 }

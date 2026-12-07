@@ -55,6 +55,12 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   const steel = pbr("Satin stainless", [.53,.56,.60], .31, .85);
   const signEdge = pbr("Mint sign diffuser", [.15,.52,.43], .31);
   signEdge.emissiveColor.set(.17,.87,.63);
+  const bathTile=mapped("Honed limestone wet-room tile",[.78,.76,.67],.69,"campus-mineral",{maps:"dn",normal:.24,repeat:2.4});
+  const bathFloor=mapped("Textured wet-room stone",[.66,.65,.57],.78,"campus-terrazzo",{maps:"dn",normal:.39,repeat:1.8});
+  const grout=pbr("Warm mineral grout",[.45,.44,.38],.85);
+  const mirror=pbr("Silver backed vanity mirror",[.75,.78,.80],.11,1);
+  const showerGlass=pbr("Shower safety glass",[.83,.91,.91],.1);
+  setArchitecturalGlass(showerGlass,[.76,.88,.88],.19);
   const porcelain = pbr("Glossy basin", [.91,.88,.81], .23);
   const light = pbr("Warm recessed lighting", [.87,.67,.32], .3);
   light.emissiveColor.set(.60,.36,.15);
@@ -231,7 +237,7 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   }
 
   function cabinet(plan,veneer) {
-    const {x,y=0,z,width:w,depth:d,height:h}=plan;
+    const {x,y=0,z,width:w,depth:d,height:h,front=1}=plan;
     const r=Math.min(.15,w*.26,d*.27);
     rounded(black,x,y+.05,z,w-.085,.10,d-.075,r*.85);
     const doorBottom=.084, worktopThickness=.038;
@@ -241,18 +247,40 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
     const n=Math.max(1,Math.round(w/.52));
     for(let i=0;i<n;i++) {
       const edge=x-w/2+(i+.5)*w/n;
-      if(i) box(black,x-w/2+i*w/n,y+h*.53,z+d/2,.006,h*.75,.005);
-      rail(bronze,[[edge-.074,y+h*.77,z+d/2],[edge-.063,y+h*.77,z+d/2+.022],
-        [edge+.063,y+h*.77,z+d/2+.022],[edge+.074,y+h*.77,z+d/2]],.006);
+      if(i) box(black,x-w/2+i*w/n,y+h*.53,z+front*d/2,.006,h*.75,.005);
+      rail(bronze,[[edge-.074,y+h*.77,z+front*d/2],[edge-.063,y+h*.77,z+front*(d/2+.022)],
+        [edge+.063,y+h*.77,z+front*(d/2+.022)],[edge+.074,y+h*.77,z+front*d/2]],.006);
     }
   }
 
   function partitions(pod) {
-    const {shower}=podFitout(pod);
-    const x=shower.x-shower.width/2+.027,z=shower.z;
-    rounded(bamboo,x,.58,z,.066,1.16,shower.depth,.026);
-    box(rear,x,1.55,z,.017,.78,shower.depth-.035);
-    rail(black,[[x,1.94,z-shower.depth/2],[x,1.94,z+shower.depth/2]],.016);
+    const {left,right,back,front,opening,shower}=podFitout(pod).bathroom;
+    const [doorStart,doorEnd]=opening;
+    const w=right-left,d=front-back,x=(left+right)/2,z=(back+front)/2,wallHeight=2.18;
+    box(bathFloor,x,.014,z,w,.028,d);
+    box(bathTile,left+.008,wallHeight/2,z,.091,wallHeight,d);
+    box(bathTile,x,wallHeight/2,back+.009,w,wallHeight,.091);
+    box(bamboo,x,wallHeight/2,front,w,wallHeight,.105);
+    // A pocket opening leaves the wood door clear of the approach in walkthrough mode.
+    for(const [a,b] of [[back,doorStart],[doorEnd,front]]) {
+      box(bamboo,right,wallHeight/2,(a+b)/2,.105,wallHeight,b-a);
+    }
+    box(bamboo,right,2.135,(doorStart+doorEnd)/2,.105,.09,doorEnd-doorStart);
+    box(teak,right-.073,1.026,doorEnd+.030,.048,2.035,.076);
+    rail(bronze,[[right-.107,.90,doorEnd-.008],[right-.107,1.14,doorEnd-.008]],.010);
+    for(const height of [.34,.69,1.04,1.39,1.74,2.09]) {
+      box(grout,left+.054,height,z,.003,.006,d-.10);
+      box(grout,x,height,back+.056,w-.095,.006,.003);
+    }
+
+    const screenZ=shower.z+shower.depth/2;
+    const screenX=shower.x;
+    box(showerGlass,screenX,1.016,screenZ,shower.width,1.946,.018);
+    for(const dx of [-shower.width/2,shower.width/2]) {
+      box(black,screenX+dx,1.016,screenZ,.024,1.976,.025);
+    }
+    box(black,screenX,2.006,screenZ,shower.width+.02,.028,.03);
+    box(black,screenX,.047,screenZ,shower.width,.020,.024);
     if(pod.id==="v") {
       box(basalt,-1.61,1.27,-3.66,.16,2.53,.17);
       box(basalt,1.40,1.27,-3.66,.16,2.53,.17);
@@ -260,7 +288,7 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   }
 
   function joinery(pod) {
-    const {vanity,counter,storage}=podFitout(pod);
+    const {bathroom:{vanity},counter,storage}=podFitout(pod);
     const loft=pod.id==="v";
     const veneer=loft || pod.id==="s" ? walnut : pod.id==="p" || pod.id==="studio" ? washedOak : teak;
     cabinet(vanity,veneer);
@@ -302,10 +330,11 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
   }
 
   function fixtures(pod) {
-    const {vanity,shower,toilet,counter}=podFitout(pod);
+    const {bathroom,counter}=podFitout(pod);
+    const {left,back,front,vanity,shower,toilet,double}=bathroom;
     const {x:tx,z:tz}=toilet;
     // Use one continuous ceramic surface through the pedestal, rim and bowl.
-    vessel(porcelain,tx,0,tz+.051,.39,.51,[
+    vessel(porcelain,tx,.018,tz+.051,.39,.51,[
       [.012,.59],[.038,.62],[.104,.55],[.217,.52],[.315,.62],[.394,.88],
       [.439,.985],[.470,1],[.487,.96],[.491,.83],[.472,.81],[.432,.70],
       [.389,.43],[.375,0],
@@ -313,16 +342,33 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
     rounded(porcelain,tx,.478,tz-.225,.345,.43,.172,.065);
     cylinder(black,tx,.379,tz+.051,.121,.006,.144);
     cylinder(steel,tx,.700,tz-.225,.04,.012);
-    rounded(stone,shower.x,.023,shower.z,shower.width,.046,shower.depth,.043,.007);
-    cylinder(steel,shower.x,.051,shower.z,.079,.011);
-    const sx=shower.x-.19,sz=shower.z-.31;
-    rail(steel,[[sx,1.00,sz],[sx,1.94,sz],[sx,2.02,sz+.035],[sx,2.02,sz+.20]],.013);
-    cylinder(steel,sx,2.003,sz+.20,.177,.031);
-    const bx=vanity.x+.09,bz=vanity.z,by=vanity.height;
-    vessel(porcelain,bx,by,bz,.431,.307,[[0,.61],[.024,.76],[.102,.99],[.120,1],[.123,.92],
-      [.101,.89],[.035,.64],[.028,0]]);
-    cylinder(steel,bx,by+.03,bz,.041,.011);
-    rail(steel,[[bx,by,bz-.18],[bx,by+.193,bz-.18],[bx,by+.205,bz-.09]],.013);
+    rounded(bathFloor,shower.x,.039,shower.z,shower.width,.032,shower.depth,.045,.005);
+    cylinder(steel,shower.x+.16,.057,shower.z-.12,.105,.006);
+    const sx=shower.x-.14,sz=back+.084;
+    rail(steel,[[sx,1.02,back+.053],[sx,1.02,sz],[sx,1.95,sz],[sx,2.002,sz+.060],
+      [sx,2.002,sz+.39]],.014);
+    cylinder(steel,sx,1.985,sz+.39,.225,.031);
+    box(steel,sx,1.015,sz,.16,.062,.060);
+    rail(steel,[[sx+.22,.91,back+.055],[sx+.26,.50,back+.113],[sx+.37,.52,back+.11],
+      [sx+.42,1.26,back+.086]],.010);
+    rail(steel,[[sx+.42,1.17,back+.085],[sx+.42,1.34,back+.125]],.017);
+    rail(steel,[[left+.30,.65,toilet.z-.29],[left+.23,.46,toilet.z-.30],
+      [left+.24,.43,toilet.z-.18],[left+.28,.74,toilet.z-.15]],.009);
+
+    const by=vanity.height,bz=vanity.z-.012;
+    for(const offset of double?[-.30,.30]:[0]) {
+      const bx=vanity.x+offset;
+      vessel(porcelain,bx,by,bz,.418,.306,[[0,.61],[.024,.76],[.102,.99],[.120,1],[.123,.92],
+        [.101,.89],[.035,.64],[.028,0]]);
+      cylinder(steel,bx,by+.030,bz,.041,.011);
+      rail(steel,[[bx,by,bz+.171],[bx,by+.193,bz+.171],[bx,by+.205,bz+.09]],.013);
+    }
+    const mirrorWidth=vanity.width-.055;
+    const mirrorX=vanity.x,mirrorZ=front-.061;
+    box(black,mirrorX,1.46,mirrorZ,mirrorWidth+.025,.625,.025);
+    box(mirror,mirrorX,1.46,mirrorZ-.015,mirrorWidth,.590,.012);
+    rail(light,[[mirrorX-mirrorWidth/2,1.814,mirrorZ-.038],
+      [mirrorX+mirrorWidth/2,1.814,mirrorZ-.038]],.013);
     if(counter.kitchen) {
       const x=counter.x+counter.width*.27,z=counter.z,y=counter.height;
       vessel(steel,x,y,z,.43,.34,[[0,.66],[.024,.88],[.055,1],[.063,.97],[.063,.89],
@@ -331,6 +377,7 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
       rail(steel,[[x,y,z-.21],[x,y+.18,z-.21],[x,y+.25,z-.15],[x,y+.21,z-.07]],.013);
       rail(steel,[[x+.11,y+.01,z-.20],[x+.17,y+.088,z-.20]],.008);
     }
+    box(light,shower.x,2.129,shower.z+.015,.34,.036,.085);
     const d=pod.depth/2;
     for(const x of [-1,1]) rail(light,[[x*.91,pod.height*.63,-d+.61],[x*.91,pod.height*.63,d-.83]],.015);
   }
@@ -457,7 +504,16 @@ export function buildDropPods({ scene, shadows, lowDetail }, veil) {
     fill.diffuse.set(1,.88,.71);
     fill.intensity=lowDetail ? 4 : 6;
     fill.range=10;
-    fill.includedOnlyMeshes=scene.meshes.slice(firstInteriorMesh);
+    const interior=scene.meshes.slice(firstInteriorMesh);
+    fill.includedOnlyMeshes=interior;
+    const bath=podFitout(pod).bathroom;
+    const washroom=new PointLight(pod.title+" bathroom ceiling light",
+      position((bath.left+bath.right)/2,2.06,(bath.back+bath.front)/2),scene);
+    washroom.diffuse.set(1,.92,.79);
+    washroom.intensity=2.9;
+    washroom.range=3.1;
+    washroom.includedOnlyMeshes=interior.filter(mesh=>
+      [bathTile,bathFloor,porcelain,grout,showerGlass,mirror].includes(mesh.material));
 
   }
   origin = [0,0,0];

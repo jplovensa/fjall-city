@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { NodeIO, getBounds } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
-import { podFitout } from "../src/drop-pod-layout.js";
+import { podBathroom, podFitout } from "../src/drop-pod-layout.js";
 import { podOutline, shellSpan } from "../src/drop-pod-profile.js";
 import { loftLevel, podFront, podPoint, podRooms, pods, promenade, stairFront } from "../src/drop-pod-site.js";
 
@@ -61,6 +61,17 @@ for(const pod of pods) {
     assert.ok(Math.hypot(feet.x-x,feet.y-y,feet.z-z)<.025,pod.title+" "+room.label+" walk start is obstructed");
   }
   walkSegment(promenade[pods.indexOf(pod)],podPoint(pod,[0,0,0]),pod.title+" entrance");
+  const bath=podBathroom(pod), entryZ=(bath.opening[0]+bath.opening[1])/2;
+  const aisle=bath.right-.31;
+  const inside=podPoint(pod,[aisle,0,entryZ]);
+  const nearShower=podPoint(pod,[aisle,0,bath.shower.z]);
+  const inShower=podPoint(pod,[bath.shower.x,0,bath.shower.z]);
+  walkSegment(podPoint(pod,[0,0,0]),podPoint(pod,[0,0,entryZ]),pod.title+" bathroom approach");
+  walkSegment(podPoint(pod,[0,0,entryZ]),inside,pod.title+" bathroom doorway");
+  walkSegment(inside,nearShower,pod.title+" shower approach");
+  walkSegment(nearShower,inShower,pod.title+" shower entry");
+  const [sx,sy,sz]=podPoint(pod,[bath.shower.x,0,bath.shower.z+bath.shower.depth/2]);
+  assert.equal(zone.sample(sx,sz,sy),null,pod.title+" shower glass must block walking");
   const outer=podOutline(pod.width,pod.height,.07,-.09);
   const inner=podOutline(pod.width-.32,pod.height-.24,0,.026);
   // The renderer omits the liner's bottom panel. Below the liner edges, the exterior
@@ -95,4 +106,4 @@ const vGrade=pods.find(pod=>pod.id==="v");
 const stairTop=podPoint(vGrade,[-1.10,loftLevel,-1.60]);
 walkSegment(podPoint(vGrade,[-1.10,0,stairFront+.10]),stairTop,"V-Grade stairs");
 walkSegment(stairTop,podPoint(vGrade,[.50,loftLevel,-1.60]),"V-Grade landing");
-console.log("All five Drop Pods pass shell, glazing, furniture and walkway checks.");
+console.log("All five Drop Pods pass shell, glazing, furniture, bathroom and walkway checks.");
