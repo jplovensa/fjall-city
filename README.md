@@ -1,6 +1,6 @@
 # Fjäll City
 
-A Babylon.js showroom for Fjäll Group’s coastal architectural collection. The opening visits the coast, the curved Signature Pavilion, City Hall’s dome, Solara Tide and the EPS factory. Collection stops offer orbit and first-person viewpoints. **The Solar Run** and **Free drive** are available from the opening menu.
+A Babylon.js showroom for Fjäll Group’s coastal architectural collection. The opening visits the coast, the Coastal Landmark Villa, City Hall’s dome, Solara Tide and the EPS factory. Collection stops offer orbit and first-person viewpoints. **The Solar Run** and **Free drive** are available from the opening menu.
 
 ## Play locally
 
@@ -67,10 +67,9 @@ Pass a city GLB that still contains the original Veil of Light geometry.
 
 ## Rebuilt collection
 
-The Signature Pavilion reuses the original double-curved solar roof, timber ribs and suspended Fjäll City logo from the opening. City Hall’s Babylon.js dome contains four miniature projects around an open oculus. Lagoon Bridge Station has a walkable steel-truss crossing and a deck cutaway that separates the walking surface from the EPS core and frame. The bridge is a showroom concept. Shelter of Sky and Forest Sanctuary use the furnished scenes from the [Shelter of Sky catalogue](https://github.com/jplovensa/shelter-of-sky) and [Forest Sanctuary](https://github.com/jplovensa/forest-sanctuary). All nine Solara Tide plots use the three [Solara Tide villa models](https://github.com/jplovensa/solara-tide). The city uses the showroom’s Modern Tropical furnishings for Shelter of Sky and opens the villa entrances used in the walking routes.
+The Coastal Landmark Villa interprets the foreground villa in the [Fjäll Group homepage hero](https://fjallgroup.com/#home), with two curved volumes, arched glazing and recessed solar arrays. City Hall’s Babylon.js dome houses the Fjäll Knowledge gallery, with exhibits on design coordination, GX-100 panels, RoR roofing and BEMMELS. Lagoon Bridge Station has a walkable steel-truss crossing and a deck cutaway that separates the walking surface from the EPS core and frame. The bridge is a showroom concept. Shelter of Sky and Forest Sanctuary use the furnished scenes from the [Shelter of Sky catalogue](https://github.com/jplovensa/shelter-of-sky) and [Forest Sanctuary](https://github.com/jplovensa/forest-sanctuary). All nine Solara Tide plots use the three [Solara Tide villa models](https://github.com/jplovensa/solara-tide). The city uses the showroom’s Modern Tropical furnishings for Shelter of Sky and opens the villa entrances used in the walking routes.
 
 ```sh
-blender -b -P tools/build_hall.py -- /path/to/source-models/hall.glb
 node tools/build_showrooms.mjs /path/to/source-models public/assets
 ```
 

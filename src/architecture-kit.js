@@ -52,21 +52,26 @@ export function architecturalModel(scene,shadows,name) {
     return part(mesh,mat,0,0,0,parent);
   }
   function sign(label,heading,lines,x,y,z,w,h,yaw=0,parent=root) {
-    const texture=new DynamicTexture(label,{width:1024,height:512},scene,true);
+    const longest=1024;
+    const width=Math.round(longest*Math.min(1,w/h)), height=Math.round(longest*Math.min(1,h/w));
+    const texture=new DynamicTexture(label,{width,height},scene,true);
     const ctx=texture.getContext();
     ctx.fillStyle="#101d1c";
-    ctx.fillRect(0,0,1024,512);
+    ctx.fillRect(0,0,width,height);
+    const inset=Math.min(width*.075,height*.24), usable=width-2*inset;
     ctx.fillStyle="#c6a775";
-    ctx.fillRect(52,62,80,4);
-    ctx.font="600 38px Arial";
-    ctx.fillStyle="#a9d6c8";
-    ctx.fillText(label,53,127,915);
-    ctx.fillStyle="#f1ead8";
-    ctx.font="600 92px Arial";
-    ctx.fillText(heading,53,254,911);
-    ctx.fillStyle="#e1ddd1";
-    ctx.font="38px Arial";
-    lines.forEach((line,i)=>ctx.fillText(line,55,351+i*57,910));
+    ctx.fillRect(inset,height*.09,Math.min(height*.18,usable*.16),Math.max(1,height*.015));
+    function fit(line,maxSize,weight,colour,y) {
+      ctx.font=weight+" "+maxSize+"px Arial";
+      const size=Math.min(maxSize,maxSize*usable/(ctx.measureText(line).width || 1));
+      ctx.font=weight+" "+size+"px Arial";
+      ctx.fillStyle=colour;
+      ctx.fillText(line,inset,y);
+    }
+    fit(label,height*.106,600,"#a9d6c8",height*.27);
+    fit(heading,height*.235,600,"#f1ead8",height*.52);
+    lines.forEach((line,i)=>fit(line,Math.min(height*.106,height*.21/lines.length),400,
+      "#e1ddd1",height*(.73+i*.19/Math.max(1,lines.length-1))));
     texture.update();
     texture.uScale=-1;
     texture.uOffset=1;

@@ -27,19 +27,19 @@ const roomShots = id => showroomRooms[id].map(room => ({
 const campusShots = id => campus[id].rooms.map(([label, eye, target]) =>
   shot(label,campusPoint(id,eye),campusPoint(id,eye),campusPoint(id,target),.87));
 
-const districtShots = views => views.map(({label,eye,target,description}) => ({
-  ...shot(label,eye,eye,target,.86), portraitFov:1.12, description,
+const districtShots = views => views.map(({label,eye,target,description,desktopOffset}) => ({
+  ...shot(label,eye,eye,target,.86), portraitFov:1.12, description, desktopOffset,
 }));
 
 export const collection = [
   {
-    id: "hall", title: "Fjäll City Hall", category: "Bespoke architecture gallery",
-    description: "Orbit the 360° dome, then step beneath its oculus to explore four Fjäll bespoke projects in miniature.",
+    id: "hall", title: "Fjäll City Hall", category: "Fjäll Knowledge",
+    description: "Orbit the 360° dome, then step beneath the oculus to explore how Fjäll designs, makes and assembles its building systems.",
     views: districtShots(civicViews),
   },
   {
-    id: "landmark", title: "Signature Pavilion", category: "Fjäll City landmark",
-    description: "The original hero pavilion stands on its own terrace, with a sweeping solar roof and curved timber ribs.",
+    id: "landmark", title: "Coastal Landmark Villa", category: "Fjäll Group design concept",
+    description: "The Fjäll Group homepage villa has white ribbon façades, tall arched glazing and recessed solar roofs. Walk the exterior terrace or orbit the building.",
     views: districtShots(landmarkViews),
   },
   {
@@ -121,7 +121,7 @@ export const collection = [
 
 const opening = [
   { ...shot("The coast", [231, 79, -237], [194, 60, -196], [57, 5.8, -63], .84), duration: 4.5 },
-  { ...shot("Signature Pavilion", [94, 22, 2], [82, 17, 10], [62, 10.5, 21], .81), duration: 4.1 },
+  { ...shot("Coastal Landmark Villa", [96, 28, -1], [84, 19, 9], [64, 9.5, 19], .81), duration: 4.1 },
   { ...shot("Fjäll City Hall", [43, 24, 36], [34, 19, 28], [-4, 11, 0], .81), duration: 4.1 },
   { ...shot("Solara Tide", [167, 36, -154], [150, 26, -141], [137, 7.8, -108], .82), duration: 4.1 },
   { ...shot("Where it’s made", [179, 22, 141], [162, 18.1, 145], [134, 13.55, 165], .82), duration: 4.4 },

@@ -1,11 +1,6 @@
 // Origins and rotations register the furnished models to the city paving.
 // Each Solara prototype can be shared by several plots without extra downloads.
-import { landmark } from "./district-sites.js";
-
 export const showroomSites = {
-  landmark: { asset: "fjall-hall", version: "swept-canopy",
-    plots: [[landmark.x, landmark.y-6.42*landmark.scale, landmark.z, landmark.yaw]],
-    scale:landmark.scale },
   shelter: { asset: "shelter-of-sky", layers: ["shelter-of-sky-detail"], plots: [[-28.0, 8.22, 63.7, -.07]] },
   forest: { asset: "forest-sanctuary", plots: [[-164.0, 10.60, 85.1, .12]] },
   estate: { asset: "solara-estate", plots: [[112, 6.58, -67, Math.PI]] },

@@ -4,31 +4,31 @@ export const landmarkPoint = (x,z) => [landmark.x+z*landmark.scale,landmark.z-x*
 export const bridge = { x:0, y:6.56, z:-55, start:-36, end:34, half:2.45 };
 export const bridgeStation = { x:24, y:bridge.y, z:-61 };
 
-export const civicCases = [
-  { title:"Shelter of Sky", caption:"A low roof frames open sky around shaded living courts.", x:-17.5,z:5.8,style:"shelter" },
-  { title:"Veil of Light", caption:"Layered screens filter daylight into private outdoor rooms.", x:-7,z:-10.0,style:"veil" },
-  { title:"Forest Sanctuary", caption:"Pavilions step through the trees along a wooded slope.", x:7.5,z:-7.8,style:"forest" },
-  { title:"Solara Tide", caption:"Terraces connect the family estate to the waterfront.", x:6.8,z:7.2,style:"solara" },
+export const knowledgeDisplays = [
+  { title:"Design to manufacture", lines:["Set the layout and openings early.","Coordinate the panel layout before production."], x:-17.5,z:5.8 },
+  { title:"GX-100 panels", lines:["An EPS core sits between reinforced facings.","Explore the layup and pressing at the factory."], x:-7,z:-10.0 },
+  { title:"RoR roofing", lines:["Compare reinforced liquid rubber and shingles.","Visit the Materials Lab to see both finishes."], x:7.5,z:-7.8 },
+  { title:"BEMMELS", lines:["Continuous basalt fibres form an open braid.","See the forming sequence at the Materials Lab."], x:6.8,z:7.2 },
 ];
 
 export const civicViews = [
   { label:"Dome 360°", eye:[37,23,29], target:[-4,10.8,0], feet:[14,civic.y,10] },
   { label:"Oculus gallery", eye:[10,8.38,1], target:[-4,11.5,0], feet:[13.1,civic.y,1] },
-  ...civicCases.map(({title,caption,x,z})=>({
-    label:title,description:caption,
-    eye:[x*.72-1.12,8.70,z*.63], target:[x,8.05,z], feet:[x*.77-.92,civic.y,z*.73],
+  ...knowledgeDisplays.map(({title,lines,x,z})=>({
+    label:title,description:lines.join(" "),desktopOffset:.25,
+    eye:[x*.60-1.60,8.30,z*.49], target:[x,8.06,z], feet:[x*.72-1.12,civic.y,z*.64],
   })),
 ];
 
 export const landmarkViews = [
-  { label:"Curved roofline",eye:[94,22,2],target:[62,10.5,21],feet:[69,landmark.y,25] },
-  { label:"Under the timber ribs",eye:[68.9,8.78,25.1],target:[61.6,10.3,21],feet:[68.9,landmark.y,25.1] },
+  { label:"Curved villa",desktopOffset:.22,eye:[96,28,-1],target:[64,9.50,19],feet:[70.2,landmark.y,22] },
+  { label:"Glazed elevation",eye:[75,8.80,9],target:[64,9.10,20],feet:[70.3,landmark.y,13] },
 ];
 
 export const bridgeViews = [
   {label:"Lagoon span",eye:[53,26,-25],target:[0,6.7,-55],feet:[29,bridge.y,-55]},
   {label:"Deck crossing",eye:[-20,8.6,-54.72],target:[19,8.6,-55],feet:[-25,bridge.y,-55]},
-  {label:"Hybrid cutaway",eye:[29,10.7,-56.6],target:[24,7.87,-61.1],feet:[25.5,bridge.y,-58.05],
+  {label:"Hybrid cutaway",desktopOffset:.22,eye:[30.2,10.25,-55.3],target:[24,7.87,-61.1],feet:[25.5,bridge.y,-58.05],
     description:"Inspect an enlarged section of the deck. The steel frame carries the span and EPS forms the lightweight core of the deck modules."},
 ];
 
@@ -56,22 +56,21 @@ export const civicColumns = Array.from({length:16},(_,i)=>{
 });
 export const civicBlocks = [
   ...civicColumns.map(([x,z])=>[x-.32,civic.y,z-.32,x+.32,civic.y+4,z+.32]),
-  ...civicCases.map(({x,z})=>[x-1.35,civic.y,z-.91,x+1.35,civic.y+2.6,z+.91]),
+  ...knowledgeDisplays.map(({x,z})=>[x-1.78,civic.y,z-.43,x+1.78,civic.y+2.25,z+.43]),
 ];
 export const civicBounds = [-32,-19,27,20];
 export const civicDecks = [flat(-32,27,-19,20,civic.y)];
 export const landmarkBounds = [54,5,72,36];
 export const landmarkDecks = [flat(54,72,5,36,landmark.y)];
-export const landmarkBlocks = [
-  ...[-18.6,-8.6,1.4,10.5].flatMap(x=>[-8.14,8.14].map(z=>{
-    const [a,b]=landmarkPoint(x,z);
-    return [a-.29,landmark.y,b-.29,a+.29,landmark.y+4,b+.29];
-  })),
-  ...[[-14,-5.85],[-4.85,5.85],[6.1,5.85],[6.1,-5.85]].map(([x,z])=>{
-    const [a,b]=landmarkPoint(x,z);
-    return [a-.25,landmark.y,b-1.10,a+.25,landmark.y+.35,b+1.10];
-  }),
-];
+const villaFootprints = [[-8.3,-.85,9.7,6.5],[7.2,1.05,8.6,6.7]];
+export const landmarkBlocks = villaFootprints.flatMap(([x,z,rx,rz])=>
+  Array.from({length:18},(_,i)=>{
+    const a=-1+i/9,b=a+1/9;
+    const width=rz*(1-Math.min(Math.abs(a),Math.abs(b))**(1/.76))**.395;
+    const [left,front]=landmarkPoint(x+rx*b,z-width);
+    const [right,back]=landmarkPoint(x+rx*a,z+width);
+    return [left,landmark.y,front,right,landmark.y+5.5,back];
+  }));
 export const surface = decks => decks.flatMap(quad=>[0,1,2,0,2,3].flatMap(i=>{
   const [x,y,z]=quad[i]; return [x,-z,y];
 }));

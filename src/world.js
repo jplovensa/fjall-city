@@ -30,9 +30,8 @@ import { vehicles } from "./driver.js";
 
 import { buildMaterialsLab } from "./materials-lab.js";
 import { buildCampus } from "./campus.js";
-import { buildHallMark } from "./hall-mark.js";
 import { buildCivicDistrict } from "./civic-district.js";
-import { landmark, landmarkPoint } from "./district-sites.js";
+import { buildLandmarkVilla } from "./landmark-villa.js";
 import { buildFactory } from "./factory.js";
 import { buildVegetation } from "./vegetation.js";
 import { showroomSites } from "./showroom-sites.js";
@@ -224,8 +223,6 @@ export async function loadWorld(world, progress) {
   }
 
   refineCityMaterials(city.meshes, shadows);
-  const glulam = scene.getMaterialByName("Oiled glulam | Fjäll Hall");
-  if (glulam) applyMaps(glulam, "oak", { maps: "dn", normal: .27 });
   world.factoryLights = buildFactory(world);
   const furnitureFinishes = new Set(interiors.meshes.map(mesh => mesh.material).filter(Boolean));
   for(const material of furnitureFinishes) {
@@ -236,8 +233,7 @@ export async function loadWorld(world, progress) {
   Object.assign(world, buildDropPods(world, veil));
   world.materialExhibits = buildMaterialsLab(world);
   world.setBridgeExploded = buildCivicDistrict(world);
-  const [markX,markZ]=landmarkPoint(-4.15,0);
-  buildHallMark(scene,markX,landmark.y+(9.59-6.42)*landmark.scale,markZ,landmark.scale,landmark.yaw);
+  buildLandmarkVilla(world);
   const updateVegetation = await buildVegetation(world, city.meshes);
   updateVegetation();
 

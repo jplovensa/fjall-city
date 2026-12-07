@@ -74,7 +74,13 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
     const py = centre.y + Math.sin(elevation) * radius;
     camera.position.set(px, height == null ? Math.max(.7, py) : Math.max(height + .9, py), pz);
     camera.fov = viewFov(entry.fov);
-    camera.setTarget(centre);
+    if (entry.desktopOffset && canvas.clientWidth >= 900) {
+      // Keep exhibit lettering clear of the desktop tour controls.
+      const framing = target.copyFrom(centre);
+      framing.x -= Math.cos(azimuth)*radius*entry.desktopOffset;
+      framing.z += Math.sin(azimuth)*radius*entry.desktopOffset;
+      camera.setTarget(framing);
+    } else camera.setTarget(centre);
   }
 
   async function walk() {
