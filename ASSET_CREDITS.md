@@ -33,3 +33,5 @@ The opening uses three CC0 recordings from Freesound, edited and mixed into the 
 - Engine revs from [Car Go Fast! by Beetlemuse](https://freesound.org/people/Beetlemuse/sounds/678961/).
 - Tyre screech from [Car peels off by therisingorder](https://freesound.org/people/therisingorder/sounds/271337/).
 - Horn and water ambience from [Ship Horn by germboss](https://freesound.org/people/germboss/sounds/726544/).
+
+The opening’s synth score was composed for Fjäll City.

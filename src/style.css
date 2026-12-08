@@ -130,8 +130,10 @@ button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
 #intro-card img { display: block; width: clamp(126px, 17vw, 218px); filter: drop-shadow(0 1px 10px #102223aa); }
 #intro-card h1 { margin: 20px 0 0; font-size: clamp(53px, 14vw, 174px); font-weight: 730; letter-spacing: -.087em; }
 #intro-card.departed { opacity: 0; }
-#intro[data-city-reveal] #intro-card { align-content: start; padding-top: max(8vh, env(safe-area-inset-top)); transform: none; }
-#intro[data-city-reveal] #intro-card h1 { margin-top: 8px; font-size: clamp(42px, 10vw, 108px); }
+#intro[data-city-reveal] #intro-card { display: block; transform: none; transition-duration: .48s; }
+#intro[data-city-reveal] #intro-card img { position: absolute; left: 50%; bottom: calc(50% + clamp(30px, 6vw, 69px)); transform: translateX(-50%); }
+#intro[data-city-reveal] #intro-card h1 { position: absolute; inset: 50% 0 auto; transform: translateY(-50%); margin: 0; text-align: center; font-size: clamp(42px, 10vw, 108px); }
+#intro[data-city-reveal] #intro-veil { background: radial-gradient(ellipse at 50% 50%, #07151578, transparent 70%), linear-gradient(transparent 64%, #081719a8); }
 .intro-toolbar { position: absolute; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; inset: auto max(26px, 5vw) max(33px, env(safe-area-inset-bottom)); }
 .intro-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .intro-controls button { min-height: 44px; }

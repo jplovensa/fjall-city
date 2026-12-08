@@ -8,7 +8,7 @@ export function makeOpening(ui, onFinish) {
   const sound=ui["intro-sound"];
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let playing=false, timeout, chapter=-1, request=0;
-  const seenKey="fjall-city-reveal-seen";
+  const seenKey="fjall-city-opening-hd-seen";
   const chapters=[
     [0,"Harbour Bend","49%"],
     [66/24,"Coastal route","50%"],
@@ -64,7 +64,7 @@ export function makeOpening(ui, onFinish) {
         timeout=setTimeout(finish,2500);
         return;
       }
-      video.src=assetRoot+"fjall-city-opening.mp4?v=city-reveal";
+      video.src=assetRoot+"fjall-city-opening.mp4?v=opening-hd";
       watchStall(autoplay?3500:8000);
       video.play().catch(()=>{if(request===current)finish();});
     },
@@ -84,7 +84,7 @@ export function makeOpening(ui, onFinish) {
       if(!playing||!Number.isFinite(video.duration)||video.duration<=0)return;
       const time=video.currentTime;
       progress.style.transform=`scaleX(${Math.min(1,time/video.duration)})`;
-      card.classList.toggle("departed",time<chapters[cityChapter][0]+.52);
+      card.classList.toggle("departed",time<chapters[cityChapter][0]+.43);
       const next=chapters.findLastIndex(([start])=>time>=start);
       if(next!==chapter){
         chapter=next;
