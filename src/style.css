@@ -121,8 +121,11 @@ body.failed .vignette { background: #17201d; }
 .text-button { color: var(--muted); background: transparent; border: 0; padding: 9px 0 0; font-size: 11px; }
 .text-button:hover { background: transparent; color: #fff; }
 button[aria-pressed="true"] { background: #265246; border-color: #83c8b0; }
-#intro { position: fixed; inset: 0; z-index: 10; background: linear-gradient(180deg,#0e191ca6,transparent 28%,transparent 70%,#0e191cc5); }
-#intro-veil { position: absolute; inset: 0; background: #091417; pointer-events: none; }
+#intro { position: fixed; inset: 0; z-index: 10; background: #091417 var(--poster) center / cover no-repeat; }
+#intro-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--opening-focus, 50%) center; opacity: 0; }
+#intro[data-playing="true"] #intro-video { opacity: 1; }
+#intro[data-motion="still"] #intro-video { display: none; }
+#intro-veil { position: absolute; inset: 0; background: linear-gradient(180deg, #08171918, #08171910 55%, #081719a8); pointer-events: none; }
 #intro-card { pointer-events: none; position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; transform: translateY(-2%); transition: opacity .68s; text-shadow: 0 6px 50px #060e11; }
 #intro-card img { display: block; width: clamp(126px, 17vw, 218px); filter: drop-shadow(0 1px 10px #102223aa); }
 #intro-card h1 { margin: 20px 0 0; font-size: clamp(53px, 14vw, 174px); font-weight: 730; letter-spacing: -.087em; }

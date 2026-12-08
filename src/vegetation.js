@@ -155,7 +155,7 @@ function palm(scene, material, bark) {
   return { near: [leaves.finish(), stem.finish()], far: [distant.finish(), simple.finish()] };
 }
 
-export async function buildVegetation({ scene, shadows, camera, lowDetail }, cityMeshes) {
+export async function buildVegetation({ scene, shadows, camera, lowDetail }, cityMeshes, backgroundAllowed) {
   const getData = async (name) => {
     const response = await fetch(assetRoot + name);
     if (!response.ok) throw new Error("Missing landscape data: " + name);
@@ -181,15 +181,6 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
   const frond = leafMaterial(scene, "Photographed palm fronds", "palm-frond");
   const tree = broadleaf(scene, leafy, scanned.material, patches);
   const palms = palm(scene, frond, scanned.material);
-  const originals = new Set(["city | tree bark"]);
-  for (const mesh of cityMeshes) {
-    const material = mesh.material?.name?.toLowerCase() ?? "";
-    if (/^city \| tree canopy/.test(material) || originals.has(material)) {
-      shadows?.removeShadowCaster(mesh);
-      mesh.setEnabled(false);
-    }
-  }
-
   const random = rng(771);
   const grid = new Map();
   for (const [x, y, z, height, kind] of [...planting.filter(([x,,z])=>!onDropPodSite(x,z)), ...sanctuaryTrees, ...dropPodPalms]) {
@@ -203,7 +194,18 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
       Quaternion.RotationAxis(Vector3.Up(), random() * Math.PI * 2), new Vector3(x, y - .056, z));
     grid.get(key).matrices.push(...transform.asArray());
   }
-  for (const chunk of grid.values()) {
+  const chunkList=[...grid.values()];
+  chunkList.sort((a,b)=>Math.hypot(a.x-camera.position.x,a.z-camera.position.z)-
+    Math.hypot(b.x-camera.position.x,b.z-camera.position.z));
+  const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  let deadline=0;
+  for (const chunk of chunkList) {
+    if(performance.now()>=deadline||!backgroundAllowed()){
+      await nextFrame();
+      while(!backgroundAllowed())await new Promise(resolve=>setTimeout(resolve,150));
+      if(scene.isDisposed)return ()=>{};
+      deadline=performance.now()+(lowDetail?3.5:6);
+    }
     const matrices = new Float32Array(chunk.matrices);
     const create = (prototypes, detail) => prototypes.map((prototype) => {
       const mesh = prototype.clone(detail + " / vegetation", null, true);
@@ -212,13 +214,21 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
       mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);
       mesh.receiveShadows = Boolean(shadows);
       mesh.isPickable = false;
-      if (detail === "near" && shadows) shadows.addShadowCaster(mesh);
       mesh.setEnabled(false);
       return mesh;
     });
     chunk.near = create(chunk.kind ? palms.near : [tree.near, scanned], "near");
     chunk.far = create(chunk.kind ? palms.far : tree.far, "far");
     chunk.detail = "";
+  }
+
+  const originals = new Set(["city | tree bark"]);
+  for (const mesh of cityMeshes) {
+    const material = mesh.material?.name?.toLowerCase() ?? "";
+    if (/^city \| tree canopy/.test(material) || originals.has(material)) {
+      shadows?.removeShadowCaster(mesh);
+      mesh.setEnabled(false);
+    }
   }
 
   let lastX = Infinity, lastZ = Infinity;
@@ -229,9 +239,14 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
     lastZ = z;
     const limit = lowDetail ? 60 : 105;
     for (const chunk of grid.values()) {
-      const detail = Math.hypot(x - chunk.x, z - chunk.z) < limit ? "near" : "far";
+      const distance=Math.hypot(x-chunk.x,z-chunk.z);
+      const detail=distance<limit?"near":distance<(lowDetail?245:400)?"far":"hidden";
       if (detail === chunk.detail) continue;
-      chunk.near.forEach((mesh) => mesh.setEnabled(detail === "near"));
+      for(const mesh of chunk.near){
+        mesh.setEnabled(detail==="near");
+        if(detail==="near")shadows?.addShadowCaster(mesh);
+        else if(chunk.detail==="near")shadows?.removeShadowCaster(mesh);
+      }
       chunk.far.forEach((mesh) => mesh.setEnabled(detail === "far"));
       chunk.detail = detail;
     }

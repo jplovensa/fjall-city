@@ -18,6 +18,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
   let heading = 0, pitch = 0, azimuth = 0, elevation = 0, radius = 0;
   let near = 3, far = 120;
   let x = 0, ground = 0, eye = 0, z = 0;
+  let forwardInput=0,sideInput=0,pendingLookX=0,pendingLookY=0,zoomTarget;
 
   function display(message = "") {
     ui["visit-orbit"].setAttribute("aria-pressed", String(moveMode === "orbit"));
@@ -40,6 +41,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
     pressed.clear();
     pointers.clear();
     stick.reset();
+    forwardInput=sideInput=pendingLookX=pendingLookY=0;
   }
 
   function orbit() {
@@ -50,7 +52,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
     const size = offset.length() * (canvas.clientWidth < canvas.clientHeight ? entry.portraitDistance ?? 1 : 1);
     azimuth = Math.atan2(offset.x, offset.z);
     elevation = Math.atan2(offset.y, Math.hypot(offset.x, offset.z));
-    radius = size;
+    radius=zoomTarget=size;
     near = Math.max(2, size * .27);
     far = Math.max(13, size * 2.35);
     display();
@@ -64,8 +66,13 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
   function drawOrbit(dt) {
     const direction = (pressed.has("ArrowRight") || pressed.has("KeyD")) - (pressed.has("ArrowLeft") || pressed.has("KeyA"));
     const tilt = (pressed.has("ArrowUp") || pressed.has("KeyW")) - (pressed.has("ArrowDown") || pressed.has("KeyS"));
-    azimuth += direction * dt * 1.10;
-    elevation = clamp(elevation + tilt * dt * 1.10, -.10, 1.40);
+    const blend=1-Math.exp(-dt*25);
+    const dx=pendingLookX*blend,dy=pendingLookY*blend;
+    pendingLookX-=dx;
+    pendingLookY-=dy;
+    azimuth+=direction*dt*1.10-dx*.007;
+    elevation=clamp(elevation+tilt*dt*1.10+dy*.005,-.10,1.40);
+    radius+=(zoomTarget-radius)*blend;
     const level = radius * Math.cos(elevation);
     const centre = entry.centre;
     const px = centre.x + Math.sin(azimuth) * level;
@@ -122,8 +129,18 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
   }
 
   function drawWalk(dt) {
-    const f = (pressed.has("KeyW") || pressed.has("ArrowUp")) - (pressed.has("KeyS") || pressed.has("ArrowDown")) - stick.y;
-    const r = pressed.has("KeyD") - pressed.has("KeyA") + stick.x;
+    const advance=(pressed.has("KeyW")||pressed.has("ArrowUp"))-(pressed.has("KeyS")||pressed.has("ArrowDown"))-stick.y;
+    const strafe=pressed.has("KeyD")-pressed.has("KeyA")+stick.x;
+    const blend=1-Math.exp(-dt*24);
+    forwardInput+=(advance-forwardInput)*blend;
+    sideInput+=(strafe-sideInput)*blend;
+    const f=Math.abs(forwardInput)<.008?0:forwardInput;
+    const r=Math.abs(sideInput)<.008?0:sideInput;
+    const dxLook=pendingLookX*blend,dyLook=pendingLookY*blend;
+    pendingLookX-=dxLook;
+    pendingLookY-=dyLook;
+    heading-=dxLook*.0054;
+    pitch=clamp(pitch-dyLook*.005,-1.12,1.10);
     const turn = (pressed.has("KeyQ") || pressed.has("ArrowLeft")) - (pressed.has("KeyE") || pressed.has("ArrowRight"));
     heading += turn * dt * 1.50;
     if ((f || r) && !movementLocked()) {
@@ -149,7 +166,7 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
   }
 
   function zoom(factor) {
-    if (moveMode === "orbit") radius = clamp(radius * factor, near, far);
+    if (moveMode === "orbit") zoomTarget=clamp(zoomTarget*factor,near,far);
   }
 
   function restore() {
@@ -185,12 +202,9 @@ export function makeVisitor(ui, world, { loadZone, groundAt, isVisiting, isOnJob
       return;
     }
     if (pointers.size !== 1) return;
-    if (moveMode === "walk") {
-      heading -= dx * .0054;
-      pitch = clamp(pitch - dy * .0050, -1.12, 1.10);
-    } else if (moveMode === "orbit") {
-      azimuth -= dx * .007;
-      elevation = clamp(elevation + dy * .005, -.10, 1.40);
+    if(moveMode==="walk"||moveMode==="orbit"){
+      pendingLookX+=dx;
+      pendingLookY+=dy;
     }
   });
   for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {

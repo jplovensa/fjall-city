@@ -134,22 +134,9 @@ export const collection = [
   },
 ];
 
-const opening = [
-  { ...shot("Departure from Fjäll Harbor", [19, 8.8, -186], [16, 7.35, -202], [-5,3.5,-187], .82), duration:3.9 },
-  { ...shot("Coastal Ribbon Estate", [167,7.8,-258], [156,6.2,-286], [39,13.1,-407], .84), duration:5.1 },
-  { ...shot("Ribbon Pier",[153,5.2,-291],[146,5.1,-294],[64,10,-371],.80),duration:3.5 },
-  { ...shot("Fjäll City Hall", [43, 24, 36], [34, 19, 28], [-4, 11, 0], .81), duration: 4.1 },
-  { ...shot("Solara Tide", [167, 36, -154], [150, 26, -141], [137, 7.8, -108], .82), duration: 4.1 },
-  { ...shot("Where it’s made", [179, 22, 141], [162, 18.1, 145], [134, 13.55, 165], .82), duration: 4.4 },
-];
-
 export function makeCollectionTour(ui, world, actions) {
-  const context = matchMedia("(prefers-reduced-motion: reduce)");
   let selection = collection[0];
   let view = 0;
-  let currentChapter = -1;
-  let clockStart;
-  const total = opening.reduce((value, item) => value + item.duration, 0);
   const camera = world.camera;
   const dockIndex=coastalViews.length-1;
   const ferry=makeFerryTour(ui,world,where=>{
@@ -165,7 +152,6 @@ export function makeCollectionTour(ui, world, actions) {
   let coastRequest=0;
   let boarding=false;
   let siteLoad=Promise.resolve();
-  let introAssets=new Set();
   const visitor = makeVisitor(ui, world, {
     ...actions,
     loadZone:async id=>{await siteLoad;return actions.loadZone(id);},
@@ -181,7 +167,7 @@ export function makeCollectionTour(ui, world, actions) {
     openDemo: (kind, result) => openExhibit(kind, result),
   });
   const pose = (entry, t) => {
-    const factor = context.matches ? 0 : t * t * (3 - 2 * t);
+    const factor = t * t * (3 - 2 * t);
     camera.position.copyFrom(Vector3.Lerp(entry.from, entry.to, factor));
     camera.fov = entry.fov;
     camera.setTarget(entry.centre);
@@ -467,7 +453,6 @@ export function makeCollectionTour(ui, world, actions) {
   });
 
   return {
-    reducedMotion: () => context.matches,
     show,
     openFerry(){
       if(ferry.active())return;
@@ -517,43 +502,6 @@ export function makeCollectionTour(ui, world, actions) {
       finishDemo = undefined;
       exhibit.close();
       visitor.close();
-    },
-    startIntro() {
-      introAssets=new Set();
-      world.ensureSite("harbor").catch(()=>{});
-      clockStart = performance.now();
-      currentChapter = -1;
-      ui["intro-veil"].style.opacity = "1";
-      ui["intro-progress"].style.transform = "scaleX(0)";
-      ui["intro-card"].classList.remove("departed");
-      pose(opening[0], 0);
-    },
-    renderIntro() {
-      const time = (performance.now() - clockStart) / 1000;
-      if (time >= total) { actions.endIntro(); return; }
-      let local = time;
-      let chapter = 0;
-      while (local >= opening[chapter].duration) local -= opening[chapter++].duration;
-      const entry = opening[chapter];
-      const t = local / entry.duration;
-      const stops=["harbor","coastal-estate","coastal-estate","hall","solara","factory"];
-      const key=stops[chapter];
-      world.setDetailSite(key,"waterfront");
-      for(const id of [key,stops[chapter+1]]){
-        if(!id||introAssets.has(id))continue;
-        introAssets.add(id);
-        world.ensureSite(id,"waterfront").catch(()=>{});
-      }
-      if(!world.siteReady(key,"waterfront")){pose(opening[0],1);return;}
-      pose(entry, t);
-      if (currentChapter !== chapter) {
-        currentChapter = chapter;
-        ui["intro-caption"].textContent = entry.label;
-        ui["intro-card"].classList.toggle("departed", chapter !== 0);
-      }
-      const darkness = Math.max(0, 1 - local / .65, 1 - (entry.duration - local) / .42);
-      ui["intro-veil"].style.opacity = String(Math.min(.91, darkness));
-      ui["intro-progress"].style.transform = `scaleX(${time / total})`;
     },
   };
 }

@@ -219,12 +219,17 @@ export function buildCrowds(world, city, loadZone) {
         actor.root.setEnabled(false);
         actor.contact?.setEnabled(false);
       }
-      visible = closest;
-      for (const { actor } of visible) {
-        if (!actor.root) instantiate(actor);
+      let spawnBudget=lowDetail?1:2;
+      visible=closest.filter(({actor})=>{
+        if(!actor.root){
+          if(spawnBudget<=0)return false;
+          spawnBudget--;
+          instantiate(actor);
+        }
         actor.root.setEnabled(true);
         actor.contact?.setEnabled(true);
-      }
+        return true;
+      });
     }
     if (reducedMotion.matches) return;
     for (const [i, { actor, range }] of visible.entries()) {

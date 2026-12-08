@@ -1,5 +1,6 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { makeCollectionTour } from "./collection.js";
+import { makeOpening } from "./opening.js";
 import { makeJoystick } from "./joystick.js";
 import { Driver, vehicles } from "./driver.js";
 import { Minimap } from "./minimap.js";
@@ -35,14 +36,23 @@ let displayedStep = null;
 let previousPrompt = "";
 let visualTime = 0;
 let hudTime = 0;
+const simulationStep=1/60;
+const vehicleFields=["x","y","z","yaw","speed","steer","spin"];
+const previousVehicle={},renderVehicle={};
+const previousPlayer=new Vector3(),renderPlayer=new Vector3();
+let previousWalkYaw=0,renderWalkYaw=0;
 let accumulator = 0;
+let lastFrame, lastMenuRender=0;
 let paused = false;
 let recovery = null;
 document.body.dataset.view = mode;
 
+const opening=makeOpening(ui,showMenu);
+
 function setMode(next) {
   if (mode === "tour" && next !== "tour") collectionTour.close();
-  if (mode === "intro" && next !== "intro") world.setDetailSite();
+  if (mode === "intro" && next !== "intro") opening.stop();
+  if(mode!==next){accumulator=0;lastFrame=undefined;lastMenuRender=0;}
   mode = next;
   if(next !== "tour") world.setSheltered(false);
   document.body.dataset.view = mode;
@@ -92,7 +102,7 @@ function playIntro() {
   ui.tour.hidden = true;
   ui["collection-link"].hidden = true;
   ui.intro.hidden = false;
-  collectionTour.startIntro();
+  opening.start();
 }
 
 function setPrompt(message) {
@@ -110,6 +120,7 @@ function placeAt(point, toward) {
   walkYaw = driver.yaw;
   driving = true;
   updateTouchMode();
+  resetMotion();
   content.place(driver);
   updateCamera(1, true);
 }
@@ -156,7 +167,7 @@ function setCockpit(active) {
   ui.view.firstChild.nodeValue = cockpit ? "Chase view " : "Cockpit ";
   ui.view.setAttribute("aria-pressed", String(cockpit));
   ui.view.hidden = !driving || paused || mode !== "play";
-  if (mode === "play") updateCamera(1, true);
+  if (mode === "play") {resetMotion();updateCamera(1,true);}
 }
 
 function modal(title, description, action) {
@@ -252,30 +263,32 @@ function walk(dt) {
 
 function updateCamera(dt, snap = false) {
   const { camera } = world;
-  const yaw = driving ? driver.yaw : walkYaw;
+  const car=snap?driver:renderVehicle;
+  const walker=snap?player:renderPlayer;
+  const yaw=driving?car.yaw:snap?walkYaw:renderWalkYaw;
   facing.set(Math.sin(yaw), 0, Math.cos(yaw));
   if (driving) {
     if (cockpit) {
-      cameraGoal.set(driver.x + Math.cos(yaw) * -.37, driver.y + 1.29, driver.z - Math.sin(yaw) * -.37);
+      cameraGoal.set(car.x + Math.cos(yaw) * -.37, car.y + 1.29, car.z - Math.sin(yaw) * -.37);
       target.copyFrom(cameraGoal).addInPlace(facing.scale(70));
       target.y -= 3.5;
     } else {
-      const distance = 6.5 + Math.max(0, driver.speed) * .055;
-      cameraGoal.set(driver.x - facing.x * distance, driver.y + 3.25, driver.z - facing.z * distance);
+      const distance = 6.5 + Math.max(0, car.speed) * .055;
+      cameraGoal.set(car.x - facing.x * distance, car.y + 3.25, car.z - facing.z * distance);
       const slope = navigation.walkHeight(cameraGoal.x, cameraGoal.z);
       if (slope !== null) cameraGoal.y = Math.max(cameraGoal.y, slope + 1.7);
-      target.set(driver.x + facing.x * 5.8, driver.y + 1.0, driver.z + facing.z * 5.8);
+      target.set(car.x + facing.x * 5.8, car.y + 1.0, car.z + facing.z * 5.8);
     }
   } else {
-    cameraGoal.copyFrom(player);
-    target.copyFrom(player).addInPlace(facing.scale(50));
+    cameraGoal.copyFrom(walker);
+    target.copyFrom(walker).addInPlace(facing.scale(50));
     target.y -= 3;
   }
   const factor = snap || !driving || cockpit ? 1 : 1 - Math.exp(-dt * 11);
   Vector3.LerpToRef(camera.position, cameraGoal, factor, camera.position);
   Vector3.LerpToRef(aim, target, factor, aim);
   camera.setTarget(aim);
-  world.recenterLight(driver.x, driver.y, driver.z);
+  world.recenterLight(camera.position.x,camera.position.y,camera.position.z);
 }
 
 function updateHud() {
@@ -322,35 +335,62 @@ function simulate(dt) {
   if (quest.status === "failed") end();
 }
 
+function captureMotion(){
+  for(const key of vehicleFields)previousVehicle[key]=driver[key];
+  previousPlayer.copyFrom(player);
+  previousWalkYaw=walkYaw;
+}
+
+function resetMotion(){
+  accumulator=0;
+  captureMotion();
+}
+
 function frame() {
-  const elapsed = world.engine.getDeltaTime() / 1000;
-  const dt = Math.min(elapsed,.12);
-  visualTime += dt;
+  if(document.hidden){lastFrame=undefined;return;}
+  if(mode==="intro"){opening.frame();return;}
+  const now=performance.now();
+  const elapsed=lastFrame===undefined?simulationStep:(now-lastFrame)/1000;
+  lastFrame=now;
+  const dt=Math.min(elapsed,.10);
+  const inMotion=mode==="tour"||(mode==="play"&&!paused);
+  visualTime+=dt;
   content.updateWater(visualTime);
   world.updateLight(dt);
-  if (mode === "play" && !paused) {
-    accumulator += dt;
-    while (accumulator >= 1 / 60 && mode === "play") {
-      simulate(1 / 60);
-      accumulator -= 1 / 60;
+  if(mode==="play"&&!paused){
+    accumulator+=dt;
+    while(accumulator>=simulationStep&&mode==="play"){
+      captureMotion();
+      accumulator-=simulationStep;
+      simulate(simulationStep);
     }
-    content.place(driver);
+    const alpha=Math.max(0,accumulator/simulationStep);
+    for(const key of vehicleFields){
+      const delta=driver[key]-previousVehicle[key];
+      renderVehicle[key]=previousVehicle[key]+alpha*(key==="yaw"?Math.atan2(Math.sin(delta),Math.cos(delta)):delta);
+    }
+    Vector3.LerpToRef(previousPlayer,player,alpha,renderPlayer);
+    renderWalkYaw=previousWalkYaw+alpha*(walkYaw-previousWalkYaw);
+    content.place(renderVehicle);
     updateCamera(dt);
-    hudTime += dt;
-    if (mode === "play" && hudTime >= .1) {
+    hudTime+=dt;
+    if(mode==="play"&&hudTime>=.1){
       updateHud();
-      hudTime = 0;
+      hudTime=0;
     }
-  } else if (mode === "intro") {
-    collectionTour.renderIntro();
-  } else if (mode === "tour") {
-    collectionTour.renderTour(dt, Math.min(elapsed,.30));
+  }else if(mode==="tour"){
+    collectionTour.renderTour(dt,Math.min(elapsed,.30));
   }
+
+  world.updateZoneStreaming(dt,mode==="play"&&!paused);
+  if(!inMotion&&now-lastMenuRender<32)return;
+  lastMenuRender=now;
   content.updateVegetation();
-  world.updateZoneStreaming(dt,mode==="play");
-  const onFoot = (mode === "tour" && !ui["walk-reticle"].hidden) || (mode === "play" && !paused && !driving);
-  if(mode==="tour"||mode==="play")updateCrowds(dt,onFoot);
-  world.updateRendering(elapsed,dt,mode!=="tour"||onFoot);
+  const onFoot=(mode==="tour"&&!ui["walk-reticle"].hidden)||(mode==="play"&&!paused&&!driving);
+  if(inMotion)updateCrowds(dt,onFoot);
+  // Keep menu throttling from influencing adaptive quality or enabling the
+  // depth pass while a play session is paused.
+  world.updateRendering(inMotion?elapsed:0,dt,mode!=="tour"||onFoot);
   world.scene.render();
 }
 
@@ -451,7 +491,6 @@ try {
   const loadZone = makeWalkLoader(navigation, assets);
   updateCrowds = buildCrowds(world, navigation, loadZone);
   collectionTour = makeCollectionTour(ui, world, {
-    endIntro: showMenu,
     loadZone,
     groundAt: (x, z) => navigation.walkHeight(x, z),
     isVisiting: () => mode === "tour",
@@ -481,7 +520,7 @@ try {
   } else if (labLink === "visit") showTour("lab");
   else showMenu();
   world.engine.runRenderLoop(frame);
-  requestAnimationFrame(()=>world.startBackground());
+  requestAnimationFrame(()=>world.startBackground(()=>mode!=="intro"));
 } catch (error) {
   world?.engine.dispose();
   document.body.classList.add("failed");

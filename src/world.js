@@ -162,17 +162,22 @@ export async function loadWorld(world, progress) {
     if(lights instanceof PBRMaterial)lights.emissiveIntensity=1.65;
     shadows?.getShadowMap()?.resetRefreshCounter();
   }).catch(error=>{civicPromise=undefined;throw error;});
+  let allowBackground=()=>true;
   function ensureLandscape(){
-    return landscapePromise??=import("./vegetation.js").then(({buildVegetation})=>buildVegetation(world,city.meshes))
+    return landscapePromise??=import("./vegetation.js").then(({buildVegetation})=>buildVegetation(world,city.meshes,allowBackground))
       .then(update=>{updateVegetation=update;update();shadows?.getShadowMap()?.resetRefreshCounter();})
       .catch(error=>{landscapePromise=undefined;throw error;});
   }
-  world.startBackground=()=>{
+  world.startBackground=(allowed)=>{
+    allowBackground=allowed;
     const load=async()=>{
       await ensureCivic();
       await ensureLandscape();
     };
-    const run=()=>load().catch(error=>console.warn("City detail could not load",error));
+    const run=()=>{
+      if(!allowed()){setTimeout(run,350);return;}
+      load().catch(error=>console.warn("City detail could not load",error));
+    };
     if(window.requestIdleCallback)window.requestIdleCallback(run,{timeout:4000});
     else setTimeout(run,850);
   };
