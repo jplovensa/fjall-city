@@ -5,10 +5,24 @@ export function makeOpening(ui, onFinish) {
   const progress=ui["intro-progress"];
   const card=ui["intro-card"];
   const caption=ui["intro-caption"];
+  const sound=ui["intro-sound"];
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let playing=false, timeout, chapter=-1, request=0;
-  const seenKey="fjall-harbor-opening-seen";
-  const chapters=[[0,"Harbour Bend","49%"],[66/24,"Coastal route","50%"],[117/24,"Ferry to Ribbon Pier","53%"]];
+  const seenKey="fjall-city-reveal-seen";
+  const chapters=[
+    [0,"Harbour Bend","49%"],
+    [66/24,"Coastal route","50%"],
+    [117/24,"Ferry to Ribbon Pier","53%"],
+    [202/24,"Fjäll City skyline","50%"],
+  ];
+  const cityChapter=chapters.length-1;
+  const syncSound=()=>{sound.textContent=video.muted?"Play with sound":"Mute sound";};
+  sound.addEventListener("click",()=>{
+    if(!playing||reduced.matches)return;
+    video.muted=!video.muted;
+    syncSound();
+  });
+  video.addEventListener("volumechange",syncSound);
 
   function clearStall() {
     clearTimeout(timeout);
@@ -41,12 +55,16 @@ export function makeOpening(ui, onFinish) {
       caption.textContent=chapters[0][1];
       card.classList.remove("departed");
       video.style.setProperty("--opening-focus",chapters[0][2]);
+      delete ui.intro.dataset.cityReveal;
       ui.intro.dataset.motion=reduced.matches?"still":"video";
+      sound.hidden=reduced.matches;
+      video.muted=autoplay;
+      syncSound();
       if(reduced.matches){
         timeout=setTimeout(finish,2500);
         return;
       }
-      video.src=assetRoot+"fjall-city-opening.mp4?v=harbour-run";
+      video.src=assetRoot+"fjall-city-opening.mp4?v=city-reveal";
       watchStall(autoplay?3500:8000);
       video.play().catch(()=>{if(request===current)finish();});
     },
@@ -56,6 +74,7 @@ export function makeOpening(ui, onFinish) {
       delete ui.intro.dataset.playing;
       clearStall();
       video.pause();
+      video.muted=true;
       if(video.hasAttribute("src")){
         video.removeAttribute("src");
         video.load();
@@ -65,10 +84,11 @@ export function makeOpening(ui, onFinish) {
       if(!playing||!Number.isFinite(video.duration)||video.duration<=0)return;
       const time=video.currentTime;
       progress.style.transform=`scaleX(${Math.min(1,time/video.duration)})`;
-      card.classList.toggle("departed",time<6.8);
+      card.classList.toggle("departed",time<chapters[cityChapter][0]+.52);
       const next=chapters.findLastIndex(([start])=>time>=start);
       if(next!==chapter){
         chapter=next;
+        ui.intro.toggleAttribute("data-city-reveal",next===cityChapter);
         caption.textContent=chapters[next][1];
         video.style.setProperty("--opening-focus",chapters[next][2]);
       }

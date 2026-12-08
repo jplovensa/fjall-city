@@ -27,3 +27,9 @@ The Materials Lab’s RoR and BEMMELS scenes are original illustrative models ba
 The Drop Pod Villas district is an original Babylon.js showroom interpretation of the *Fjall Group Drop Pod Commercial Offering*. Its wood shingle and bamboo cladding maps use the existing CC0 Poly Haven oak grain with authored joints and surface normals.
 
 Drop Pod furniture reuses Fjäll Group’s furnished Veil of Light geometry, recoloured for the five interiors. The animated V-Grade sequence follows the six construction stages in the Drop Pod offering.
+
+The opening uses three CC0 recordings from Freesound, edited and mixed into the video.
+
+- Engine revs from [Car Go Fast! by Beetlemuse](https://freesound.org/people/Beetlemuse/sounds/678961/).
+- Tyre screech from [Car peels off by therisingorder](https://freesound.org/people/therisingorder/sounds/271337/).
+- Horn and water ambience from [Ship Horn by germboss](https://freesound.org/people/germboss/sounds/726544/).
