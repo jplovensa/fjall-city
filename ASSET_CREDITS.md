@@ -34,4 +34,4 @@ The opening uses three CC0 recordings from Freesound, edited and mixed into the 
 - Tyre screech from [Car peels off by therisingorder](https://freesound.org/people/therisingorder/sounds/271337/).
 - Horn and water ambience from [Ship Horn by germboss](https://freesound.org/people/germboss/sounds/726544/).
 
-The opening’s synth score was composed for Fjäll City.
+The opening music is an edited excerpt of [Shadow Of Death (Beat Loop) by SouljaUnit](https://freesound.org/people/SouljaUnit/sounds/620197/) (CC0).

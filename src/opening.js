@@ -7,8 +7,8 @@ export function makeOpening(ui, onFinish) {
   const caption=ui["intro-caption"];
   const sound=ui["intro-sound"];
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  let playing=false, timeout, chapter=-1, request=0;
-  const seenKey="fjall-city-opening-hd-seen";
+  let playing=false, timeout, chapter=-1, request=0, portrait=false;
+  const seenKey="fjall-city-opening-sharp-seen";
   const chapters=[
     [0,"Harbour Bend","49%"],
     [66/24,"Coastal route","50%"],
@@ -54,7 +54,8 @@ export function makeOpening(ui, onFinish) {
       progress.style.transform="scaleX(0)";
       caption.textContent=chapters[0][1];
       card.classList.remove("departed");
-      video.style.setProperty("--opening-focus",chapters[0][2]);
+      portrait=matchMedia("(orientation: portrait) and (max-width: 820px)").matches;
+      video.style.setProperty("--opening-focus",portrait?"50%":chapters[0][2]);
       delete ui.intro.dataset.cityReveal;
       ui.intro.dataset.motion=reduced.matches?"still":"video";
       sound.hidden=reduced.matches;
@@ -64,7 +65,8 @@ export function makeOpening(ui, onFinish) {
         timeout=setTimeout(finish,2500);
         return;
       }
-      video.src=assetRoot+"fjall-city-opening.mp4?v=opening-hd";
+      const file=portrait?"fjall-city-opening-mobile.mp4":"fjall-city-opening.mp4";
+      video.src=assetRoot+file+"?v=opening-sharp";
       watchStall(autoplay?3500:8000);
       video.play().catch(()=>{if(request===current)finish();});
     },
@@ -90,7 +92,7 @@ export function makeOpening(ui, onFinish) {
         chapter=next;
         ui.intro.toggleAttribute("data-city-reveal",next===cityChapter);
         caption.textContent=chapters[next][1];
-        video.style.setProperty("--opening-focus",chapters[next][2]);
+        video.style.setProperty("--opening-focus",portrait?"50%":chapters[next][2]);
       }
     },
   };
