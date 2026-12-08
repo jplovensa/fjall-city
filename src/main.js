@@ -95,14 +95,14 @@ function showTour(site) {
   collectionTour.show(typeof site === "string" ? site : undefined);
 }
 
-function playIntro() {
+function playIntro(autoplay=false) {
   setMode("intro");
   hideDriving();
   ui.launch.hidden = true;
   ui.tour.hidden = true;
   ui["collection-link"].hidden = true;
   ui.intro.hidden = false;
-  opening.start();
+  opening.start(autoplay);
 }
 
 function setPrompt(message) {
@@ -423,7 +423,7 @@ function connectControls() {
   });
   ui["jobs-link"].addEventListener("click", openJobs);
   ui["collection-link"].addEventListener("click", showTour);
-  ui["replay-intro"].addEventListener("click", playIntro);
+  ui["replay-intro"].addEventListener("click",()=>playIntro());
   ui["skip-intro"].addEventListener("click", () => {
     showMenu();
     ui.explore.focus();
@@ -518,6 +518,7 @@ try {
     showTour("lab");
     collectionTour.openMaterial(labLink);
   } else if (labLink === "visit") showTour("lab");
+  else if(opening.shouldAutoplay())playIntro(true);
   else showMenu();
   world.engine.runRenderLoop(frame);
   requestAnimationFrame(()=>world.startBackground(()=>mode!=="intro"));
