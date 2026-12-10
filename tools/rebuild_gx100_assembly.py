@@ -221,12 +221,17 @@ for x in [-.038,.038]:
     shape("Joint witness line", (x,-.093,.55), (.028,.014,.032), line, bevel=.001)
 
 
+grip_y = -.216
+grip_radius = .019
+finger_clearance = .009
+
+
 def grips(name, owner, x, z):
     for dx in [-.065,.065]:
         shape(name+" clamp pad", (x+dx,-.098,z), (.048,.033,.076), paint, owner)
-        rod(name+" steel standoff", (x+dx,-.108,z), (x+dx,-.216,z), .015, safety, owner)
-    rod(name+" rubber grip", (x-.067,-.216,z), (x+.067,-.216,z), .019, rubber, owner)
-    return Vector((x,-.312,z+.035))
+        rod(name+" steel standoff", (x+dx,-.108,z), (x+dx,grip_y,z), .015, safety, owner)
+    rod(name+" rubber grip", (x-.067,grip_y,z), (x+.067,grip_y,z), grip_radius, rubber, owner)
+    return Vector((x,grip_y,z))
 
 
 # Anatomical left points towards -X when the crew faces the panel.
@@ -281,20 +286,75 @@ def solve_chain(upper, lower, endpoint, target, preferred, lengths):
     return origin+axis*distance
 
 
-def attach_hand(rig, side, target, blend, press):
+def bone_vector(bone):
+    child = next(iter(bone.children), None)
+    return (child.head if child else bone.tail) - bone.head
+
+
+def aim_digit(rig, bone, at, weight):
+    local = rig.matrix_world.inverted() @ at - bone.head
+    original = bone_vector(bone)
+    if local.length_squared > 1e-10:
+        direction = original.normalized().lerp(local.normalized(), weight)
+        aim(bone, original, direction)
+        bpy.context.view_layer.update()
+
+
+def wrap_fingers(rig, side, bar, weight):
+    # The sleeve and palm keep their weighted skin. Place the actual phalanges
+    # on successive chords around the rubber cylinder, in the handle's frame.
+    radius = grip_radius + finger_clearance
+    for name in ("index","middle","ring","pinky"):
+        for digit in (1,2,3):
+            bone = rig.pose.bones[f"{name}_{digit:02}_{side}"]
+            base = rig.matrix_world @ bone.head
+            span = (rig.matrix_world.to_3x3() @ bone_vector(bone)).length
+            near = math.hypot(base.y-bar.y,base.z-bar.z)
+            theta = math.atan2(base.z-bar.z,base.y-bar.y)
+            cosine = (near**2+radius**2-span**2)/(2*max(near,.001)*radius)
+            angle = theta-math.acos(max(-1,min(1,cosine)))
+            finish = Vector((radius*math.cos(angle),radius*math.sin(angle)))
+            radial = Vector((base.y-bar.y,base.z-bar.z))
+            segment = finish - radial
+            nearest = max(0,min(1,-radial.dot(segment)/max(segment.length_squared,1e-9)))
+            clearance = grip_radius + .005
+            if near > clearance and (radial + nearest*segment).length < clearance:
+                # A long phalanx cannot follow a tight chord through the
+                # rubber. Use the tangent so the finger pad meets its surface.
+                unit = radial / near
+                clockwise = Vector((unit.y,-unit.x))
+                along = clearance / near
+                finish = radial + span*(clockwise*along-unit*math.sqrt(1-along**2))
+            goal = Vector((base.x,bar.y+finish.x,bar.z+finish.y))
+            aim_digit(rig,bone,goal,weight)
+
+    # Oppose the fingers with the thumb on the near side of the same grip.
+    inward = 1 if side=="l" else -1
+    for digit, distance, height in [(1,-.050,.017),(2,-.029,-.004),(3,-.023,-.014)]:
+        thumb = rig.pose.bones[f"thumb_{digit:02}_{side}"]
+        aim_digit(rig,thumb,bar+Vector((.031*inward,distance,height)),weight)
+
+
+def attach_hand(rig, side, bar, blend, press, curl):
     bones = rig.pose.bones
     upper, fore, hand = [bones[name+side] for name in ("upperarm_", "lowerarm_", "hand_")]
     inverse = rig.matrix_world.inverted()
+    middle = bones["middle_01_"+side]
+    palm_length = (rig.matrix_world.to_3x3() @ (middle.head-hand.head)).length
+    # The old target only placed the wrist, pushing the knuckles through the
+    # bar. Register the palm by its middle knuckle before solving the arm.
+    knuckle = (bar + Vector((0,-.009,.029))).lerp(Vector((.037,-.157,1.38)),press)
+    direction = Vector((0,1,-.04)).lerp(Vector((0,1,.05)),press).normalized()
+    wrist_target = knuckle-direction*palm_length
     wrist = hand.head.copy()
-    local = wrist.lerp(inverse@target,blend)
+    local = wrist.lerp(inverse@wrist_target,blend)
     turn = -1 if side=="l" else 1
     guide = inverse.to_3x3() @ Vector((turn*.47,-.24,-1))
     solve_chain(upper,fore,lambda:hand.head.copy(),local,guide,
                 ((fore.head-upper.head).length,(wrist-fore.head).length))
-    middle = bones["middle_01_"+side]
-    forward = inverse.to_3x3() @ Vector((0,.97,-.18-.32*press))
-    length = (middle.head-hand.head).length
-    aim(hand,middle.head-hand.head,(middle.head-hand.head).lerp(forward.normalized()*length,blend))
+    palm = middle.head-hand.head
+    forward = (inverse.to_3x3() @ direction).normalized()*palm.length
+    aim(hand,palm,palm.lerp(forward,blend))
     bpy.context.view_layer.update()
     axis = (middle.head-hand.head).normalized()
     across = bones["index_01_"+side].head-bones["pinky_01_"+side].head
@@ -307,16 +367,15 @@ def attach_hand(rig, side, target, blend, press):
     rolled.translation = pose.translation
     hand.matrix = rolled
     bpy.context.view_layer.update()
-    curl = blend*(1-press*.87)
-    for name in ("index","middle","ring","pinky"):
-        for digit, direction in [(1,(0,.54,-.84)),(2,(0,-.23,-.97)),(3,(0,-.77,-.64))]:
-            finger = bones[f"{name}_{digit:02}_{side}"]
-            link = next(iter(finger.children), None)
-            current = (link.head if link else finger.tail) - finger.head
-            desired = (inverse.to_3x3()@Vector(direction)).normalized()*current.length
-            aim(finger,current,current.lerp(desired,curl*.82))
-            bpy.context.view_layer.update()
-    return (rig.matrix_world@hand.head-target).length
+    if curl > .001:
+        wrap_fingers(rig,side,bar,curl)
+    if press > .001:
+        for name in ("index","middle","ring","pinky"):
+            for digit in (1,2,3):
+                finger = bones[f"{name}_{digit:02}_{side}"]
+                point = rig.matrix_world @ finger.head
+                aim_digit(rig,finger,point+Vector((0,.075,.002)),press*blend)
+    return (rig.matrix_world@middle.head-knuckle).length
 
 
 # Each row defines a swing and the next ground contact. Contacts stay fixed
@@ -449,10 +508,13 @@ for frame in range(scene.frame_end+1):
             if index:
                 grip.x += panel.location.x
             check = window(t,8.30,8.92,9.58,10.30) if index and side=="l" else 0
-            target = grip.lerp(Vector((.035,-.225,1.38)),check)
-            hold = window(t,start,3.90,9.79 if side=="r" else 10.18,10.73 if side=="r" else 10.94)
+            release = 9.79 if side=="r" else 10.18
+            hold = window(t,start,3.90,release,release+.75)
+            curl = window(t,start+.48,3.93,release-.20,release+.17)
+            if index and side=="l":
+                curl *= 1-window(t,8.16,8.30,10.30,10.49)
             if hold > .001:
-                error = attach_hand(rig,side,target,hold,check)
+                error = attach_hand(rig,side,grip,hold,check,curl)
                 if 4.00 <= t <= 8.15:
                     contact_errors.append(error)
         for channel in ("location","rotation_quaternion"):
@@ -463,7 +525,7 @@ for frame in range(scene.frame_end+1):
     if frame % 72 == 0:
         print("Baked",frame,"/",scene.frame_end,flush=True)
 
-print("Maximum wrist target drift during seating: %.1f mm" % (1000*max(contact_errors)),flush=True)
+print("Maximum knuckle target drift during seating: %.1f mm" % (1000*max(contact_errors)),flush=True)
 print("Maximum planted-foot drift: %.1f mm" % (1000*max(foot_errors)),flush=True)
 for obj in (panel,lead,mate):
     obj.animation_data.action.name = "GX-100 assembly — " + obj.name

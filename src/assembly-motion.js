@@ -7,7 +7,7 @@ import { assetRoot } from "./render-materials.js";
 
 export async function loadLiveAssembly(world) {
   const { scene } = world;
-  const [exhibit] = await stageModels(scene, [assetRoot + "gx100-assembly.glb"]);
+  const [exhibit] = await stageModels(scene, [assetRoot + "gx100-assembly.glb?v=grip-contact"]);
   const scope = ownSceneAssets(world, () => {
     exhibit.addAllToScene();
     const root = new TransformNode("GX-100 roller assembly", scene);
