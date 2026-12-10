@@ -525,7 +525,10 @@ try {
       showTour("drop-pods");
       if (params.get("assembly") === "1") collectionTour.openPodAssembly();
     } else if (visitLink === "landmark") showTour("coastal-estate");
-    else if (["hall","coastal-estate","coastal-hills","harbor","bridge","office","factory"].includes(visitLink)) showTour(visitLink);
+    else if (["hall","coastal-estate","coastal-hills","harbor","bridge","office","factory"].includes(visitLink)) {
+      showTour(visitLink);
+      if (visitLink === "factory" && params.get("assembly") === "1") collectionTour.openExhibit("assembly");
+    }
     else if (labLink === "ror" || labLink === "bemmels") {
       showTour("lab");
       collectionTour.openMaterial(labLink);

@@ -1,4 +1,5 @@
 export const factory = { x: 121, y: 7.55, z: 165, width: 42, depth: 34 };
+export const gx100AssemblyDuration = 14;
 
 export const factoryPaving = [
   { surface: "concrete", drive: false, corners: [[99, 7.55, 146], [143, 7.55, 146], [143, 7.55, 184], [99, 7.55, 184]] },

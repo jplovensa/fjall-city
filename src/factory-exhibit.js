@@ -7,7 +7,7 @@ import { ownSceneAssets } from "./scene-assets.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { buildLayup, layupViews } from "./panel-line.js";
 import { buildQualityBench } from "./factory-quality.js";
-import { factory } from "./factory-site.js";
+import { factory, gx100AssemblyDuration } from "./factory-site.js";
 import { applyMaps, makePbr, setArchitecturalGlass } from "./render-materials.js";
 
 const stage = (name, copy, seconds, from, at) => ({ name, copy, seconds, from, at });
@@ -22,9 +22,9 @@ const production = [
   ...layupViews.map(args => stage(...args)),
 ];
 const assembly = [
-  stage("Set the panel", "The crew approaches the track and takes the temporary handling grips.", 4.15, [8.91,1.91,13.56], [5.78,1.12,9.48]),
-  stage("Guide and seat", "One installer braces the fixed panel while the other guides the roller saddle into the joint.", 4.15, [7.83,1.69,11.92], [5.81,1.20,9.36]),
-  stage("Check the joint", "The installer checks the seam by hand. Then both workers release the grips and step clear.", 5.1, [4.06,1.64,12.27], [5.62,1.17,9.35]),
+  stage("Approach and brace", "The foreman braces the fixed panel. The installer takes the grips on the moving panel.", 4, [8.60,2.17,13.54], [5.89,1.08,9.76]),
+  stage("Roll and seat", "The installer shifts weight while the roller saddle carries the GX-100 panel into the joint.", 4.25, [7.88,1.84,12.44], [5.80,1.23,9.43]),
+  stage("Inspect and release", "The installer checks the seam by hand. The crew releases the grips in turn and steps clear.", gx100AssemblyDuration - 8.25, [4.07,1.79,12.52], [5.75,1.22,9.38]),
 ];
 const quality = [
   stage("Inspect panel faces", "Slide the inspection gauge along the sample. Look for surface damage, irregular edges or gaps around the facing.", 6, [15.7,2.06,7.5], [12.1,1.50,10.3]),
@@ -238,14 +238,14 @@ export function makeFactoryExhibit(ui, world) {
     const from=worldPosition(step.from), target=worldPosition(step.at);
     if (demo.kind==="assembly") {
       world.camera.position.copyFrom(from);
-      world.camera.position.x+=motion*(index===2?-.38:.44);
-      world.camera.position.z-=motion*(index===0?.54:.21);
+      world.camera.position.x+=motion*(index===2?-.37:.28);
+      world.camera.position.z-=motion*(index===0?.41:.18);
       const portrait = matchMedia("(max-width: 670px) and (orientation: portrait)").matches;
       if (portrait) {
         world.camera.position.addInPlace(world.camera.position.subtract(target).scale(.48));
-        target.y -= .45;
+        target.y -= .17;
       }
-      world.camera.fov=portrait ? 1.08 : index===0 ? .76 : .72;
+      world.camera.fov=portrait ? 1.02 : index===0 ? .78 : .71;
       world.camera.setTarget(target);
     } else if(demo.kind==="quality") {
       const portrait = matchMedia("(max-width: 670px) and (orientation: portrait)").matches;
