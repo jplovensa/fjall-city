@@ -167,7 +167,7 @@ export function makeFactoryExhibit(ui, world) {
     delete ui["factory-demo"].dataset.kind;
   }
 
-  async function open(kind, confirm, ready=Promise.resolve()) {
+  async function open(kind, confirm, ready=Promise.resolve(), startStep=0) {
     close();
     const current=++request;
     demo={ kind,confirm,...demonstrations[kind] };
@@ -209,7 +209,8 @@ export function makeFactoryExhibit(ui, world) {
     ui["demo-scrub"].max=total(demo.steps);
     ui["demo-controls"].hidden=false;
     playing=kind!=="quality" && !reducedMotion.matches;
-    render();
+    if (kind==="quality" && startStep===1) seek(quality[0].seconds + quality[1].seconds / 2);
+    else render();
   }
 
   function render() {

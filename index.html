@@ -234,6 +234,47 @@
         <div id="site-list" class="site-list"></div>
       </nav>
     </section>
+    <section id="guided-tour" class="panel guided-tour" aria-labelledby="guided-title" hidden>
+      <div class="guided-heading">
+        <p id="guided-progress" class="kicker"></p>
+        <button id="guided-exit" type="button">Exit tour</button>
+      </div>
+      <h2 id="guided-title" tabindex="-1"></h2>
+      <p id="guided-copy"></p>
+      <label id="guided-choice" hidden><span id="guided-choice-label"></span><select id="guided-select"></select></label>
+      <div class="guided-actions">
+        <button id="guided-next" type="button" class="primary"></button>
+        <button id="guided-alternate" type="button" hidden></button>
+        <button id="guided-share" type="button" hidden>Share stop</button>
+      </div>
+      <input id="guided-share-url" aria-label="Link to share" readonly hidden>
+      <p id="guided-status" class="guided-status" role="status"></p>
+    </section>
+    <dialog id="project-brief" class="panel project-brief" aria-labelledby="brief-title">
+      <form id="brief-form">
+        <p class="kicker">Build Before You Build</p>
+        <h2 id="brief-title">Discuss this build</h2>
+        <p id="brief-summary"></p>
+        <label>Project location<input name="location" maxlength="120" pattern=".*\S.*" required autocomplete="address-level2"></label>
+        <label>Intended use<select name="use" required>
+          <option value="">Choose a use</option>
+          <option>Resort or hospitality</option><option>Private residence</option>
+          <option>Development for sale or rent</option><option>Other</option>
+        </select></label>
+        <label>When would you like to start?<select name="timeline" required>
+          <option value="">Choose a timeline</option>
+          <option>Within 6 months</option><option>6–12 months</option><option>More than 12 months</option>
+          <option>Still exploring</option>
+        </select></label>
+        <div class="guided-actions">
+          <button class="primary" type="submit">Open email draft</button>
+          <button id="brief-copy" type="button">Copy brief</button>
+          <button id="brief-close" type="button">Back to tour</button>
+        </div>
+        <textarea id="brief-text" aria-label="Project brief to copy" rows="6" readonly hidden></textarea>
+        <p id="brief-status" class="guided-status" role="status"></p>
+      </form>
+    </dialog>
     <section id="launch" class="panel launch" aria-labelledby="launch-title">
       <p class="kicker" id="launch-kicker">The Fjäll Group collection</p>
       <h1 id="launch-title">Fjäll City</h1>
@@ -244,7 +285,8 @@
         <label><input type="radio" name="vehicle" value="touring"><span>Touring <small>Basalt</small></span></label>
       </fieldset>
       <div class="launch-actions">
-        <button id="explore" class="primary" type="button" disabled>Explore the collection</button>
+        <button id="guided-start" class="primary" type="button" disabled>Start the 3-minute tour</button>
+        <button id="explore" type="button" disabled>Explore freely</button>
         <button id="drop-pods-link" type="button" disabled>Explore Drop Pod Villas</button>
         <button id="materials-link" type="button" disabled>Visit Materials Lab</button>
         <button id="jobs-open" type="button" disabled>Play building jobs</button>

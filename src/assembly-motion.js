@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { ownSceneAssets, stageModels } from "./scene-assets.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { buildAssemblyStage } from "./assembly-stage.js";
@@ -10,18 +10,25 @@ const smooth = (t,a,b) => {
   return x*x*(3-2*x);
 };
 const slide = (a,b,t) => a+(b-a)*t;
+const jointDelta = new Quaternion();
+const parentInverse = new Matrix();
+const currentDirection = new Vector3();
+const targetDirection = new Vector3();
 const aim = (node, endpoint, target) => {
-  const world = node.computeWorldMatrix(true);
-  const origin = world.getTranslation();
-  const current = endpoint.subtract(origin).normalize();
-  const direction = target.subtract(origin).normalize();
-  const delta = Quaternion.FromUnitVectorsToRef(current,direction,new Quaternion());
-  const parent = node.parent.computeWorldMatrix(true);
-  const inParent = Quaternion.FromRotationMatrix(parent.getRotationMatrix());
-  node.rotationQuaternion.copyFrom(inParent.conjugate().multiply(delta).multiply(inParent).multiply(node.rotationQuaternion)).normalize();
+  const origin = node.computeWorldMatrix(true).getTranslation();
+  node.parent.computeWorldMatrix(true).invertToRef(parentInverse);
+  // Use the complete inverse transform. The imported root can be mirrored.
+  Vector3.TransformNormalToRef(endpoint.subtract(origin), parentInverse, currentDirection);
+  Vector3.TransformNormalToRef(target.subtract(origin), parentInverse, targetDirection);
+  if (currentDirection.lengthSquared() < 1e-8 || targetDirection.lengthSquared() < 1e-8) return;
+  Quaternion.FromUnitVectorsToRef(currentDirection.normalize(), targetDirection.normalize(), jointDelta);
+  jointDelta.multiplyToRef(node.rotationQuaternion, node.rotationQuaternion);
+  node.rotationQuaternion.normalize();
 };
+const gripDirection = new Vector3(0, .86, -.51);
+const seamDirection = new Vector3(-.22, .20, -.95);
 
-function reach(joints, side, position, weight, checking) {
+function reach(joints, side, position, weight, inspection = 0) {
   const upper = joints.get("upperarm_"+side), fore = joints.get("lowerarm_"+side), hand = joints.get("hand_"+side);
   const shoulder = upper.computeWorldMatrix(true).getTranslation();
   const elbow = fore.computeWorldMatrix(true).getTranslation();
@@ -39,22 +46,22 @@ function reach(joints, side, position, weight, checking) {
   aim(upper,elbow,shoulder.add(axial.scale(fraction)).add(pole.scale(bend)));
   aim(fore,hand.computeWorldMatrix(true).getTranslation(),shoulder.add(axial.scale(length)));
   const finger = joints.get("middle_01_"+side);
-  if (finger && weight>.02) {
+  if (finger) {
     const palm = hand.computeWorldMatrix(true).getTranslation();
-    const contact = palm.add(checking ? new Vector3(-.14,.16,-.85) : new Vector3(0,.67,-.73));
-    const fingerAt=finger.computeWorldMatrix(true).getTranslation();
-    aim(hand,fingerAt,Vector3.Lerp(fingerAt,contact,weight));
-    if (!checking) {
-      for (const name of ["index","middle","ring","pinky"]) {
-        const proximal=joints.get(name+"_01_"+side), next=joints.get(name+"_02_"+side);
-        if (!proximal || !next) continue;
-        const start=proximal.computeWorldMatrix(true).getTranslation();
-        const end=next.computeWorldMatrix(true).getTranslation();
-        const curl=new Vector3(0,.015,-.039);
-        aim(proximal,end,end.add(curl.scale(weight)));
-        const tip=joints.get(name+"_03_"+side);
-        if (tip) aim(next,tip.computeWorldMatrix(true).getTranslation(),start.add(new Vector3(0,.048,-.065*weight)));
-      }
+    const fingerAt = finger.computeWorldMatrix(true).getTranslation();
+    const direction = Vector3.Lerp(gripDirection, seamDirection, inspection).normalize();
+    const tip = palm.add(direction.scale(Vector3.Distance(palm, fingerAt)));
+    aim(hand, fingerAt, Vector3.Lerp(fingerAt, tip, weight));
+    const curl = weight * (1 - inspection);
+    for (const name of ["index", "middle", "ring", "pinky"]) {
+      const proximal = joints.get(name+"_01_"+side);
+      const next = joints.get(name+"_02_"+side);
+      const tip = joints.get(name+"_03_"+side);
+      if (!proximal || !next || !tip) continue;
+      const end = next.computeWorldMatrix(true).getTranslation();
+      aim(proximal, end, end.add(new Vector3(0, -.007*curl, -.022*curl)));
+      const last = tip.computeWorldMatrix(true).getTranslation();
+      aim(next, last, last.add(new Vector3(0, -.016*curl, -.018*curl)));
     }
   }
 }
@@ -66,7 +73,7 @@ function sidestep(joints, side, point, weight) {
   const ankle=foot.computeWorldMatrix(true).getTranslation();
   const a=Vector3.Distance(upper,knee), b=.428*thigh.absoluteScaling.y;
   const direction=Vector3.Lerp(ankle,point,weight).subtract(upper);
-  const length=Math.min(a+b-.008,direction.length());
+  const length=Math.max(Math.abs(a-b)+.008,Math.min(a+b-.008,direction.length()));
   const path=direction.normalize();
   const bend=new Vector3(0,0,-1);
   const pole=bend.subtract(path.scale(Vector3.Dot(bend,path))).normalize();
@@ -111,10 +118,10 @@ function worker(result, label, name) {
     return animation.evaluate(slide(keys[0].frame,keys.at(-1).frame,phase));
   };
 
-  function pose(time, distance, activity, work) {
+  function pose(time, distance, activity, work, effort, assist) {
     // Advance the two-step gait by travelled distance so a slow approach
     // cannot cycle through footfalls while the character stands still.
-    const gait = (distance/1.36)%1;
+    const gait = ((assist ? .37 : .13) + distance / (assist ? 1.36 : 1.22)) % 1;
     const rest = (time%6)/6;
     for (const {target,key,animation,walk} of tracks) {
       const legs = /^(foot|ball|thigh|calf)_/.test(target.name);
@@ -127,7 +134,9 @@ function worker(result, label, name) {
     }
     // A controlled lean transfers weight toward the supported hands.
     const chest=joints.get("spine_03");
-    chest.rotationQuaternion.multiplyInPlace(Quaternion.RotationAxis(Vector3.Right(),-.10*work));
+    chest.rotationQuaternion.multiplyInPlace(Quaternion.FromEulerAngles(
+      -.082*work - .029*effort, (assist ? -.064 : .046)*effort, .012*work*Math.sin(time*2.1)
+    ));
     rig.computeWorldMatrix(true);
   }
 
@@ -175,15 +184,19 @@ export async function loadLiveAssembly(world) {
         const enter = smooth(t,.06,.51)*(1-smooth(t,timeToSet-.53,timeToSet));
         const sideWeight=assist ? smooth(t,4.10,4.34)*(1-smooth(t,10.75,11.07)) : 0;
         const back = .65*smooth(t,10.92,11.32)*(1-smooth(t,12.76,13.37));
-        const contact = smooth(t,assist?2.78:2.13,3.82);
-        const left = contact*(1-smooth(t,10.08,10.80));
-        const right = contact*(1-smooth(t,9.98,10.73));
-        const x = assist ? 1.31-shuffle+.30*withdraw-.13*test : -.47-.10*(1-walkIn)-.18*withdraw;
-        const z = .590+travel*(1-walkIn)+.71*withdraw-.09*test;
+        const start = assist ? 2.78 : 2.13;
+        const contact = smooth(t,start,3.78);
+        const left = smooth(t,start,3.66)*(1-smooth(t,10.24,10.90));
+        const right = smooth(t,start+.17,4.02)*(1-smooth(t,9.93,10.63));
+        const effort = smooth(t,4.18,5.10)*(1-smooth(t,7.08,8.52));
+        const sway = .016*(Math.sin(t*2.5)+.24*Math.sin(t*4.7));
+        const x = assist ? 1.22-shuffle+.30*withdraw-.10*test+sway : -.45-.10*(1-walkIn)-.18*withdraw+sway;
+        const z = .545+travel*(1-walkIn)+.71*withdraw-.074*test-.039*effort;
         model.rig.position.set(x,-.031*sideWeight,z);
         model.rig.rotationQuaternion.copyFrom(Quaternion.RotationAxis(Vector3.Up(),
           Math.PI+(assist ? .14-.31*seat : -.115)+.21*withdraw));
-        model.pose(t+(assist?.26:0),travel*walkIn+shuffle+withdraw*.65,Math.max(enter,back),contact*(1-withdraw));
+        const distance = travel*walkIn + shuffle - withdraw*.69 + .72;
+        model.pose(t+(assist?.26:0),distance,Math.max(enter,back),contact*(1-withdraw),effort,assist);
         if(sideWeight>.001){
           for(const side of ["l","r"]) sidestep(model.joints,side,lateralFoot(side,t,root.position),sideWeight);
         }
@@ -191,10 +204,11 @@ export async function loadLiveAssembly(world) {
         const leftAt=leftGrip.computeWorldMatrix(true).getTranslation();
         const rightAt=rightGrip.computeWorldMatrix(true).getTranslation();
         const seam=root.position.add(new Vector3(-.03,1.44,.167));
-        if(left>.001) reach(model.joints,"l",leftAt,left,false);
-        if(right>.001) reach(model.joints,"r",Vector3.Lerp(rightAt,seam,assist?test:0),right,assist&&test>.3);
+        const inspection = assist ? test : 0;
+        if(left>.001) reach(model.joints,"l",leftAt,left);
+        if(right>.001) reach(model.joints,"r",Vector3.Lerp(rightAt,seam,inspection),right,inspection);
       }
-      stage.groundContacts([lead,mate]);
+      stage.updateCrew([lead,mate]);
     }
 
     return { root, draw };

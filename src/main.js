@@ -1,5 +1,6 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { makeCollectionTour } from "./collection.js";
+import { makeGuidedTour } from "./guided-tour.js";
 import { makeOpening } from "./opening.js";
 import { makeJoystick } from "./joystick.js";
 import { Driver, vehicles } from "./driver.js";
@@ -25,7 +26,7 @@ const target = new Vector3();
 const cameraGoal = new Vector3();
 const aim = new Vector3();
 const input = { forward: false, back: false, left: false, right: false, brake: false };
-let navigation, world, content, minimap, collectionTour, updateCrowds;
+let navigation, world, content, minimap, collectionTour, guidedTour, updateCrowds;
 let mode = "menu";
 let vehicle = "gt";
 let driving = true;
@@ -50,7 +51,10 @@ document.body.dataset.view = mode;
 const opening=makeOpening(ui,showMenu);
 
 function setMode(next) {
-  if (mode === "tour" && next !== "tour") collectionTour.close();
+  if (mode === "tour" && next !== "tour") {
+    guidedTour?.close();
+    collectionTour.close();
+  }
   if (mode === "intro" && next !== "intro") opening.stop();
   if(mode!==next){accumulator=0;lastFrame=undefined;lastMenuRender=0;}
   mode = next;
@@ -76,6 +80,7 @@ function showMenu() {
   ui.intro.hidden = true;
   ui.tour.hidden = true;
   ui.launch.hidden = false;
+  ui["guided-start"].hidden = false;
   ui["collection-link"].hidden = true;
   ui["launch-kicker"].textContent = "The Fjäll Group collection";
   ui["launch-title"].textContent = "Fjäll City";
@@ -85,14 +90,15 @@ function showMenu() {
   collectionTour.renderMenu();
 }
 
-function showTour(site) {
+function showTour(site, position) {
   setMode("tour");
   hideDriving();
   ui.launch.hidden = true;
   ui.intro.hidden = true;
   ui.tour.hidden = false;
   ui["collection-link"].hidden = true;
-  collectionTour.show(typeof site === "string" ? site : undefined);
+  if (position) position();
+  else collectionTour.show(typeof site === "string" ? site : undefined);
 }
 
 function playIntro(autoplay=false) {
@@ -177,6 +183,7 @@ function modal(title, description, action) {
   ui.start.textContent = action;
   ui.start.hidden = false;
   ui.explore.hidden = true;
+  ui["guided-start"].hidden = true;
   ui["replay-intro"].hidden = true;
   ui.garage.hidden = paused;
   ui.roam.hidden = paused;
@@ -409,7 +416,8 @@ function connectControls() {
     ui.mission.classList.toggle("details-open", !expanded);
   });
   ui.home.addEventListener("click", showMenu);
-  ui.explore.addEventListener("click", showTour);
+  ui.explore.addEventListener("click", () => showTour());
+  ui["guided-start"].addEventListener("click", () => guidedTour.start());
   ui["drop-pods-link"].addEventListener("click", () => showTour("drop-pods"));
   ui["materials-link"].addEventListener("click", () => showTour("lab"));
   const openJobs = () => {
@@ -426,7 +434,7 @@ function connectControls() {
   ui["replay-intro"].addEventListener("click",()=>playIntro());
   ui["skip-intro"].addEventListener("click", () => {
     showMenu();
-    ui.explore.focus();
+    ui["guided-start"].focus();
   });
   ui.start.addEventListener("click", () => paused ? pause() : begin(true));
   ui.roam.addEventListener("click", () => begin(false));
@@ -494,13 +502,16 @@ try {
     loadZone,
     groundAt: (x, z) => navigation.walkHeight(x, z),
     isVisiting: () => mode === "tour",
+    onFerryExit: where => guidedTour?.ferryExit(where),
   });
+  guidedTour = makeGuidedTour(ui, collectionTour, position => showTour(undefined, position), showMenu);
   connectControls();
   ui.load.textContent = "Preparing textures and lighting…";
   await world.scene.whenReadyAsync();
   world.scene.render();
   document.body.classList.add("ready");
   ui.explore.disabled = false;
+  ui["guided-start"].disabled = false;
   ui["jobs-open"].disabled = false;
   ui["ferry-link"].disabled = false;
   ui["materials-link"].disabled = false;
@@ -509,17 +520,19 @@ try {
   const params = new URLSearchParams(location.search);
   const labLink = params.get("lab");
   const visitLink = params.get("visit");
-  if (visitLink === "drop-pods") {
-    showTour("drop-pods");
-    if (params.get("assembly") === "1") collectionTour.openPodAssembly();
-  } else if (visitLink === "landmark") showTour("coastal-estate");
-  else if (["hall","coastal-estate","coastal-hills","harbor","bridge","office","factory"].includes(visitLink)) showTour(visitLink);
-  else if (labLink === "ror" || labLink === "bemmels") {
-    showTour("lab");
-    collectionTour.openMaterial(labLink);
-  } else if (labLink === "visit") showTour("lab");
-  else if(opening.shouldAutoplay())playIntro(true);
-  else showMenu();
+  if (!guidedTour.openLink(params)) {
+    if (visitLink === "drop-pods") {
+      showTour("drop-pods");
+      if (params.get("assembly") === "1") collectionTour.openPodAssembly();
+    } else if (visitLink === "landmark") showTour("coastal-estate");
+    else if (["hall","coastal-estate","coastal-hills","harbor","bridge","office","factory"].includes(visitLink)) showTour(visitLink);
+    else if (labLink === "ror" || labLink === "bemmels") {
+      showTour("lab");
+      collectionTour.openMaterial(labLink);
+    } else if (labLink === "visit") showTour("lab");
+    else if(opening.shouldAutoplay())playIntro(true);
+    else showMenu();
+  }
   world.engine.runRenderLoop(frame);
   requestAnimationFrame(()=>world.startBackground(()=>mode!=="intro"));
 } catch (error) {

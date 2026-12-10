@@ -537,3 +537,50 @@ body:has(.factory-demo[data-kind="assembly"]) .vignette {
   #focus-view { display: none; }
 }
 body[data-view="tour"] .vignette, body[data-view="intro"] .vignette { opacity: .48; }
+
+.guided-tour {
+  position: fixed;
+  z-index: 3;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: min(340px, calc(100vw - 36px));
+  padding: 13px 15px;
+}
+.guided-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.guided-heading button { padding: 6px 9px; font-size: 11px; }
+.guided-tour h2, .project-brief h2 { margin: 5px 0 8px; font-size: clamp(22px, 3vw, 31px); line-height: 1.06; }
+#guided-copy, #brief-summary { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.guided-tour label, .project-brief label { display: grid; gap: 4px; margin-top: 10px; font-size: 12px; }
+.guided-tour select, .guided-tour input, .project-brief input, .project-brief select, .project-brief textarea {
+  width: 100%; min-height: 42px; padding: 7px 9px; border: 1px solid #c3ddd65c; border-radius: 5px;
+  color: #f7f5ee; background: #172320; font: inherit;
+}
+.guided-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.guided-actions button { min-height: 44px; padding: 8px 10px; }
+.guided-status { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.guided-status:empty { display: none; }
+#guided-share-url, #brief-text { margin-top: 8px; }
+.project-brief { color: #f7f5ee; width: min(430px, calc(100vw - 32px)); max-height: 90dvh; padding: 20px; }
+.project-brief::backdrop { background: #091512b3; }
+#tour[data-guided] :is(.tour-description, .collection-dock, #mobile-tour-bar),
+body:has(#tour[data-guided]) .topbar .actions,
+body:has(#ferry-panel:not([hidden])) #guided-tour { display: none; }
+
+@media (max-width: 670px), (pointer: coarse) {
+  .guided-tour { right: max(12px, env(safe-area-inset-right)); bottom: var(--touch-bottom); padding: 9px 10px; }
+  .guided-heading button { min-height: 44px; }
+  .guided-tour h2 { font-size: 20px; }
+  #guided-copy { font-size: 12px; }
+  body:has(#tour[data-guided] #walk-stick:not([hidden])) .guided-tour {
+    width: min(295px, calc(100vw - var(--stick-size) - 32px));
+  }
+  #tour[data-guided="factory"] .factory-demo { top: max(58px, calc(env(safe-area-inset-top) + 44px)); bottom: auto; max-height: 46dvh; }
+  #tour[data-guided] .tour-feedback { bottom: auto; top: 52px; }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .guided-tour { width: min(295px, 48vw); max-height: min(58dvh, 260px); overflow: auto; }
+}
+
+@media (min-width: 671px) and (pointer: fine) {
+  #tour[data-place="factory"] .tour-description { max-height: calc(100dvh - 253px); overflow: auto; }
+}

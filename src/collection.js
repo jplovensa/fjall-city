@@ -141,7 +141,7 @@ export function makeCollectionTour(ui, world, actions) {
   const dockIndex=coastalViews.length-1;
   const ferry=makeFerryTour(ui,world,where=>{
     show(where===0?"harbor":"coastal-estate",where===0?1:dockIndex,false,true);
-    ui["ferry-link"].focus({preventScroll:true});
+    if (!actions.onFerryExit?.(where)) ui["ferry-link"].focus({preventScroll:true});
   });
   const exhibit = makeFactoryExhibit(ui, world);
   const lab = makeMaterialsLabTour(ui, world);
@@ -297,7 +297,7 @@ export function makeCollectionTour(ui, world, actions) {
     return selectedView;
   }
 
-  function openExhibit(kind, onResult) {
+  function openExhibit(kind, onResult, step) {
     if (!onResult) visitor.close();
     else visitor.clearInput();
     finishDemo = onResult;
@@ -310,7 +310,7 @@ export function makeCollectionTour(ui, world, actions) {
     ui["walk-stick"].hidden = true;
     ui["walk-reticle"].hidden = true;
     ui["demo-close"].textContent = onResult ? "Back to job" : "Back to tour";
-    exhibit.open(kind,undefined,siteLoad);
+    exhibit.open(kind,undefined,siteLoad,step);
   }
 
   function closeExhibit(recorded = false) {
@@ -417,6 +417,7 @@ export function makeCollectionTour(ui, world, actions) {
     mobilePanel("");
     for(const id of ["tour-description","collection-dock","mobile-tour-bar","walk-stick","walk-reticle","focus-view","bridge-layer-caption"]) ui[id].hidden=true;
     ferry.open(origin);
+    return true;
   }
   ui["ferry-cross"].addEventListener("click",boardFerry);
   ui["mobile-board"].addEventListener("click",boardFerry);
@@ -454,6 +455,13 @@ export function makeCollectionTour(ui, world, actions) {
 
   return {
     show,
+    showAt(id, label, { group, walk } = {}) {
+      const place = collection.find(entry => entry.id === id);
+      const index = place?.views.findIndex(entry => entry.label === label && (!group || entry.group === group));
+      if (index >= 0) show(id, index, false, walk);
+    },
+    boardFerry,
+    openExhibit,
     openFerry(){
       if(ferry.active())return;
       if(selection.id==="coastal-estate" || selection.id==="coastal-hills") show("coastal-estate",dockIndex);

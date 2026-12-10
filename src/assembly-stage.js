@@ -1,4 +1,4 @@
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.js";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.js";
@@ -100,6 +100,17 @@ export function buildAssemblyStage(world, root, panel, workshop) {
 
   // Restrict lighting to the demonstration geometry so the factory's normal
   // tour and the rest of the city retain their existing lights.
+  // The uniform meshes end short of the hands. Overlapping elastic cuffs
+  // maintain a continuous silhouette as the wrist bends against the fixture.
+  const cuffMaterial = finish("Stretch workwear cuff", [.075,.084,.082], .91);
+  const wristCuffs = Array.from({length:4}, (_,i) => {
+    const cuff = place(CreateCylinder("Worker wrist cuff " + i, {
+      diameterTop:.063, diameterBottom:.087, height:.102, tessellation:12,
+    },scene),cuffMaterial,root,0,0,0);
+    cuff.rotationQuaternion = new Quaternion();
+    return cuff;
+  });
+  const up = Vector3.Up();
   const key=new DirectionalLight("Workshop amber key",new Vector3(-.56,-.88,-.69).normalize(),scene);
   key.diffuse.set(1,.83,.68);
   key.specular.set(.61,.49,.39);
@@ -120,16 +131,24 @@ export function buildAssemblyStage(world, root, panel, workshop) {
     if(/eps cut core/i.test(material.name)) applyMaps(material,"eps",{maps:"n",repeat:2,normal:.44});
   }
 
-  function groundContacts(crew) {
+  function updateCrew(crew) {
     let index=0;
     for(const worker of crew) for(const side of ["l","r"]){
       const at=worker.joints.get("foot_"+side).computeWorldMatrix(true).getTranslation().subtract(root.position);
       const lift=Math.max(0,at.y-.073);
-      const patch=shadows[index++];
+      const patch=shadows[index];
+      const hand=worker.joints.get("hand_"+side).computeWorldMatrix(true).getTranslation();
+      const elbow=worker.joints.get("lowerarm_"+side).computeWorldMatrix(true).getTranslation();
+      const knuckle=worker.joints.get("middle_01_"+side).computeWorldMatrix(true).getTranslation();
+      const forearm=hand.subtract(elbow).normalize();
+      const cuff=wristCuffs[index++];
+      cuff.position.copyFrom(hand).subtractInPlace(root.position).subtractInPlace(forearm.scale(.027));
+      const axis=Vector3.Lerp(forearm, knuckle.subtract(hand).normalize(), .22).normalize();
+      Quaternion.FromUnitVectorsToRef(up,axis,cuff.rotationQuaternion);
       patch.position.set(at.x,.006,at.z+.045);
       patch.visibility=Math.max(.20,.65-4*lift);
       patch.scaling.setAll(1+lift*2);
     }
   }
-  return { grips, groundContacts };
+  return { grips, updateCrew };
 }
