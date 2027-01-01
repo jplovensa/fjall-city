@@ -23,8 +23,8 @@ const campusStarts = id => campus[id].rooms.map(([, , target, feet]) => {
   return { zone:"campus", feet:campusPoint(id,feet), look:[x,z] };
 });
 
-const districtStarts = (id, views) => views.map(({feet,target}) => ({
-  zone:id, feet, look:[target[0],target[2]], targetHeight:target[1],
+const districtStarts = (id, views) => views.map(({feet,target,walkLook=target}) => ({
+  zone:id, feet, look:[walkLook[0],walkLook[2]], targetHeight:walkLook[1],
 }));
 
 export const visitStarts = {

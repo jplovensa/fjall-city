@@ -1,3 +1,5 @@
+import { furnitureBlocks, hillsideFurniture } from "./ribbon-furniture-layout.js";
+
 export const cityHarbor = {id:"harbor", title:"Fjäll Harbor", berth:[1.10,0,-189], feet:[-9,3.48,-184]};
 export const islandHarbor = {id:"coastal-estate", title:"Ribbon Pier", berth:[152.8,0,-293], feet:[145,3.36,-294]};
 
@@ -38,7 +40,8 @@ export const harborViews = [
   {label:"Departure pier",eye:[15,11,-203],target:[-5,3.2,-187],feet:cityHarbor.feet},
 ];
 export const ribbonPierView = {label:"Ribbon Pier",eye:[155,6.15,-291],target:[56,10,-378],feet:islandHarbor.feet,
-  description:"The ferry lands at Ribbon Pier on the east shore. Walk ashore or head up to the hillside villas."};
+  walkLook:[123,6.5,-294],
+  description:"Follow the limestone promenade from the pier to the hillside villas, with two overlooks above the lagoon."};
 
 export const hills = [
   {title:"Headland Villa",x:-143,z:-324,y:40.65,style:"headland",footings:[38.7,35.2,37.7,34.4]},
@@ -50,7 +53,6 @@ export const hills = [
   {title:"Garden Villa",x:-113,z:-357,y:28.3,style:"garden",footings:[25.32,23.66,25.93,23.77]},
   {title:"Grove Villa",x:-79,z:-347,y:24.8,style:"grove",footings:[20.46,18.13,22.98,21.12]},
 ];
-export const hillBounds = [-155,-367,47,-285];
 
 // Surveyed levels follow the existing island terrain. Terrace, circulation and
 // visitor collision share the same deck geometry.
@@ -66,20 +68,20 @@ const gardenLoop = [
   [-105,27.0,-348],[-98,25.15,-345],[-87,25.15,-339],[-79,24.8,-337],[-69,24.55,-334],
   [-64,24.30,-325],[-63,24.75,-315],[-62,25.25,-305],promenade[11],
 ];
-function pathDeck(points,half) {
-  const edges=points.map(([x,y,z],i)=>{
+export function pathDeck(points,half) {
+  const edges=points.map(([x,y,z,width=half],i)=>{
     const before=points[Math.max(0,i-1)],after=points[Math.min(points.length-1,i+1)];
     const dx=after[0]-before[0],dz=after[2]-before[2],length=Math.hypot(dx,dz);
-    return [[x+dz/length*half,y,z-dx/length*half],[x-dz/length*half,y,z+dx/length*half]];
+    return [[x+dz/length*width,y,z-dx/length*width],[x-dz/length*width,y,z+dx/length*width]];
   });
   return edges.slice(1).map((p,i)=>[edges[i][0],p[0],p[1],edges[i][1]]);
 }
 export const hillPromenade=pathDeck(promenade,1.8);
 export const hillGardenLoop=pathDeck(gardenLoop,1.26);
-export function hillWalkSurfaces(quad){
+export function hillWalkSurfaces(quad,maxGrade=.24){
   const [a,b,c,d]=quad;
   const rise=b[1]-a[1];
-  if(Math.abs(rise)/Math.hypot(b[0]-a[0],b[2]-a[2])<=.24)return [quad];
+  if(Math.abs(rise)/Math.hypot(b[0]-a[0],b[2]-a[2])<=maxGrade)return [quad];
   const count=Math.ceil(Math.abs(rise)/.17);
   const at=(from,to,t,y)=>[from[0]+(to[0]-from[0])*t,y,from[2]+(to[2]-from[2])*t];
   return Array.from({length:count},(_,i)=>{
@@ -108,16 +110,11 @@ export const hillBlocks=[...hills.flatMap(({x,y,z})=>[
   [x+9.96,y,z-6.5,x+10.15,y+1.2,z+6.5],
   [x+6.03,y,z-6.5,x+10.08,y+1.2,z-6.33],
   [x+6.03,y,z+6.32,x+10.08,y+1.2,z+6.5],
-  [x-4.8,y,z-4.75,x-1.4,y+.94,z-3.65],
-  [x+.8,y,z-2.3,x+2.85,y+.62,z-1.13],
-  [x+3.88,y,z-4.68,x+5.31,y+.81,z-3.48],
-  [x+6.58,y,z-5.73,x+9.49,y+.62,z-4.87],
   [x-6.08,y,z-.62,x-5.39,y+.99,z+3.00],
   [x-5.06,y,z-.05,x-3.91,y+.81,z+2.33],
-  [x-3.78,y,z+.15,x-3.14,y+.92,z+.74],
-  [x-3.78,y,z+1.62,x-3.14,y+.92,z+2.22],
   [x-6.06,y,z-3.43,x-5.34,y+1.07,z-1.04],
   [x+6.30,y,z+4.47,x+9.03,y+.60,z+5.33],
+  ...furnitureBlocks(hillsideFurniture,[x,y,z]),
 ]),...hillLookouts.flatMap(({x,y,z})=>[
   [x+4.69,y,z-1.7,x+4.97,y+3.10,z+3.10],
   [x+3.90,y,z-1.23,x+4.76,y+.56,z+2.47],
@@ -131,6 +128,11 @@ export const hillViews=[
   ...hillLookouts.map(({title,x,y,z,look})=>({label:title,eye:[x,y+1.68,z],target:look,feet:[x,y,z]})),
   ...hills.map(({x,y,z,title})=>({label:title,eye:[x+19,y+5.3,z+17],target:[x+2.8,y+1.53,z-.25],fov:.79,portraitFov:1.11,portraitDistance:1.24,
     feet:[x+.25,y,z+3.1]})),
+  ...[0,5].map((index)=>{
+    const {title,x,y,z}=hills[index];
+    return {label:title.replace(" Villa"," living room"),eye:[x+1.91,y+1.67,z+3.65],
+      target:[x-.96,y+1.14,z-2.95],feet:[x+1.91,y,z+3.65],fov:.91,portraitFov:1.06};
+  }),
 ];
 
 // Surveyed near-shore edge of the authored SketchUp terrain, in city metres.

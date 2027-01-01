@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { packRibbonProps } from "./ribbon-props.mjs";
 
 const { values }=parseArgs({options:{
   input:{type:"string",default:"public/assets"},
@@ -100,6 +101,9 @@ for(const file of await inventory(input)){
         after=packed.length;
       }
       if(name==="veil-of-light.glb"){
+        const ribbon=await packRibbonProps(model,io);
+        await emit(join(output,"ribbon-room-props.glb"),ribbon);
+        rows.push(["ribbon-room-props.glb",0,ribbon.length,"shared Ribbon Coast furnishing kit"]);
         // Keep furnished props by their authored IDs and retain ancestors for
         // accurate floor-level pivots. The villa shell is not needed here.
         const keep=new Set();

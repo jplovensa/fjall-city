@@ -9,7 +9,10 @@ const stoneFaces={
   "Parapet coping":["campus-mineral","n",.13],
   "Concrete":["concrete","dn",.29],
   "Sand limestone":["campus-mineral","dn",.26],
-  "Travertine":["campus-terrazzo","dn",.22],
+  "Travertine":["campus-mineral","dn",.27],
+  "Cane":["oak","n",.22],
+  "Linen":["campus-mineral","n",.19],
+  "Sage textile":["campus-mineral","n",.19],
   "Roof ballast":["rock","dn",.24],
   "Natural teak":["oak","dn",.30],
   "Road":["asphalt","dn",.22],
@@ -99,6 +102,13 @@ export function finishCoastalEstate(meshes,shadows) {
         mat.roughness=.58;
       } else if(name==="Roof ballast"||name==="Sand limestone"){
         mat.roughness=.85;
+      } else if(name==="Travertine"){
+        mat.albedoColor.set(.90,.85,.76);
+        mat.roughness=.71;
+      } else if(name==="Linen"||name==="Sage textile"||name==="Cane"){
+        const tint=name==="Linen"?[.84,.78,.67]:name==="Cane"?[.67,.49,.30]:[.32,.41,.30];
+        mat.albedoColor.set(...tint);
+        mat.roughness=.89;
       } else if(name==="PV blue"||name==="PV cell line"){
         mat.environmentIntensity=.71;
         mat.roughness=.42;

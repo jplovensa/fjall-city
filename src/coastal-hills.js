@@ -1,10 +1,11 @@
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { architecturalModel } from "./architecture-kit.js";
-import { surveyCoastalGround } from "./coastal-ground.js";
 import { plantCoastalHills } from "./coastal-planting.js";
 import { applyMaps, assetRoot, makePbr, setArchitecturalGlass } from "./render-materials.js";
 import { hills, hillPromenade, hillGardenLoop, hillSpur, hillAccessDecks, hillLookouts,
   hillWalkSurfaces, islandCliffEdge, villaDecks } from "./harbor-sites.js";
+import { lagoonEntry, ribbonEdges, ribbonEntry, ribbonEntryPosts, ribbonEntryPots, ribbonOverlooks,
+  ribbonPlaques, ribbonSeats, ribbonWalk, ribbonWalkSteps } from "./ribbon-walk.js";
 
 const stripIndices = points => points.slice(1).flatMap((_, i) => {
   const a = i * 2;
@@ -99,7 +100,7 @@ function upholstery(model, material, point, width, height, depth, shape = .63) {
   model.face(material, rings.flat(), indices);
 }
 
-export function buildCoastalHills(world, estateMeshes, nursery) {
+export function buildCoastalHills(world, terrain, nursery, gardenCut) {
   const {scene,shadows,lowDetail} = world;
   const m = architecturalModel(scene,shadows,"Coastal Ribbon hillside residences");
   const p = (label,colour,rough,metal) => makePbr(scene, "Ribbon " + label,colour,rough,metal);
@@ -118,8 +119,6 @@ export function buildCoastalHills(world, estateMeshes, nursery) {
   const linen = p("oat linen cushions",[.78,.71,.59],.93);
   const olive = p("sage linen upholstery",[.32,.39,.29],.95);
   const clay = p("terracotta textiles",[.50,.25,.15],.90);
-  const carpet = applyMaps(p("woven jute rug",[.56,.44,.29],.96),"campus-mineral",
-    {maps:"n",normal:.30,repeat:6});
   const soil = texture(p("dune and roof garden",[.56,.63,.41],.92),"meadow",.44);
   const glass = p("low iron facade glass",[.56,.70,.67],.16);
   setArchitecturalGlass(glass,[.61,.75,.73],.23);
@@ -134,13 +133,17 @@ export function buildCoastalHills(world, estateMeshes, nursery) {
   const lamps=p("sheltered warm light",[.93,.76,.47],.35);
   lamps.emissiveColor.set(.82,.55,.26);
   lamps.emissiveIntensity=.75;
-  for (const material of [stone,wall,coast,ivory,zinc,eaves,linen,olive,clay,carpet,soil]) {
+  for (const material of [stone,wall,coast,ivory,zinc,eaves,linen,olive,clay,soil]) {
     material.backFaceCulling=false;
     material.twoSidedLighting=true;
   }
-  const terrain=surveyCoastalGround(estateMeshes);
   const raisedBeds=[];
   makeCliff(m,coast);
+  if(gardenCut.length){
+    const points=gardenCut.flat();
+    const face=m.face(wall,points,gardenCut.flatMap((_,i)=>quad.map(index=>4*i+index)));
+    face.setVerticesData("uv",points.flatMap(([x,y,z])=>[(x+z)*.67,y*.82]));
+  }
   const panel=(mat,points)=>m.face(mat,points,quad);
   const plane=(mat,y,x0,x1,z0,z1)=>panel(mat,[[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]]);
   const rail=(a,b)=>{
@@ -153,22 +156,71 @@ export function buildCoastalHills(world, estateMeshes, nursery) {
     m.beam(bronze,raise(a,.53),raise(b,.53),.021);
     m.beam(bronze,raise(a,.25),raise(b,.25),.020);
   };
+  function paving(q,steps,finish){
+    if(steps.length===1)panel(finish,q.map(pt=>raise(pt,.019)));
+    else {
+      let [near,far]=[q[0],q[3]];
+      for (const step of steps) {
+        panel(stone,step.map(pt=>raise(pt,.019)));
+        panel(wall,[near,far,step[3],step[0]].map(pt=>raise(pt,.019)));
+        [near,far]=[step[1],step[2]];
+      }
+      panel(wall,[near,far,q[2],q[1]].map(pt=>raise(pt,.019)));
+    }
+  }
+
+  for(const q of ribbonWalk)paving(q,ribbonWalkSteps(q),stone);
+  for(const {deck:q} of ribbonOverlooks)panel(stone,q.map(pt=>raise(pt,.019)));
+  for(const [a,b] of ribbonEdges){
+    retainingWall(m,wall,a,b,terrain,1.9);
+    rail(a,b);
+  }
+  const entry=([a,h,b])=>[ribbonEntry.x+a,ribbonEntry.y+h,ribbonEntry.z+b];
+  for(const [a,b] of ribbonEntryPosts)
+    m.beam(bronze,entry([a,-.07,b]),entry([a,2.99,b]),.14);
+  for(const b of [-2.13,2.13])m.beam(eaves,entry([-2.03,2.89,b]),entry([2.03,3.20,b]),.22,.25);
+  for(let i=0;i<14;i++){
+    const a=-2.01+i*.308,h=2.89+.31*i/13;
+    m.beam(wood,entry([a,h,-2.43]),entry([a,h,2.43]),.095,.15);
+  }
+  m.box(eaves,...entry([1.62,2.68,0]),.13,.47,3.24);
+  m.sign("COASTAL RIBBON ESTATE","Ribbon Promenade",["To the hillside villas and bay lookout"],
+    ...entry([1.696,2.68,0]),3.17,.42,Math.PI/2);
+  for(const [a,b] of ribbonEntryPots){
+    m.cylinder(stone,...entry([a,.255,b]),.37,.37,.52);
+    m.cylinder(soil,...entry([a,.505,b]),.32,.32,.03);
+    raisedBeds.push(entry([a,.54,b]).concat(.85));
+  }
+  for(const {x,y,z,angle} of ribbonSeats){
+    for(const d of [-.77,.77])m.box(stone,x,y+.215,z+d,.54,.43,.25);
+    m.box(wood,x,y+.495,z,.54,.12,2.16);
+    m.box(wood,x+Math.sign(angle)*.22,y+.74,z,.071,.29,2.15);
+  }
+  // Low slots in the limestone edges light the stair runs and announce the
+  // two stops without placing signs over the view across the water.
+  for(const [x,y,z,heading,detail] of ribbonPlaques){
+    m.box(wall,x,y+.78,z,1.39,1.56,.23);
+    m.sign("COASTAL RIBBON ESTATE",heading,[detail],x,y+1.13,z+.122,1.32,.64);
+    m.box(lamps,x,y+.57,z+.117,.31,.043,.013);
+  }
+  for(const i of [1,3,4,7,9,13,15,17]){
+    const q=ribbonWalk[i];
+    const [a,b]=i%2?[q[0],q[1]]:[q[3],q[2]];
+    const c=i%2?q[3]:q[0];
+    const dx=a[0]-c[0],dz=a[2]-c[2],length=Math.hypot(dx,dz);
+    for(const t of [.23,.46,.74]){
+      const x=a[0]+(b[0]-a[0])*t+dx/length*.89;
+      const z=a[2]+(b[2]-a[2])*t+dz/length*.89;
+      const y=terrain(x,z);
+      if(y!==null)raisedBeds.push([x,y-.02,z,.68+Math.sin(i+t)*.18]);
+    }
+  }
 
   // Use the same decks for treads, terraces and the visitor floor.
   for(const q of hillAccessDecks)panel(wood,q.map(v=>raise(v,.019)));
   for(const [route,path] of [hillPromenade,hillGardenLoop,hillSpur].entries()) {
     for(const [i,q] of path.entries()){
-      const steps=hillWalkSurfaces(q);
-      if(steps.length===1) panel(route===1?wood:stone,q.map(pt=>raise(pt,.019)));
-      else {
-        let [near,far]=[q[0],q[3]];
-        for (const step of steps) {
-          panel(stone,step.map(pt=>raise(pt,.019)));
-          panel(wall,[near,far,step[3],step[0]].map(pt=>raise(pt,.019)));
-          [near,far]=[step[1],step[2]];
-        }
-        panel(wall,[near,far,q[2],q[1]].map(pt=>raise(pt,.019)));
-      }
+      paving(q,hillWalkSurfaces(q),route===1?wood:stone);
       retainingWall(m,wall,q[3],q[2],terrain,5,route===0?recess:null);
       const slope=route===0 && q[0][1]-(terrain(q[0][0],q[0][2])??q[0][1])>1.8;
       if(slope && i%2===0){
@@ -187,7 +239,11 @@ export function buildCoastalHills(world, estateMeshes, nursery) {
   for(const {x,y,z,deck:q,title} of hillLookouts){
     panel(stone,q.map(pt=>raise(pt,.03)));
     for (let i=0;i<4;i++) retainingWall(m,wall,q[i],q[(i+1)%4],terrain,2.5);
-    rail(q[1],q[2]);
+    if(x<0)rail(q[1],q[2]);
+    else{
+      rail(q[1],[q[1][0],y,lagoonEntry[0]]);
+      rail([q[2][0],y,lagoonEntry[1]],q[2]);
+    }
     rail(q[2],q[3]);
     if(x<0){
       rail(q[0],[x-1.54,y,q[0][2]]);
@@ -307,41 +363,20 @@ export function buildCoastalHills(world, estateMeshes, nursery) {
 
     // Furniture stays clear of the central route from the entry to the glazing.
     const soft=index%3===0?clay:olive;
-    upholstery(m,carpet,local([1.23,.022,-2.05]),5.08,.024,3.25,.26);
-    b(eaves,-3.10,.165,-4.15,3.31,.23,1.08);
-    upholstery(m,linen,local([-3.10,.40,-4.13]),3.35,.28,1.12);
-    upholstery(m,linen,local([-3.10,.73,-4.56]),3.40,.54,.33);
-    for(const a of [-4.53,-1.69])
-      upholstery(m,soft,local([a,.58,-4.15]),.44,.36,.69);
-    m.cylinder(wood,x+1.82,y+.47,z-1.68,1.04,.54,.065);
-    m.cylinder(bronze,x+1.82,y+.257,z-1.68,.32,.29,.39);
-    upholstery(m,soft,local([4.59,.38,-4.10]),1.38,.29,1.02);
-    upholstery(m,soft,local([4.59,.73,-4.52]),1.38,.51,.29);
-    for(const a of [4.09,5.09])line(wood,[a,.05,-4.21],[a,.28,-4.21],.084);
     // A banquette and sideboard keep the dining furniture away from the door.
     b(eaves,-5.73,.24,1.18,.62,.48,3.60);
     upholstery(m,linen,local([-5.72,.51,1.18]),.66,.14,3.58);
     upholstery(m,soft,local([-5.96,.76,1.18]),.23,.49,3.59);
     m.cylinder(wood,x-4.50,y+.753,z+1.14,.58,1.19,.064);
     m.cylinder(bronze,x-4.50,y+.40,z+1.14,.25,.34,.68);
-    for(const d of [.44,1.92]){
-      upholstery(m,soft,local([-3.49,.48,d]),.53,.11,.55);
-      upholstery(m,linen,local([-3.24,.71,d]),.13,.39,.46);
-      for(const s of [-1,1])line(wood,[-3.24,.02,d+s*.20],[-3.41,.45,d+s*.19],.042);
-      line(wood,[-3.70,.02,d],[-3.61,.45,d],.054);
-    }
     b(wood,-5.71,.52,-2.24,.64,.97,2.32);
     b(stone,-5.69,1.02,-2.24,.71,.079,2.39);
     for(const d of [-2.88,-2.12,-1.53])
       m.cylinder(linen,x-5.73,y+1.11,z+d,.095,.095,.15);
-    b(wood,-3.17,1.91,-5.538,2.66,1.24,.105);
-    b(linen,-3.17,1.91,-5.477,2.51,1.085,.017);
-    b(soft,-3.70,1.88,-5.46,.79,.73,.015);
-    b(lamps,-3.18,2.66,-5.40,1.42,.022,.040);
-    for(const a of [7.22,8.92]){
-      b(wood,a,.20,-5.30,1.29,.34,.78);
-      upholstery(m,linen,local([a,.405,-5.29]),1.28,.15,.74);
-    }
+    b(wood,1.46,1.84,-5.538,2.66,1.24,.105);
+    b(linen,1.46,1.84,-5.477,2.51,1.085,.017);
+    b(soft,.89,1.81,-5.46,.79,.73,.015);
+    b(lamps,1.46,2.59,-5.40,1.42,.022,.040);
     b(stone,7.67,.23,4.90,2.72,.44,.86);
     b(soil,7.67,.44,4.90,2.51,.078,.69);
     for(const a of [6.80,7.70,8.52])raisedBeds.push([x+a,y+.49,z+4.90,.49]);

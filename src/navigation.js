@@ -1,4 +1,6 @@
 import { cityPiers, hillDecks, cityPierBlocks, hillBlocks, islandPiers, islandPierBlocks } from "./harbor-sites.js";
+import { ribbonFloors, ribbonObstacles } from "./ribbon-walk.js";
+import { estateFurniture, furnitureBlocks } from "./ribbon-furniture-layout.js";
 import { pods, podTriangles, podWalls } from "./drop-pod-site.js";
 import { campus, campusObstacles, campusTriangles } from "./campus-site.js";
 import { bridgeDecks, bridgeBlocks, civicDecks, civicBlocks, surface } from "./district-sites.js";
@@ -67,7 +69,8 @@ export class CityNavigation {
       hall:[civicDecks,civicBlocks], bridge:[bridgeDecks,bridgeBlocks],
       harbor:[cityPiers,cityPierBlocks], "coastal-hills":[hillDecks,hillBlocks],
     }).map(([id,[decks,blocks]])=>[id,{floor:new TriangleSurface(surface(decks)),blocks:walkBlocks(blocks)}]));
-    this.islandPier = {floor:new TriangleSurface(surface(islandPiers)),blocks:walkBlocks(islandPierBlocks)};
+    this.islandPier = {floor:new TriangleSurface(surface([...islandPiers,...ribbonFloors])),
+      blocks:walkBlocks([...islandPierBlocks,...ribbonObstacles,...furnitureBlocks(estateFurniture)])};
     this.campusFloor = new TriangleSurface(campusTriangles());
     const originalBlocks = new Float32Array(buffer, 12 + (drive + walk) * 4, blocks);
     const obstacles = [...factoryObstacles, ...campusObstacles].flatMap(([x0, y0, z0, x1, y1, z1]) => [x0, -z1, y0, x1, -z0, y1]);

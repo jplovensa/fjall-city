@@ -4,9 +4,10 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import "@babylonjs/core/Meshes/thinInstanceMesh.js";
 import { applyMaps, assetRoot, makePbr } from "./render-materials.js";
 import { hillAccessDecks, hillGardenLoop, hillLookouts, hillPromenade, hillSpur, hills, islandPiers } from "./harbor-sites.js";
+import { ribbonWalk, ribbonOverlooks } from "./ribbon-walk.js";
 
 const paths = [...hillPromenade, ...hillGardenLoop, ...hillSpur, ...hillAccessDecks,
-  ...hillLookouts.map(view => view.deck), ...islandPiers].map(quad => {
+  ...hillLookouts.map(view => view.deck), ...islandPiers,...ribbonWalk,...ribbonOverlooks.map(view=>view.deck)].map(quad => {
   const [xs,,zs] = [0, 1, 2].map(axis => quad.map(point => point[axis]));
   return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
 });

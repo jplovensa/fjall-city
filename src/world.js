@@ -33,6 +33,8 @@ import { buildClearCoastalSky } from "./coastal-sky.js";
 import { showroomSites } from "./showroom-sites.js";
 import { makeZoneCache, ownSceneAssets, stageModels } from "./scene-assets.js";
 import { applyMaps, assetRoot, refineCityMaterials } from "./render-materials.js";
+import { hills } from "./harbor-sites.js";
+import { estateFurniture, hillsideFurniture, offsetFurniture } from "./ribbon-furniture-layout.js";
 
 export const assets = assetRoot;
 MeshoptCompression.Configuration.decoder.url = assets + "meshopt-decoder.js";
@@ -200,24 +202,33 @@ export async function loadWorld(world, progress) {
     if(showroomSites[key]){
       const site=showroomSites[key];
       const coast=key==="coastal-estate";
-      const [lighting,hillside]=coast?await Promise.all([
+      const [lighting,hillside,earthwork,interiors]=coast?await Promise.all([
         import("./launch-lighting.js"),import("./coastal-hills.js"),
+        import("./ribbon-earthwork.js"),import("./ribbon-furnishings.js"),
       ]):[];
       if(coast)await ensureHarbor();
       const urls=urlsFor(site);
-      if(coast)urls.push(assets+"coastal-trees.glb");
+      if(coast)urls.push(assets+"coastal-trees.glb",assets+(import.meta.env.DEV?"veil-of-light.glb":"ribbon-room-props.glb"));
       const scope=await withModels(urls,containers=>{
-        const nursery=coast?containers.at(-1):undefined;
-        const meshes=placeShowroom(scene,site,coast?containers.slice(0,-1):containers);
+        const meshes=placeShowroom(scene,site,coast?containers.slice(0,-2):containers);
+        const gardenCut=coast?earthwork.shapeEstateGround(meshes):undefined;
         prepareMeshes(meshes,coast);
         if(coast){
           lighting.finishCoastalEstate(meshes,shadows);
-          hillside.buildCoastalHills(world,meshes,nursery);
+          hillside.buildCoastalHills(world,gardenCut.originalHeight,containers.at(-2),gardenCut.retaining);
+          const furnishings=[[],[]];
+          for(const {x,y,z} of hills)furnishings[x<-65?0:1].push(...offsetFurniture(hillsideFurniture,[x,y,z]));
+          interiors.placeRibbonFurniture(world,containers.at(-1),[
+            {name:"Ribbon ridge villas",items:furnishings[0]},
+            {name:"Ribbon lagoon villas",items:furnishings[1]},
+            {name:"Coastal Ribbon Estate",items:estateFurniture},
+          ]);
+          world.coastalTerrain=gardenCut.originalHeight;
           coastPlants=meshes.filter(mesh=>/^Scrub/.test(mesh.material?.name??""));
           nearbyCoast=false;
         }
       });
-      return {...scope,dispose(){scope.dispose();if(coast)coastPlants=[];}};
+      return {...scope,dispose(){scope.dispose();if(coast){coastPlants=[];world.coastalTerrain=undefined;}}};
     }
     if(key==="veil")return withModels([assets+"veil-of-light.glb"],([container])=>{
       container.addAllToScene();

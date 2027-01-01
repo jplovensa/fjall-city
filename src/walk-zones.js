@@ -1,4 +1,5 @@
-import { cityHarborBounds, hillBounds, islandPierBounds } from "./harbor-sites.js";
+import { cityHarborBounds, islandPierBounds } from "./harbor-sites.js";
+import { cliffGardenContains, ribbonRailTriangles } from "./ribbon-walk.js";
 import { bridgeBounds, civicBounds } from "./district-sites.js";
 import { coastalBounds, coastalOrigin } from "./coastal-estate-site.js";
 import { podBounds } from "./drop-pod-site.js";
@@ -10,7 +11,6 @@ const podZone = { bounds: podBounds, siteFloor: true, minHeight: 4.95 };
 const builtZones = {
   "drop-pods":podZone, hall:{bounds:civicBounds,siteFloor:true},
   bridge:{bounds:bridgeBounds,siteFloor:true}, harbor:{bounds:cityHarborBounds,siteFloor:true},
-  "coastal-hills":{bounds:hillBounds,siteFloor:true},
   "coastal-estate":{bounds:[coastalBounds[0],coastalBounds[1],islandPierBounds[2],coastalBounds[3]],detailedWalls:true,origin:coastalOrigin,minHeight:1.8},
 };
 const getZone = id => builtZones[id] ?? zones[id];
@@ -97,12 +97,18 @@ class WalkWalls {
 }
 
 export class WalkZone {
-  constructor(city, id, buffer = null) {
+  constructor(city, id, buffer = null, coastalTerrain) {
+    if(id==="coastal-hills")id="coastal-estate";
     this.city = city;
     const config = getZone(id);
     this.district = id === "drop-pods" ? {floor:city.podFloor,blocks:city.podBlocks} : city.districts[id];
     this.bounds = config.bounds;
     this.pier = id === "coastal-estate" ? city.islandPier : undefined;
+    if(this.pier){
+      this.hillWalls=city.districts["coastal-hills"].blocks;
+      this.ribbonRails=new WalkWalls(Float32Array.from(ribbonRailTriangles));
+      this.coastalTerrain=coastalTerrain;
+    }
     this.detailedWalls = config.detailedWalls;
     this.pool = config.pool;
     this.minHeight = config.minHeight ?? -Infinity;
@@ -122,7 +128,14 @@ export class WalkZone {
     const scene = this.city.walkHeight(x, z, ceiling);
     if (this.siteFloor) return scene;
     const [east,elevation,south] = this.origin;
-    const local = this.floors.height(x-east, south-z, ceiling-elevation);
+    let local = this.floors.height(x-east, south-z, ceiling-elevation);
+    if(local!==null&&this.coastalTerrain&&cliffGardenContains(x,z)){
+      // The authored walk data includes both suites and pre-excavation
+      // ground. Ignore the removed ground layer and retain the actual slabs.
+      const soil=this.coastalTerrain(x,z);
+      if(soil>4.04&&Math.abs(local+elevation-soil)<.024)
+        local=this.floors.height(x-east,south-z,soil-elevation-.025);
+    }
     const model = local === null ? null : local+elevation;
     if (scene === null) return model;
     return model === null ? scene : Math.max(scene, model);
@@ -143,6 +156,8 @@ export class WalkZone {
     if (floor === null || floor < Math.max(this.minHeight, height - down) ||
         (!this.detailedWalls && this.city.blocksWalking(x, floor, z, RADIUS, this.district?.blocks)) ||
         (this.pier && this.city.blocksWalking(x, floor, z, RADIUS, this.pier.blocks)) ||
+        (this.hillWalls && this.city.blocksWalking(x,floor,z,RADIUS,this.hillWalls)) ||
+        this.ribbonRails?.hits(x,-z,floor) ||
         this.walls?.hits(x-this.origin[0], this.origin[2]-z, floor-this.origin[1])) return null;
     return floor;
   }
@@ -161,9 +176,10 @@ export class WalkZone {
   }
 }
 
-export function makeWalkLoader(city, assetRoot) {
+export function makeWalkLoader(city, assetRoot, coastalTerrain) {
   const loaded = new Map();
   return (id) => {
+    if(id==="coastal-hills")id="coastal-estate";
     if (!loaded.has(id)) {
       const promise = usesSiteFloor(id) ? Promise.resolve(new WalkZone(city, id))
         : fetch(assetRoot + "walk/" + id + ".bin" + (id === "veil" ? "?v=furnished-veil" : "?v=furnished-collection"))
@@ -171,7 +187,7 @@ export function makeWalkLoader(city, assetRoot) {
             if (!response.ok) throw new Error("Couldn’t load the walkable area.");
             return response.arrayBuffer();
           })
-          .then((buffer) => new WalkZone(city, id, buffer));
+          .then((buffer) => new WalkZone(city, id, buffer, coastalTerrain));
       loaded.set(id, promise);
       promise.catch(() => loaded.delete(id));
     }

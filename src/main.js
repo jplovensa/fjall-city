@@ -754,7 +754,7 @@ try {
   driver.place(spawn[0], -spawn[1], -2.65, navigation);
   content.place(driver);
   quest.reset(false);
-  const loadZone = makeWalkLoader(navigation, assets);
+  const loadZone = makeWalkLoader(navigation, assets, (x,z)=>world.coastalTerrain?.(x,z));
   updateCrowds = buildCrowds(world, navigation, loadZone);
   world.streetVehicleObstruction=(next,position,offset)=>{
     if (mode!=="play" || !streetDriving || Math.abs(driver.y-position.y+offset)>1.25) return false;
