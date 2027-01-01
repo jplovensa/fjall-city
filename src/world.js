@@ -153,12 +153,12 @@ export async function loadWorld(world, progress) {
   prepareMeshes(city.meshes);
   refineCityMaterials(city.meshes,shadows);
   const cache=makeZoneCache(world);
-  let harborPromise,civicPromise,landscapePromise,buildCoastalHills;
+  let harborPromise,civicPromise,landscapePromise;
   let updateVegetation,coastPlants=[],nearbyCoast=false;
   world.factoryLights=[];
   const ensureHarbor=()=>harborPromise??=Promise.all([import("./harbor.js"),import("./ferry.js")])
     .then(([{buildHarbor},{buildFerry}])=>{
-      buildCoastalHills=buildHarbor(world);
+      buildHarbor(world);
       world.ferry=buildFerry(world);
       shadows?.getShadowMap()?.resetRefreshCounter();
     }).catch(error=>{harborPromise=undefined;throw error;});
@@ -200,14 +200,19 @@ export async function loadWorld(world, progress) {
     if(showroomSites[key]){
       const site=showroomSites[key];
       const coast=key==="coastal-estate";
-      const lighting=coast?await import("./launch-lighting.js"):undefined;
+      const [lighting,hillside]=coast?await Promise.all([
+        import("./launch-lighting.js"),import("./coastal-hills.js"),
+      ]):[];
       if(coast)await ensureHarbor();
-      const scope=await withModels(urlsFor(site),containers=>{
-        const meshes=placeShowroom(scene,site,containers);
+      const urls=urlsFor(site);
+      if(coast)urls.push(assets+"coastal-trees.glb");
+      const scope=await withModels(urls,containers=>{
+        const nursery=coast?containers.at(-1):undefined;
+        const meshes=placeShowroom(scene,site,coast?containers.slice(0,-1):containers);
         prepareMeshes(meshes,coast);
         if(coast){
           lighting.finishCoastalEstate(meshes,shadows);
-          buildCoastalHills();
+          hillside.buildCoastalHills(world,meshes,nursery);
           coastPlants=meshes.filter(mesh=>/^Scrub/.test(mesh.material?.name??""));
           nearbyCoast=false;
         }

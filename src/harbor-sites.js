@@ -112,6 +112,12 @@ export const hillBlocks=[...hills.flatMap(({x,y,z})=>[
   [x+.8,y,z-2.3,x+2.85,y+.62,z-1.13],
   [x+3.88,y,z-4.68,x+5.31,y+.81,z-3.48],
   [x+6.58,y,z-5.73,x+9.49,y+.62,z-4.87],
+  [x-6.08,y,z-.62,x-5.39,y+.99,z+3.00],
+  [x-5.06,y,z-.05,x-3.91,y+.81,z+2.33],
+  [x-3.78,y,z+.15,x-3.14,y+.92,z+.74],
+  [x-3.78,y,z+1.62,x-3.14,y+.92,z+2.22],
+  [x-6.06,y,z-3.43,x-5.34,y+1.07,z-1.04],
+  [x+6.30,y,z+4.47,x+9.03,y+.60,z+5.33],
 ]),...hillLookouts.flatMap(({x,y,z})=>[
   [x+4.69,y,z-1.7,x+4.97,y+3.10,z+3.10],
   [x+3.90,y,z-1.23,x+4.76,y+.56,z+2.47],
@@ -119,11 +125,11 @@ export const hillBlocks=[...hills.flatMap(({x,y,z})=>[
   [x+1.17,y,z+2.84,x+1.29,y+3.10,z+2.96],
 ])];
 export const hillViews=[
-  {label:"Island masterplan",eye:[-14,91,-185],target:[-56,24,-328],desktopOffset:.045,portraitFov:1.52,portraitDistance:1.35,feet:[-46,24.15,-295.9],
-    description:"Eight villas follow the headland, sheltered gardens and lagoon terraces. Walk the contour promenade or explore the garden loop."},
+  {label:"Island masterplan",eye:[-28,79,-171],target:[-50,22,-329],desktopOffset:.045,fov:.81,portraitFov:1.30,portraitDistance:1.65,feet:[-46,24.15,-295.9],
+    description:"Eight villas step from the limestone headland to the lagoon. Follow the promenade past planted courtyards and infinity terraces."},
   {label:"Ridge walk",eye:[-36,27,-293],target:[-92,30,-318],feet:[-46,24.15,-295.9]},
   ...hillLookouts.map(({title,x,y,z,look})=>({label:title,eye:[x,y+1.68,z],target:look,feet:[x,y,z]})),
-  ...hills.map(({x,y,z,title})=>({label:title,eye:[x+19,y+7,z+16],target:[x+4.3,y+1.45,z-1.8],
+  ...hills.map(({x,y,z,title})=>({label:title,eye:[x+19,y+5.3,z+17],target:[x+2.8,y+1.53,z-.25],fov:.79,portraitFov:1.11,portraitDistance:1.24,
     feet:[x+.25,y,z+3.1]})),
 ];
 

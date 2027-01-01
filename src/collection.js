@@ -31,8 +31,8 @@ const roomShots = id => showroomRooms[id].map(room => ({
 const campusShots = id => campus[id].rooms.map(([label, eye, target]) =>
   shot(label,campusPoint(id,eye),campusPoint(id,eye),campusPoint(id,target),.87));
 
-const districtShots = views => views.map(({label,eye,target,description,desktopOffset,portraitFov=1.12,portraitDistance}) => ({
-  ...shot(label,eye,eye,target,.86), portraitFov, portraitDistance, description, desktopOffset,
+const districtShots = views => views.map(({label,eye,target,description,desktopOffset,fov=.86,portraitFov=1.12,portraitDistance}) => ({
+  ...shot(label,eye,eye,target,fov), portraitFov, portraitDistance, description, desktopOffset,
 }));
 
 export const collection = [

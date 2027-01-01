@@ -95,7 +95,7 @@ export function makeFerryTour(ui,world,cityAudio,onExit) {
   for(let i=1;i<points.length;i++) distances.push(distances[i-1]+Vector3.Distance(points[i-1],points[i]));
   const length=distances.at(-1);
   const pose=new Vector3(), forward=new Vector3(), eye=new Vector3(), aim=new Vector3();
-  const look=new Vector3(), ahead=new Vector3(), behind=new Vector3(), reveal=new Vector3(38,12.2,-403);
+  const look=new Vector3(), ahead=new Vector3(), behind=new Vector3(), reveal=new Vector3(18,14.2,-393);
   let ship,wake,foam;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const held=new Set();
