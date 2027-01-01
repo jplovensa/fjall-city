@@ -225,6 +225,30 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
   const chunkList=[...grid.values()];
   chunkList.sort((a,b)=>Math.hypot(a.x-camera.position.x,a.z-camera.position.z)-
     Math.hypot(b.x-camera.position.x,b.z-camera.position.z));
+  const originals = new Set(["city | tree bark"]);
+  for (const mesh of cityMeshes) {
+    const material = mesh.material?.name?.toLowerCase() ?? "";
+    if (/^city \| tree canopy/.test(material) || originals.has(material)) {
+      shadows?.removeShadowCaster(mesh);
+      mesh.setEnabled(false);
+    }
+  }
+
+  const limit = lowDetail ? 60 : 105;
+  function showDetail(chunk) {
+    const { x, z } = camera.position;
+    const distance = Math.hypot(x-chunk.x,z-chunk.z);
+    const detail = distance < limit ? "near" : distance < (lowDetail ? 245 : 400) ? "far" : "hidden";
+    if (detail === chunk.detail) return;
+    for (const mesh of chunk.near) {
+      mesh.setEnabled(detail === "near");
+      if (detail === "near") shadows?.addShadowCaster(mesh);
+      else if (chunk.detail === "near") shadows?.removeShadowCaster(mesh);
+    }
+    for (const mesh of chunk.far) mesh.setEnabled(detail === "far");
+    chunk.detail = detail;
+  }
+
   const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
   let deadline=0;
   for (const chunk of chunkList) {
@@ -251,15 +275,7 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
     chunk.near = create(detail.near, "near");
     chunk.far = create(detail.far, "far");
     chunk.detail = "";
-  }
-
-  const originals = new Set(["city | tree bark"]);
-  for (const mesh of cityMeshes) {
-    const material = mesh.material?.name?.toLowerCase() ?? "";
-    if (/^city \| tree canopy/.test(material) || originals.has(material)) {
-      shadows?.removeShadowCaster(mesh);
-      mesh.setEnabled(false);
-    }
+    showDetail(chunk);
   }
 
   let lastX = Infinity, lastZ = Infinity;
@@ -268,18 +284,6 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
     if (Math.hypot(x - lastX, z - lastZ) < 12) return;
     lastX = x;
     lastZ = z;
-    const limit = lowDetail ? 60 : 105;
-    for (const chunk of grid.values()) {
-      const distance=Math.hypot(x-chunk.x,z-chunk.z);
-      const detail=distance<limit?"near":distance<(lowDetail?245:400)?"far":"hidden";
-      if (detail === chunk.detail) continue;
-      for(const mesh of chunk.near){
-        mesh.setEnabled(detail==="near");
-        if(detail==="near")shadows?.addShadowCaster(mesh);
-        else if(chunk.detail==="near")shadows?.removeShadowCaster(mesh);
-      }
-      chunk.far.forEach((mesh) => mesh.setEnabled(detail === "far"));
-      chunk.detail = detail;
-    }
+    for (const chunk of chunkList) showDetail(chunk);
   };
 }
