@@ -34,7 +34,8 @@ import { showroomSites } from "./showroom-sites.js";
 import { makeZoneCache, ownSceneAssets, stageModels } from "./scene-assets.js";
 import { applyMaps, assetRoot, refineCityMaterials } from "./render-materials.js";
 import { hills } from "./harbor-sites.js";
-import { estateFurniture, hillsideFurniture, offsetFurniture } from "./ribbon-furniture-layout.js";
+import { estateFurniture, offsetFurniture } from "./ribbon-furniture-layout.js";
+import { hillVillaFurniture, hillVillaPlans } from "./hill-villa-plans.js";
 
 export const assets = assetRoot;
 MeshoptCompression.Configuration.decoder.url = assets + "meshopt-decoder.js";
@@ -202,9 +203,9 @@ export async function loadWorld(world, progress) {
     if(showroomSites[key]){
       const site=showroomSites[key];
       const coast=key==="coastal-estate";
-      const [lighting,hillside,earthwork,interiors]=coast?await Promise.all([
+      const [lighting,hillside,earthwork,interiors,villaRooms]=coast?await Promise.all([
         import("./launch-lighting.js"),import("./coastal-hills.js"),
-        import("./ribbon-earthwork.js"),import("./ribbon-furnishings.js"),
+        import("./ribbon-earthwork.js"),import("./ribbon-furnishings.js"),import("./hill-villa-interiors.js"),
       ]):[];
       if(coast)await ensureHarbor();
       const urls=urlsFor(site);
@@ -216,8 +217,12 @@ export async function loadWorld(world, progress) {
         if(coast){
           lighting.finishCoastalEstate(meshes,shadows);
           hillside.buildCoastalHills(world,gardenCut.originalHeight,containers.at(-2),gardenCut.retaining);
+          villaRooms.buildHillInteriors(world,hills);
           const furnishings=[[],[]];
-          for(const {x,y,z} of hills)furnishings[x<-65?0:1].push(...offsetFurniture(hillsideFurniture,[x,y,z]));
+          for(const {x,y,z,style} of hills){
+            const items=hillVillaFurniture(hillVillaPlans[style]);
+            furnishings[x<-65?0:1].push(...offsetFurniture(items,[x,y,z]));
+          }
           interiors.placeRibbonFurniture(world,containers.at(-1),[
             {name:"Ribbon ridge villas",items:furnishings[0]},
             {name:"Ribbon lagoon villas",items:furnishings[1]},

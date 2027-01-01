@@ -1,6 +1,7 @@
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { architecturalModel } from "./architecture-kit.js";
 import { plantCoastalHills } from "./coastal-planting.js";
+import { hillVillaPlans } from "./hill-villa-plans.js";
 import { applyMaps, assetRoot, makePbr, setArchitecturalGlass } from "./render-materials.js";
 import { hills, hillPromenade, hillGardenLoop, hillSpur, hillAccessDecks, hillLookouts,
   hillWalkSurfaces, islandCliffEdge, villaDecks } from "./harbor-sites.js";
@@ -79,27 +80,6 @@ const profiles = {
   grove: { shell:"zinc", span:13.9, edge:8.3, flare:1.06, rise:1.18, curve:t=>Math.sin(Math.PI*t*.83), detail:"screen" },
 };
 
-function upholstery(model, material, point, width, height, depth, shape = .63) {
-  const [x,y,z] = point, rings = [];
-  for (const [elevation, band] of [[-.50,.79],[-.29,1],[.29,1],[.50,.83]]) {
-    rings.push(Array.from({length:16}, (_,i) => {
-      const angle = i * Math.PI / 8, a = Math.cos(angle), b = Math.sin(angle);
-      return [x + Math.sign(a)*Math.abs(a)**shape * width * band / 2, y+height*elevation,
-        z + Math.sign(b)*Math.abs(b)**shape * depth * band / 2];
-    }));
-  }
-  const indices = [];
-  for (let i = 0; i < 16; i++) {
-    const next = (i+1)%16;
-    for (let level = 0; level < 3; level++) {
-      const p = level*16+i, q = level*16+next;
-      indices.push(p,q,p+16,q,q+16,p+16);
-    }
-    if (i > 0 && i < 15) indices.push(48,48+next,48+i,0,i,next);
-  }
-  model.face(material, rings.flat(), indices);
-}
-
 export function buildCoastalHills(world, terrain, nursery, gardenCut) {
   const {scene,shadows,lowDetail} = world;
   const m = architecturalModel(scene,shadows,"Coastal Ribbon hillside residences");
@@ -116,15 +96,17 @@ export function buildCoastalHills(world, terrain, nursery, gardenCut) {
   const wood = texture(p("brushed teak joinery",[.74,.59,.43],.68),"oak",.27,1.36);
   const eaves = texture(p("thermally treated oak soffit",[.57,.44,.33],.75),"oak",.29);
   const recess = p("shadow joints",[.10,.074,.050],.90);
-  const linen = p("oat linen cushions",[.78,.71,.59],.93);
-  const olive = p("sage linen upholstery",[.32,.39,.29],.95);
-  const clay = p("terracotta textiles",[.50,.25,.15],.90);
   const soil = texture(p("dune and roof garden",[.56,.63,.41],.92),"meadow",.44);
   const glass = p("low iron facade glass",[.56,.70,.67],.16);
   setArchitecturalGlass(glass,[.61,.75,.73],.23);
   glass.useAlphaFresnel=false;
   glass.useLinearAlphaFresnel=false;
   glass.environmentIntensity=.91;
+  const frosted=p("frosted bathroom glazing",[.75,.79,.75],.62);
+  setArchitecturalGlass(frosted,[.71,.76,.73],.86);
+  frosted.roughness=.62;
+  frosted.useAlphaFresnel=false;
+  frosted.useLinearAlphaFresnel=false;
   const pool = p("infinity basin water",[.027,.23,.24],.19);
   pool.indexOfRefraction=1.333;
   pool.bumpTexture=new Texture(assetRoot+"water-normal.png",scene);
@@ -133,7 +115,7 @@ export function buildCoastalHills(world, terrain, nursery, gardenCut) {
   const lamps=p("sheltered warm light",[.93,.76,.47],.35);
   lamps.emissiveColor.set(.82,.55,.26);
   lamps.emissiveIntensity=.75;
-  for (const material of [stone,wall,coast,ivory,zinc,eaves,linen,olive,clay,soil]) {
+  for (const material of [stone,wall,coast,ivory,zinc,eaves,soil]) {
     material.backFaceCulling=false;
     material.twoSidedLighting=true;
   }
@@ -260,6 +242,7 @@ export function buildCoastalHills(world, terrain, nursery, gardenCut) {
 
   for (const [index,{x,y,z,title,style}] of hills.entries()) {
     const q=villaDecks[index];
+    const plan=hillVillaPlans[style];
     const profile=profiles[style], roof=profile.shell==="ivory"?ivory:zinc;
     const b=(mat,a,h,d,w,height,depth)=>m.box(mat,x+a,y+h,z+d,w,height,depth);
     const local=([a,h,d])=>[x+a,y+h,z+d];
@@ -276,7 +259,16 @@ export function buildCoastalHills(world, terrain, nursery, gardenCut) {
     // sides share a recessed window corner with an open central entrance.
     b(wall,-6.23,1.55,-.015,.26,3.10,11.53);
     b(ivory,-.1,1.55,-5.71,12.16,3.10,.24);
-    b(wood,-3.73,1.55,5.69,5.20,3.10,.203);
+    if(plan.entryWindow){
+      const [a,c]=plan.entryWindow;
+      for(const [first,last] of [[-6.33,a],[c,-1.13]])
+        b(wood,(first+last)/2,1.55,5.69,last-first,3.10,.203);
+      b(wood,(a+c)/2,.355,5.69,c-a,.71,.203);
+      b(wood,(a+c)/2,2.93,5.69,c-a,.34,.203);
+      sheet(glass,[[a,.72,5.69],[c,.72,5.69],[c,2.755,5.69],[a,2.755,5.69]]);
+      for(const h of [.736,2.735])b(bronze,(a+c)/2,h,5.695,c-a,.049,.077);
+      for(const u of [a,(a+c)/2,c])b(bronze,u,1.728,5.695,.058,2.03,.077);
+    }else b(wood,-3.73,1.55,5.69,5.20,3.10,.203);
     b(wall,4.85,1.55,5.72,2.31,3.10,.24);
     b(eaves,0,2.91,5.70,2.26,.36,.23);
     b(recess,1.94,.43,5.725,1.54,.83,.135);
@@ -285,7 +277,14 @@ export function buildCoastalHills(world, terrain, nursery, gardenCut) {
     sheet(glass,[[1.17,.94,5.704],[3.70,.94,5.704],[3.70,3,5.704],[1.17,3,5.704]]);
     for(const at of [-5.58,-3.68,-1.82,0,1.92,3.77,5.59]) b(bronze,6.018,1.55,at,.105,3.10,.071);
     for(const h of [.065,3.059]) b(bronze,6.018,h,.009,.133,.077,11.26);
-    sheet(glass,[[6.012,.08,-5.57],[6.012,.08,5.57],[6.012,3.055,5.57],[6.012,3.055,-5.57]]);
+    const eastGlazing=(material,from,to)=>sheet(material,
+      [[6.012,.08,from],[6.012,.08,to],[6.012,3.055,to],[6.012,3.055,from]]);
+    if(plan.bathWindow){
+      const [a,b]=plan.bathWindow;
+      eastGlazing(frosted,a,b);
+      eastGlazing(glass,b,5.57);
+      line(bronze,[6.018,.052,b],[6.018,3.08,b],.063);
+    }else eastGlazing(glass,-5.57,5.57);
 
     const roofX=t=>profile.edge+profile.flare*Math.sin(Math.PI*t);
     const roofY=(t,f)=>3.30+(.24+profile.rise*profile.curve(t))*(.43+f*.57);
@@ -361,26 +360,11 @@ export function buildCoastalHills(world, terrain, nursery, gardenCut) {
       }
     }
 
-    // Furniture stays clear of the central route from the entry to the glazing.
-    const soft=index%3===0?clay:olive;
-    // A banquette and sideboard keep the dining furniture away from the door.
-    b(eaves,-5.73,.24,1.18,.62,.48,3.60);
-    upholstery(m,linen,local([-5.72,.51,1.18]),.66,.14,3.58);
-    upholstery(m,soft,local([-5.96,.76,1.18]),.23,.49,3.59);
-    m.cylinder(wood,x-4.50,y+.753,z+1.14,.58,1.19,.064);
-    m.cylinder(bronze,x-4.50,y+.40,z+1.14,.25,.34,.68);
-    b(wood,-5.71,.52,-2.24,.64,.97,2.32);
-    b(stone,-5.69,1.02,-2.24,.71,.079,2.39);
-    for(const d of [-2.88,-2.12,-1.53])
-      m.cylinder(linen,x-5.73,y+1.11,z+d,.095,.095,.15);
-    b(wood,1.46,1.84,-5.538,2.66,1.24,.105);
-    b(linen,1.46,1.84,-5.477,2.51,1.085,.017);
-    b(soft,.89,1.81,-5.46,.79,.73,.015);
-    b(lamps,1.46,2.59,-5.40,1.42,.022,.040);
     b(stone,7.67,.23,4.90,2.72,.44,.86);
     b(soil,7.67,.44,4.90,2.51,.078,.69);
     for(const a of [6.80,7.70,8.52])raisedBeds.push([x+a,y+.49,z+4.90,.49]);
-    m.sign("COASTAL RIBBON ESTATE",title,[],x-3.8,y+1.94,z+5.804,2.21,.41);
+    if(plan.entryWindow)m.sign("COASTAL RIBBON ESTATE",title,[],x+4.85,y+1.94,z+5.846,2.09,.41);
+    else m.sign("COASTAL RIBBON ESTATE",title,[],x-3.8,y+1.94,z+5.804,2.21,.41);
   }
   m.finish();
   plantCoastalHills(world,terrain,nursery,raisedBeds);

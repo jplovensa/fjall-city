@@ -6,22 +6,6 @@ export const ribbonPropIds = {
 
 // Dimensions and angles are in world metres. Each item faces local +Z before
 // placement, so the same oriented footprint can be used by the walk mesh.
-export const hillsideFurniture = [
-  ["rug",-3.48,.012,-3.35,4.28,.016,2.92],
-  ["sofa",-3.35,.013,-4.19,3.18,.82,1.03],
-  ["coffee",-3.30,.013,-2.88,1.62,.45,.79],
-  ["lounge",4.47,.013,-3.54,1.01,.87,.92,-.82],
-  ["side",5.01,.014,-4.58,.53,.48,.54],
-  ["plant",5.16,.014,4.79,.59,1.45,.54],
-  ["console",1.48,.013,-5.31,2.04,.83,.50],
-  ["pendant",-4.28,2.24,1.18,.63,.77,.63],
-  ["cane",-3.46,.013,.44,.53,.86,.57,-Math.PI/2],
-  ["cane",-3.46,.013,1.92,.53,.86,.57,-Math.PI/2],
-  ["lounge",7.01,.012,-5.21,.93,.85,.91,.52],
-  ["lounge",8.84,.012,-5.21,.93,.85,.91,-.48],
-  ["side",7.93,.013,-5.31,.46,.42,.46],
-];
-
 export function furnitureBlocks(items, origin=[0,0,0]) {
   return items.flatMap(([id,a,h,d,width,height,depth,angle=0])=>{
     if(id==="rug"||h>1.62)return [];

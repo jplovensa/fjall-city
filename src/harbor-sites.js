@@ -1,4 +1,4 @@
-import { furnitureBlocks, hillsideFurniture } from "./ribbon-furniture-layout.js";
+import { hillInteriorViews, hillVillaInteriorBlocks, hillVillaPlans } from "./hill-villa-plans.js";
 
 export const cityHarbor = {id:"harbor", title:"Fjäll Harbor", berth:[1.10,0,-189], feet:[-9,3.48,-184]};
 export const islandHarbor = {id:"coastal-estate", title:"Ribbon Pier", berth:[152.8,0,-293], feet:[145,3.36,-294]};
@@ -101,7 +101,7 @@ export const hillAccessDecks=hills.map(({x,y,z})=>deck(x-1.45,x+1.45,z+6.5,z+10.
 export const hillDecks=[...villaDecks,...hillAccessDecks,...[...hillPromenade,...hillGardenLoop].flatMap(hillWalkSurfaces),...hillSpur,
   ...hillLookouts.map(({deck})=>deck)];
 
-export const hillBlocks=[...hills.flatMap(({x,y,z})=>[
+export const hillBlocks=[...hills.flatMap(({x,y,z,style})=>[
   [x-6.35,y,z-5.7,x-6.13,y+3.4,z+5.75],
   [x+5.9,y,z-5.7,x+6.1,y+3.4,z+5.75],
   [x-6.23,y,z-5.8,x+6.03,y+3.4,z-5.6],
@@ -110,11 +110,8 @@ export const hillBlocks=[...hills.flatMap(({x,y,z})=>[
   [x+9.96,y,z-6.5,x+10.15,y+1.2,z+6.5],
   [x+6.03,y,z-6.5,x+10.08,y+1.2,z-6.33],
   [x+6.03,y,z+6.32,x+10.08,y+1.2,z+6.5],
-  [x-6.08,y,z-.62,x-5.39,y+.99,z+3.00],
-  [x-5.06,y,z-.05,x-3.91,y+.81,z+2.33],
-  [x-6.06,y,z-3.43,x-5.34,y+1.07,z-1.04],
   [x+6.30,y,z+4.47,x+9.03,y+.60,z+5.33],
-  ...furnitureBlocks(hillsideFurniture,[x,y,z]),
+  ...hillVillaInteriorBlocks(hillVillaPlans[style],[x,y,z]),
 ]),...hillLookouts.flatMap(({x,y,z})=>[
   [x+4.69,y,z-1.7,x+4.97,y+3.10,z+3.10],
   [x+3.90,y,z-1.23,x+4.76,y+.56,z+2.47],
@@ -122,16 +119,21 @@ export const hillBlocks=[...hills.flatMap(({x,y,z})=>[
   [x+1.17,y,z+2.84,x+1.29,y+3.10,z+2.96],
 ])];
 export const hillViews=[
-  {label:"Island masterplan",eye:[-28,79,-171],target:[-50,22,-329],desktopOffset:.045,fov:.81,portraitFov:1.30,portraitDistance:1.65,feet:[-46,24.15,-295.9],
-    description:"Eight villas step from the limestone headland to the lagoon. Follow the promenade past planted courtyards and infinity terraces."},
-  {label:"Ridge walk",eye:[-36,27,-293],target:[-92,30,-318],feet:[-46,24.15,-295.9]},
-  ...hillLookouts.map(({title,x,y,z,look})=>({label:title,eye:[x,y+1.68,z],target:look,feet:[x,y,z]})),
-  ...hills.map(({x,y,z,title})=>({label:title,eye:[x+19,y+5.3,z+17],target:[x+2.8,y+1.53,z-.25],fov:.79,portraitFov:1.11,portraitDistance:1.24,
-    feet:[x+.25,y,z+3.1]})),
-  ...[0,5].map((index)=>{
-    const {title,x,y,z}=hills[index];
-    return {label:title.replace(" Villa"," living room"),eye:[x+1.91,y+1.67,z+3.65],
-      target:[x-.96,y+1.14,z-2.95],feet:[x+1.91,y,z+3.65],fov:.91,portraitFov:1.06};
+  {label:"Island masterplan",group:"island",eye:[-28,79,-171],target:[-50,22,-329],desktopOffset:.045,fov:.81,portraitFov:1.30,portraitDistance:1.65,feet:[-46,24.15,-295.9],
+    description:"Eight villas step from the limestone headland to the lagoon. Choose a villa to see its floor plan in the walkthrough."},
+  {label:"Ridge walk",group:"island",eye:[-36,27,-293],target:[-92,30,-318],feet:[-46,24.15,-295.9]},
+  ...hillLookouts.map(({title,x,y,z,look})=>({label:title,group:"island",eye:[x,y+1.68,z],target:look,feet:[x,y,z]})),
+  ...hills.flatMap(({x,y,z,title,style})=>{
+    const plan=hillVillaPlans[style];
+    return [
+      {label:"Terrace",group:style,title,eye:[x+19,y+5.3,z+17],target:[x+2.8,y+1.53,z-.25],
+        fov:.79,portraitFov:1.11,portraitDistance:1.24,feet:[x+.07,y,z+7.38],
+        walkLook:[x+.08,y+1.6,z+3.28],description:plan.description},
+      ...hillInteriorViews(plan).map(({label,eye,look,height,description,portraitFov=1.15})=>({
+        label,group:style,title,interior:true,eye:[x+eye[0],y+1.61,z+eye[1]],feet:[x+eye[0],y,z+eye[1]],
+        target:[x+look[0],y+height,z+look[1]],fov:.91,portraitFov,description:description??plan.description,
+      })),
+    ];
   }),
 ];
 

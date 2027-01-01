@@ -1,5 +1,6 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { coastalGroundPattern, surveyCoastalGround } from "./coastal-ground.js";
+import { hills } from "./harbor-sites.js";
 import { cliffGardenContains, cliffGardenPlanes, ribbonWalk, ribbonOverlooks } from "./ribbon-walk.js";
 
 // The uphill side of the Cliff Suites was buried in the imported ground
@@ -33,6 +34,11 @@ function maskedScrub([x,y,z]){
     clearedPaths.some(([a,b,c,d])=>x>a-.48&&x<c+.48&&z>b-.48&&z<d+.48);
 }
 
+// The SketchUp landscape includes palms planted before the hillside
+// buildings were placed. Leave a full crown's clearance around their shells.
+const villaPlantingClearance=([x,y,z])=>hills.some(villa=>
+  x>villa.x-7.75&&x<villa.x+10.9&&Math.abs(z-villa.z)<7.95&&Math.abs(y-villa.y)<7.4);
+
 const removeOldBed=([x,y,z])=>x>-38.75&&x<-36.47&&z>-453.54&&z<-450.37&&y>14.77&&y<16.08;
 
 export function shapeEstateGround(meshes){
@@ -42,8 +48,9 @@ export function shapeEstateGround(meshes){
     const material=mesh.material?.name??"";
     const ground=coastalGroundPattern.test(material);
     const scrub=/^Scrub/.test(material);
+    const palm=/^Palm/.test(material);
     const bed=/^(Natural teak|Linen|Sage textile|Cane)$/.test(material);
-    if(!ground&&!scrub&&!bed)continue;
+    if(!ground&&!scrub&&!palm&&!bed)continue;
     const positions=mesh.getVerticesData("position"),normals=mesh.getVerticesData("normal"),indices=mesh.getIndices();
     if(!positions||!indices)continue;
     const matrix=mesh.computeWorldMatrix(true);
@@ -57,7 +64,9 @@ export function shapeEstateGround(meshes){
       for(let i=0;i<indices.length;i+=3){
         const verts=[points[indices[i]],points[indices[i+1]],points[indices[i+2]]];
         const middle=verts[0].map((v,k)=>(v+verts[1][k]+verts[2][k])/3);
-        if(scrub?maskedScrub(middle):removeOldBed(middle))continue;
+        if(scrub||palm){
+          if(villaPlantingClearance(middle)||(scrub&&maskedScrub(middle)))continue;
+        }else if(removeOldBed(middle))continue;
         out.push(indices[i],indices[i+1],indices[i+2]);
       }
       if(out.length!==indices.length)mesh.setIndices(out);

@@ -1,4 +1,4 @@
-import { harborViews, hillViews } from "./harbor-sites.js";
+import { harborViews, hills, hillViews } from "./harbor-sites.js";
 import { makeFerryTour } from "./ferry.js";
 import { bridgeViews, civicViews } from "./district-sites.js";
 import { coastalPoint, coastalViews } from "./coastal-estate-site.js";
@@ -31,8 +31,8 @@ const roomShots = id => showroomRooms[id].map(room => ({
 const campusShots = id => campus[id].rooms.map(([label, eye, target]) =>
   shot(label,campusPoint(id,eye),campusPoint(id,eye),campusPoint(id,target),.87));
 
-const districtShots = views => views.map(({label,eye,target,description,desktopOffset,fov=.86,portraitFov=1.12,portraitDistance}) => ({
-  ...shot(label,eye,eye,target,fov), portraitFov, portraitDistance, description, desktopOffset,
+const districtShots = views => views.map(({label,eye,target,description,desktopOffset,fov=.86,portraitFov=1.12,portraitDistance,group,title,interior}) => ({
+  ...shot(label,eye,eye,target,fov), portraitFov, portraitDistance, description, desktopOffset, group, title, interior,
 }));
 
 export const collection = [
@@ -53,7 +53,7 @@ export const collection = [
   },
   {
     id:"coastal-hills",title:"Coastal Hills Villas",category:"Coastal Ribbon Estate",
-    description:"Explore eight villas across the headland, garden loop and lagoon terraces. Follow the promenade between the two coastal overlooks.",
+    description:"Choose a villa to explore its living room, kitchen, bedroom and bathroom. The promenade connects all eight villas.",
     views:districtShots(hillViews),
   },
   {
@@ -177,7 +177,14 @@ export function makeCollectionTour(ui, world, actions) {
   const siteButtons = new Map(collection.map((place) => [place.id, makeButton(place.title, () => show(place.id))]));
   ui["site-list"].append(...siteButtons.values());
   const villa = ui["villa-select"];
-  villa.addEventListener("change", () => show("solara", selection.views.findIndex(entry => entry.group === villa.value)));
+  const villaOptions={
+    solara:[...villa.options].map(({text,value})=>[text,value]),
+    "coastal-hills":[["Promenade and viewpoints","island"],...hills.map(({title,style})=>[title,style])],
+  };
+  villa.addEventListener("change", () => {
+    const index=selection.views.findIndex(entry=>entry.group===villa.value);
+    if(index>=0)show(selection.id,index);
+  });
 
   const podMenu = ui["pod-select"];
   const finishMenu = ui["pod-finish"];
@@ -214,7 +221,8 @@ export function makeCollectionTour(ui, world, actions) {
 
   function show(id = selection.id, index = id==="factory"?2:0, isJob = false, walk = isJob) {
     const next = collection.find((entry) => entry.id === id);
-    if (!next) return;
+    if (!next?.views[index]) return;
+    const entry=next.views[index];
     finishDemo = undefined;
     if(ferry.active()) ferry.close();
     exhibit.close();
@@ -229,8 +237,8 @@ export function makeCollectionTour(ui, world, actions) {
     ui["tour-description"].hidden = false;
     ui["focus-view"].hidden = isJob || !["harbor","coastal-estate","coastal-hills","drop-pods","bridge","factory"].includes(id);
     if(id!==selection.id) focus(false);
-    ui.tour.dataset.closeup=String((id==="drop-pods"&&next.views[index].label!=="Veranda")||(id==="bridge"&&index===2));
-    world.setSheltered((id==="drop-pods"&&next.views[index].label!=="Veranda") || id==="factory"&&index!==0
+    ui.tour.dataset.closeup=String(Boolean(entry.interior)||(id==="drop-pods"&&entry.label!=="Veranda")||(id==="bridge"&&index===2));
+    world.setSheltered(Boolean(entry.interior)||(id==="drop-pods"&&entry.label!=="Veranda") || id==="factory"&&index!==0
       || id==="coastal-estate"&&index>=4&&index<8);
     ui["factory-actions"].hidden = id !== "factory";
     ui["lab-actions"].hidden = id !== "lab";
@@ -243,9 +251,16 @@ export function makeCollectionTour(ui, world, actions) {
     ui["mobile-board"].hidden = id!=="harbor" && !(id==="coastal-estate" && index===dockIndex);
     ui["bridge-actions"].hidden = id !== "bridge" || index !== 2;
     if (ui["bridge-actions"].hidden) setBridgeDisplay(false);
-    const selectedGroup = next.views[index].group;
-    villa.hidden = id !== "solara";
-    if (id === "solara") villa.value = selectedGroup;
+    const selectedGroup = entry.group;
+    villa.hidden = !villaOptions[id];
+    if(!villa.hidden){
+      if(villa.dataset.site!==id){
+        villa.replaceChildren(...villaOptions[id].map(([label,value])=>new Option(label,value)));
+        villa.setAttribute("aria-label",id==="solara"?"Solara Tide villa type":"Choose a hillside villa");
+        villa.dataset.site=id;
+      }
+      villa.value=selectedGroup;
+    }
     ui["pod-controls"].hidden = id !== "drop-pods";
     if (id === "drop-pods") {
       const pod = pods.find(item => item.id === selectedGroup);
@@ -257,7 +272,7 @@ export function makeCollectionTour(ui, world, actions) {
     selection = next;
     view = index;
     const selected = selection.views[view];
-    ui["tour-title"].textContent = selection.title;
+    ui["tour-title"].textContent = selected.title ?? selection.title;
     ui["tour-type"].textContent = selection.category;
     ui["tour-copy"].textContent = selected.description ?? selection.description;
     for (const [key, button] of siteButtons) button.setAttribute("aria-pressed", String(key === id));
