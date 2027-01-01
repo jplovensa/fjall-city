@@ -1,3 +1,5 @@
+import { addVehicleDent } from "./vehicle-dents.js";
+
 const wrap = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 const carSamples = [-1.23,0,1.23];
@@ -24,24 +26,32 @@ export class Driver {
     this.onRoad = true;
     this.lateralX = this.lateralZ = this.yawKick = 0;
     this.damage = 0;
+    this.dents = new Map();
+    this.hitPoint = null;
+    this.spinTime = 0;
   }
 
   step(dt, input, navigation, tuning, street = false) {
     this.impact = 0;
     this.impactKind = "";
+    this.hitPoint = null;
     const offRoad=street && !this.onRoad;
     const priorSpeed = this.speed;
     const priorYaw = this.yaw;
     const damping = Math.exp(-dt*(offRoad?4.8:3.4));
     this.lateralX*=damping;
     this.lateralZ*=damping;
-    this.yawKick*=Math.exp(-dt*5);
+    this.spinTime=Math.max(0,this.spinTime-dt);
+    const spinning=this.spinTime>0;
+    this.yawKick*=Math.exp(-dt*(spinning?1.70:5));
     const drivePower=street ? Math.max(0,1-this.damage*.67) : 1;
     const moving = Math.abs(this.speed);
     const steering = input.left - input.right;
     const reverse = this.speed < -.2;
     this.steer += (steering - this.steer) * Math.min(1, dt * (street ? 12 : 9));
-    if (street && this.disabled) this.speed=Math.abs(this.speed)<.12 ? 0 : this.speed*Math.exp(-2.5*dt);
+    if (street && (this.disabled || spinning)) {
+      this.speed=Math.abs(this.speed)<.12 ? 0 : this.speed*Math.exp(-(spinning?1.95:2.5)*dt);
+    }
     else {
       if (input.forward) this.speed+=(reverse?17:tuning.acceleration*(offRoad?.54:street?.78:1))*input.forward*drivePower*dt;
       if (input.back) this.speed-=(this.speed>.3?17:3.6*drivePower)*input.back*dt;
@@ -53,8 +63,8 @@ export class Driver {
     if (moving < .1 && !input.forward && !input.back) this.speed = 0;
 
     const turnRate = (input.brake ? 1.6 : 1.20) / (1 + moving / (street ? 16 : 35));
-    this.yaw = wrap(this.yaw + (this.steer * Math.min(moving / 2.4, 1) * turnRate * (reverse ? -1 : 1) + this.yawKick) * dt);
-    const grip = input.brake && moving > 4 ? 1.6 : offRoad ? tuning.grip*.59 : tuning.grip;
+    this.yaw = wrap(this.yaw + (this.steer * Math.min(moving / 2.4, 1) * turnRate * (reverse ? -1 : 1) * (spinning?.23:1) + this.yawKick) * dt);
+    const grip = spinning ? .83 : input.brake && moving > 4 ? 1.6 : offRoad ? tuning.grip*.59 : tuning.grip;
     this.travelYaw = wrap(this.travelYaw + wrap(this.yaw - this.travelYaw) * Math.min(grip * dt, 1));
     const vx=Math.sin(this.travelYaw)*this.speed+this.lateralX;
     const vz=Math.cos(this.travelYaw)*this.speed+this.lateralZ;
@@ -89,7 +99,7 @@ export class Driver {
       }
       const rebound=this.impact>2.1 ? -.23*incoming : 0;
       this.setVelocity(slideX*.76+nx*rebound,slideZ*.76+nz*rebound);
-      if (this.impact>2.1) this.jolt(this.impact,nx,nz,axle,priorSpeed);
+      if (this.impact>2.1) this.jolt(this.impact,nx,nz,axle,priorSpeed,true);
       return 0;
     }
     this.x = x;
@@ -116,6 +126,7 @@ export class Driver {
   takeDamage() {
     if (this.impactKind==="terrain" || this.impact<=4.2) return;
     this.damage=this.impact>=14.5 ? 1 : clamp(this.damage+(this.impact-4.1)*.062,0,1);
+    if (this.hitPoint) addVehicleDent(this.dents,this.hitPoint,this.impact);
   }
 
   setVelocity(vx,vz) {
@@ -125,9 +136,17 @@ export class Driver {
     this.lateralZ=clamp(vz-this.speed*cos,-9,9);
   }
 
-  jolt(force,nx,nz,offset,priorSpeed) {
-    const arm=offset*(Math.cos(this.yaw)*nx-Math.sin(this.yaw)*nz);
-    this.yawKick=clamp(this.yawKick+force*arm*.11,-1.9,1.9);
+  jolt(force,nx,nz,offset,priorSpeed,primary) {
+    const sin=Math.sin(this.yaw),cos=Math.cos(this.yaw);
+    const localX=-(cos*nx-sin*nz),localZ=-(sin*nx+cos*nz);
+    if (primary) this.hitPoint={localX,localZ,axle:offset};
+    // The side of a nose impact or the end of a side impact determines its torque.
+    const arm=-offset*localX+(Math.abs(localZ)>.63 ? localX*.27 : 0);
+    if (force>7.2 && Math.abs(arm)>.34) {
+      const impulse=clamp(force*arm*.56,-5.7,5.7);
+      this.yawKick=clamp(this.yawKick+impulse,-6.5,6.5);
+      this.spinTime=Math.max(this.spinTime,Math.min(1.05,.56+force*.023));
+    } else this.yawKick=clamp(this.yawKick+force*arm*.11,-1.9,1.9);
     this.pitch=Math.sign(priorSpeed)*Math.min(.11,force*.011);
     this.roll=clamp(arm*force*.012,-.14,.14);
   }
@@ -169,12 +188,13 @@ export class Driver {
       this.y=height;
     }
     if (approach>.8) {
-      if (approach>this.impact) {
+      const primary=approach>this.impact;
+      if (primary) {
         this.impact=approach;
         this.impactKind="vehicle";
       }
       const impulse=approach*.66;
-      this.jolt(approach,nx,nz,axle,this.speed);
+      this.jolt(approach,nx,nz,axle,this.speed,primary);
       this.setVelocity(vx+nx*impulse,vz+nz*impulse);
     }
     return Math.max(0,approach);

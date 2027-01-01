@@ -1,5 +1,5 @@
 // Use the existing driving route and collision surface for lightweight solo traffic.
-export function makeStreetTraffic(navigation, content, route) {
+export function makeStreetTraffic(navigation, content, route, onReaction=()=>{}) {
   const points = route.flat().filter((point, index, all) => index === 0
     || point[0] !== all[index - 1][0] || point[1] !== all[index - 1][1]);
   const legs = [];
@@ -15,24 +15,38 @@ export function makeStreetTraffic(navigation, content, route) {
   const cars = [
     { kind: "touring", along: 42, direction: 1, cruise: 7.5 },
     { kind: "gt", along: distance * .62, direction: -1, cruise: 8.4 },
-  ].map(car => ({ ...car, speed: 0, yaw: 0, ready: false, hold: 0, deflection: 0, roll: 0 }));
+  ].map(car => ({ ...car, speed: 0, yaw: 0, ready: false, hold: 0, deflection: 0, roll: 0, lastReaction: -8 }));
+
+  let time=0;
+  const clearAt=(x,z)=>cars.every(car=>!car.ready || Math.hypot(car.x-x,car.z-z)>5.4);
+  function schedule(car,line,delay) {
+    if (time-car.lastReaction<5.5 || car.reaction) return;
+    car.lastReaction=time;
+    car.reaction={line,at:time+delay};
+  }
 
   function clear() {
     for (const car of cars) {
       car.mesh?.dispose();
       car.mesh = undefined;
+      car.reaction=undefined;
     }
   }
 
-  function frame(dt, player, active) {
+  function frame(dt, player, active, reacts=true) {
     if (!active) {
       clear();
       return;
     }
+    time+=dt;
     for (const car of cars) {
       const gap = car.ready ? Math.hypot(car.x - player.x, car.z - player.z) : Infinity;
       const sameLevel = !car.ready || Math.abs(car.y - player.y) < 1.4;
       const facingPlayer = (player.x - car.x) * Math.sin(car.yaw) + (player.z - car.z) * Math.cos(car.yaw);
+      if (car.reaction && time>=car.reaction.at) {
+        if (reacts && gap<28 && sameLevel) onReaction(car,car.reaction.line);
+        car.reaction=undefined;
+      }
       car.hold=Math.max(0,car.hold-dt);
       car.roll*=Math.exp(-dt*4.3);
       if (gap>4.6 || !sameLevel) car.deflection*=Math.exp(-dt*1.9);
@@ -73,13 +87,26 @@ export function makeStreetTraffic(navigation, content, route) {
 
   return {
     clear,
+    clearAt,
     frame,
+    reactToHorn(player) {
+      for (const car of cars) {
+        if (!car.ready || Math.abs(car.y-player.y)>1.3) continue;
+        const dx=car.x-player.x,dz=car.z-player.z;
+        const gap=Math.hypot(dx,dz);
+        if (gap<9 && dx*Math.sin(player.yaw)+dz*Math.cos(player.yaw)>gap*.63 && car.speed<4) {
+          schedule(car,"Easy on the horn!",.36);
+          return;
+        }
+      }
+    },
     collide(player) {
       for (const car of cars) {
         if (!car.ready) continue;
         const force=player.collide(car,navigation);
         if (force<2.3) continue;
-        car.hold=.7+Math.min(2,force*.13);
+        car.hold=.7+Math.min(2.4,force*.16);
+        if (force>4) schedule(car,force>9 ? "Hey! Pull over!" : "Watch the bumper!",.40);
         car.speed*=.17;
         const dx=car.x-player.x,dz=car.z-player.z;
         const direction=Math.sign(Math.cos(car.yaw)*dx-Math.sin(car.yaw)*dz);

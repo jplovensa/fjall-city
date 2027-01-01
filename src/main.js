@@ -1,3 +1,4 @@
+import { makeTowTruck } from "./roadside-tow.js";
 import { placeCityTrees } from "./tree-placements.js";
 import { makeCityAudio } from "./city-audio.js";
 import { makeMultiplayer } from "./street-multiplayer.js";
@@ -10,7 +11,7 @@ import { makeOpening } from "./opening.js";
 import { makeJoystick } from "./joystick.js";
 import { Driver, vehicles } from "./driver.js";
 import { Minimap } from "./minimap.js";
-import { CityNavigation } from "./navigation.js";
+import { CityNavigation, selectRepairPoint } from "./navigation.js";
 import { makeWalkLoader } from "./walk-zones.js";
 import { SolarRun, spawn } from "./quest.js";
 import { assets, loadWorld, makeWorld } from "./world.js";
@@ -54,7 +55,7 @@ let previousWalkYaw=0,renderWalkYaw=0;
 let accumulator = 0;
 let lastFrame, lastMenuRender=0;
 let paused = false;
-let recovery = null;
+let recovery = null, tow, towTruck, trafficFeedbackUntil=0;
 document.body.dataset.view = mode;
 
 const opening=makeOpening(ui,showMenu);
@@ -72,7 +73,11 @@ function setMode(next) {
   ui["jobs-link"].hidden = mode !== "tour" && mode !== "play";
   ui["ferry-link"].hidden = mode === "intro";
   ui["city-sound"].hidden = mode !== "play" && mode !== "tour";
-  if (mode !== "play") ui["street-feedback"].hidden = true;
+  if (mode !== "play") {
+    ui["street-feedback"].hidden=true;
+    ui["traffic-reaction"].hidden=true;
+    closeTow();
+  }
 }
 
 function hideDriving() {
@@ -145,11 +150,13 @@ function placeAt(point, toward) {
   driving = true;
   updateTouchMode();
   resetMotion();
+  content.applyDents(driver.dents);
   content.place(driver);
   updateCamera(1, true);
 }
 
 function begin(active) {
+  closeTow();
   vehicle = document.querySelector('input[name="vehicle"]:checked').value;
   content.setVehicle(vehicle);
   ui["vehicle-name"].textContent = vehicles[vehicle].label;
@@ -190,14 +197,88 @@ function begin(active) {
   updateHud();
 }
 
+function closeTow() {
+  tow=undefined;
+  towTruck?.hide();
+  ui["tow-status"].hidden=true;
+  ui["tow-transition"].hidden=true;
+  ui.reset.disabled=false;
+}
+
 function recover() {
-  if (mode !== "play" || paused) return;
-  placeAt(...recovery);
+  if (mode !== "play" || paused || tow) return;
+  if (streetDriving && driver.damage>0) {
+    const stop=selectRepairPoint(minimap.route,navigation,driver,
+      (x,z)=>multiplayer.clearAt(x,z) && traffic.clearAt(x,z));
+    if (stop) {
+      keys.clear();
+      driveStick.reset();
+      tow={...stop,elapsed:0,transferred:false,damage:driver.damage,dents:driver.dents};
+      ui["tow-stage"].textContent="Tow truck dispatched";
+      ui["tow-progress"].value=0;
+      ui["tow-status"].hidden=false;
+      ui["traffic-reaction"].hidden=true;
+      ui["street-feedback"].hidden=true;
+      ui.reset.disabled=true;
+      return;
+    }
+  }
+  repairAt(...recovery);
+}
+
+function repairAt(point,toward) {
+  placeAt(point,toward);
+  keys.clear();
+  driveStick.reset();
   nextImpact=0;
   impactShake=0;
   ui["street-feedback"].hidden=true;
   setCockpit(cockpit);
   updateHud();
+}
+
+function advanceTow(dt) {
+  const time=tow.elapsed+=dt;
+  ui["tow-progress"].value=Math.min(1,time/3.8);
+  if (time>=1.2 && time<2.1 && !reduceMotion.matches) {
+    ui["tow-transition"].hidden=false;
+    ui["tow-transition"].style.opacity=String(Math.min(1,Math.max(0,
+      time<1.6 ? (time-1.2)/.40 : (2.1-time)/.50)));
+  } else ui["tow-transition"].hidden=true;
+  if (time>=1.58 && !tow.transferred) {
+    tow.transferred=true;
+    if (!towTruck) towTruck=makeTowTruck(world.scene);
+    // Reposition at the nearest clear roadside stop and retain damage until the repair is complete.
+    placeAt(tow.point,tow.toward);
+    driver.dents=tow.dents;
+    driver.damage=tow.damage;
+    content.applyDents(driver.dents);
+    setCockpit(false);
+    ui["tow-stage"].textContent="At the roadside. Repairing the car…";
+  }
+  if (tow.transferred) {
+    const y=navigation.roadHeight(tow.x,tow.z);
+    towTruck.show(tow.x,y,tow.z,tow.yaw,time);
+    const {camera}=world;
+    const sin=Math.sin(tow.yaw),cos=Math.cos(tow.yaw);
+    const lastDent=[...tow.dents.values()].at(-1);
+    const side=Math.sign(lastDent?.x)||1;
+    const end=lastDent?.z<0 ? -1 : 1;
+    cameraGoal.set(driver.x+sin*end*3.0+cos*side*3.3,driver.y+2.04,
+      driver.z+cos*end*3.0-sin*side*3.3);
+    target.set(driver.x+sin*.75,driver.y+.74,driver.z+cos*.75);
+    const blend=reduceMotion.matches?1:1-Math.exp(-dt*5);
+    Vector3.LerpToRef(camera.position,cameraGoal,blend,camera.position);
+    Vector3.LerpToRef(aim,target,blend,aim);
+    camera.setTarget(aim);
+    world.recenterLight(camera.position.x,camera.position.y,camera.position.z);
+  }
+  if (time>=3.8) {
+    const {point,toward}=tow;
+    closeTow();
+    repairAt(point,toward);
+    streetFeedback("Repaired · Ready to drive");
+  }
 }
 
 function setCockpit(active) {
@@ -230,11 +311,12 @@ function streetFeedback(message) {
 
 function streetHorn() {
   const now = performance.now();
-  if (now < nextHorn || mode !== "play" || !driving || !streetDriving || paused) return;
+  if (now < nextHorn || mode !== "play" || !driving || !streetDriving || paused || tow) return;
   nextHorn = now + 600;
   cityAudio.unlock();
   cityAudio.cue(vehicle);
   multiplayer.horn();
+  if (!multiplayer.connected) traffic.reactToHorn(driver);
   if (world.crowdWave?.(driver)) streetFeedback("A visitor waved back");
 }
 
@@ -286,7 +368,7 @@ function end() {
 }
 
 function interact() {
-  if (mode !== "play" || paused) return;
+  if (mode !== "play" || paused || tow) return;
   if (streetDriving && !ui["street-arrive"].hidden) {
     ui["street-arrive"].click();
     return;
@@ -398,8 +480,9 @@ function updateHud() {
   ui.drift.querySelector("strong").textContent = String(Math.floor(driftScore));
   const damage=ui["vehicle-damage"];
   damage.hidden=!streetDriving || driver.damage===0;
+  ui.reset.firstChild.nodeValue=streetDriving && driver.damage>0 ? "Tow & repair " : "Recover ";
   if (!damage.hidden) {
-    const label=driver.disabled ? "Disabled · Recover" : Math.round(driver.damage*100)+"% damage";
+    const label=driver.disabled ? "Disabled · Tow & repair" : Math.round(driver.damage*100)+"% damage";
     if (damage.textContent!==label) damage.textContent=label;
   }
   if (streetDriving) street.frame(x,z,driving ? driver.yaw : walkYaw,driving ? driver.speed : 0);
@@ -425,6 +508,7 @@ function simulate(dt) {
       if (driver.impact > 2.1 && now >= nextImpact) {
         nextImpact = now + 620;
         driver.takeDamage();
+        if (driver.hitPoint) content.applyDents(driver.dents);
         impactShake = Math.min(.24, driver.impact*.015);
         const kind=driver.impactKind;
         cityAudio.cue(kind==="tree" ? "trunk" : driver.impact>8 && kind!=="terrain" ? "crash" : "bump",
@@ -432,7 +516,7 @@ function simulate(dt) {
         if (driver.impact > 4.2) {
           const collision=kind==="tree" ? "Tree impact" : kind==="structure" ? "Structure hit"
             : kind==="vehicle" ? "Car contact" : "Terrain edge";
-          streetFeedback(collision + (driver.disabled ? " · Vehicle disabled" : " · Recover to reset"));
+          streetFeedback(collision + (driver.disabled ? " · Vehicle disabled" : " · Tow & repair"));
         }
       }
     }
@@ -463,9 +547,12 @@ function frame() {
   visualTime+=dt;
   impactShake *= Math.exp(-dt * 8);
   if (!ui["street-feedback"].hidden && now >= feedbackUntil) ui["street-feedback"].hidden = true;
+  if (!ui["traffic-reaction"].hidden && now>=trafficFeedbackUntil) ui["traffic-reaction"].hidden=true;
   content.updateWater(visualTime);
   world.updateLight(dt);
-  if(mode==="play"&&!paused&&!street.openMap&&!multiplayer.isOpen){
+  if (mode==="play" && tow) {
+    if (!paused) advanceTow(dt);
+  } else if(mode==="play"&&!paused&&!street.openMap&&!multiplayer.isOpen){
     accumulator+=dt;
     while(accumulator>=simulationStep&&mode==="play"){
       captureMotion();
@@ -491,10 +578,10 @@ function frame() {
   }
 
   if (mode==="play" && streetDriving) {
-    if (!paused && !street.openMap && !multiplayer.isOpen) traffic.frame(dt,driver,!multiplayer.connected);
+    if (!paused && !street.openMap && !multiplayer.isOpen) traffic.frame(dt,driver,!multiplayer.connected,!tow);
     multiplayer.frame(dt,driver,vehicle);
   }
-  if (mode === "play" && streetDriving && driving && !paused && !street.openMap && !multiplayer.isOpen) {
+  if (mode === "play" && streetDriving && driving && !paused && !tow && !street.openMap && !multiplayer.isOpen) {
     const slip = Math.abs(Math.atan2(Math.sin(driver.yaw - driver.travelYaw), Math.cos(driver.yaw - driver.travelYaw)));
     cityAudio.frame(vehicle, driver.speed, driver.disabled ? 0 : input.forward*(1-driver.damage), Math.min(1, slip * Math.abs(driver.speed) * .24), !driver.onRoad);
   } else if (mode !== "tour" || ui["ferry-panel"].hidden) cityAudio.frame();
@@ -548,8 +635,8 @@ function connectControls() {
   });
   ui.start.addEventListener("click", () => paused ? pause() : begin(true));
   ui.roam.addEventListener("click", () => begin(false));
-  ui["street-nav"].addEventListener("click", () => { if (!paused) street.open(); });
-  ui["street-online"].addEventListener("click", () => { if (!paused) multiplayer.open(); });
+  ui["street-nav"].addEventListener("click", () => { if (!paused && !tow) street.open(); });
+  ui["street-online"].addEventListener("click", () => { if (!paused && !tow) multiplayer.open(); });
   ui.view.addEventListener("click", nextCamera);
   ui["street-local-horn"].addEventListener("click", streetHorn);
   ui.reset.addEventListener("click", recover);
@@ -562,7 +649,7 @@ function connectControls() {
       showMenu();
       return;
     }
-    if (mode !== "play" || street.openMap || multiplayer.isOpen) return;
+    if (mode !== "play" || tow || street.openMap || multiplayer.isOpen) return;
     if (event.code === "KeyM" && streetDriving && !paused && !event.repeat) {
       street.open();
       return;
@@ -615,7 +702,18 @@ try {
   world.trees=placeCityTrees(result[5]);
   navigation = new CityNavigation(result[1],result[4],world.trees);
   minimap = new Minimap(ui.map, result[2], result[3]);
-  traffic = makeStreetTraffic(navigation,content,result[3]);
+  traffic = makeStreetTraffic(navigation,content,result[3],(car,line)=>{
+    if (tow) return;
+    const dx=car.x-driver.x,dz=car.z-driver.z;
+    const distance=Math.hypot(dx,dz);
+    if (distance>=40) return;
+    const pan=(dx*Math.cos(driver.yaw)-dz*Math.sin(driver.yaw))/Math.max(1,distance);
+    cityAudio.cue("driver-honk",{volume:.80*(1-distance/48),pan});
+    const notice=ui["traffic-reaction"];
+    notice.textContent=line;
+    notice.hidden=false;
+    trafficFeedbackUntil=performance.now()+2200;
+  });
   const clearDriveInput=()=>{
     keys.clear();
     driveStick.reset();

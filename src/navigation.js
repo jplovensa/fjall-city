@@ -212,3 +212,33 @@ function shapeContact(wall,x,z,normal=false) {
   if (closest===east) return {nx:1,nz:0};
   return {nx:0,nz:closest===south?-1:1};
 }
+
+export function selectRepairPoint(route,navigation,car,isFree) {
+  const truckOffset=6.75;
+  let nearest, best=Infinity;
+  for (const leg of route) {
+    for (let i=0;i+1<leg.length;i++) {
+      const point=leg[i], toward=leg[i+1], [x,north]=point;
+      const range=Math.hypot(x-car.x,north+car.z);
+      if (range>=best) continue;
+      const yaw=Math.atan2(toward[0]-x,north-toward[1]);
+      const dx=Math.sin(yaw),dz=Math.cos(yaw);
+      const floor=navigation.roadHeight(x,-north);
+      if (floor===null || !isFree(x,-north) || navigation.vehicleBlocked(x,floor,-north,yaw)) continue;
+      let clear=true;
+      for (const distance of [3,5,truckOffset,truckOffset+2.8]) {
+        const a=x+dx*distance,b=-north+dz*distance;
+        const height=navigation.roadHeight(a,b);
+        if (height===null || Math.abs(height-floor)>1.15 || !isFree(a,b) || navigation.vehicleBlocked(a,height,b,yaw)) {
+          clear=false;
+          break;
+        }
+      }
+      if (clear) {
+        nearest={point,toward,yaw,x:x+dx*truckOffset,z:-north+dz*truckOffset};
+        best=range;
+      }
+    }
+  }
+  return nearest;
+}

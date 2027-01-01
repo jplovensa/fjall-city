@@ -333,6 +333,13 @@
         <div class="street-places" id="street-places" aria-label="Destinations"></div>
       </div>
     </dialog>
+    <p id="traffic-reaction" class="panel" role="status" hidden></p>
+    <div id="tow-transition" aria-hidden="true" hidden></div>
+    <section id="tow-status" class="panel" role="status" aria-live="polite" hidden>
+      <p class="kicker">Fjäll roadside assistance</p>
+      <p id="tow-stage"></p>
+      <progress id="tow-progress" max="1" aria-label="Tow and repair progress"></progress>
+    </section>
     <p id="street-feedback" class="panel" role="status" hidden></p>
     <div id="street-peer-labels" class="street-peer-labels" aria-hidden="true"></div>
     <aside id="street-interactions" class="panel street-interactions" aria-label="Room interactions" hidden>

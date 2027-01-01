@@ -247,6 +247,9 @@ export function makeMultiplayer(ui, world, content, stopInput, street, cityAudio
         car.collide({x,y:y-.08,z,yaw:rendered.rotation.y,speed:state.speed},navigation);
       }
     },
+    clearAt(x,z) {
+      return [...peers.values()].every(({state})=>Math.hypot(x-state.x,z-state.z)>5.4);
+    },
     get isOpen() { return dialog.open; },
     get connected() { return connected(); },
     frame(dt, car, vehicle) {

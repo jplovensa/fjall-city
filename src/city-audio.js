@@ -80,9 +80,9 @@ export function makeCityAudio(button) {
     const mix = context.createStereoPanner();
     mix.pan.value = Math.max(-1, Math.min(1, pan));
     mix.connect(master);
-    const length = ferry ? .87 : kind === "crash" ? .32 : bump ? .14 : .23;
+    const length = ferry ? .87 : kind === "crash" ? .32 : kind === "driver-honk" ? .46 : bump ? .14 : .23;
     const impactTones = kind === "crash" ? [72,193,437] : kind === "trunk" ? [97,249] : [78,113];
-    const tones = ferry ? [127,173,255] : bump ? impactTones : touring ? [353,437] : [435,526];
+    const tones = ferry ? [127,173,255] : bump ? impactTones : kind==="driver-honk" ? [307,386,612] : touring ? [353,437] : [435,526];
     for (const [index, frequency] of tones.entries()) {
       const oscillator = context.createOscillator();
       const gain = context.createGain();
