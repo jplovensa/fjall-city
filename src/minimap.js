@@ -56,7 +56,7 @@ export class Minimap {
     return [this.canvas.width * (x + 252) / 484, this.canvas.height * (177 - y) / 402];
   }
 
-  draw(x, z, yaw, quest) {
+  draw(x, z, yaw, quest, street, places = []) {
     const ctx = this.context;
     ctx.drawImage(this.background, 0, 0);
     if (quest.current) {
@@ -72,6 +72,28 @@ export class Minimap {
       ctx.fillStyle = "#d0ec9e";
       ctx.beginPath();
       ctx.arc(...this.project(...quest.current.point), 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (street?.route.length) {
+      ctx.beginPath();
+      for (const point of street.route) ctx.lineTo(...this.project(...point));
+      ctx.strokeStyle = "#101c18";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = "#e0c685";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+    for (const {point} of places) {
+      ctx.fillStyle = "#dce8d7";
+      ctx.beginPath();
+      ctx.arc(...this.project(...point), 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (street?.destination) {
+      ctx.fillStyle = "#e0c685";
+      ctx.beginPath();
+      ctx.arc(...this.project(...street.destination), 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.save();

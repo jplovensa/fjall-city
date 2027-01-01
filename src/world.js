@@ -324,6 +324,30 @@ export async function loadWorld(world, progress) {
     mesh.receiveShadows = Boolean(shadows);
     if (!world.lowDetail) shadows.addShadowCaster(mesh);
   }
+  const peerPieces = car.meshes.filter(mesh => mesh.getTotalVertices() && (
+    /^(Sculpted body|Roof|Glasshouse|Front light|Tail light|Tyre(?:\.|$)|Wheel barrel)/.test(mesh.name)));
+  const peerPaints = new Map();
+
+  function makePeerCar(kind) {
+    const chassis = new TransformNode("Remote vehicle", scene);
+    if (!peerPaints.has(kind) && paint instanceof PBRMaterial) {
+      const remotePaint=paint.clone("Remote "+kind+" paint");
+      remotePaint.albedoColor.set(...vehicles[kind].colour);
+      peerPaints.set(kind,remotePaint);
+    }
+    const inverse=root.computeWorldMatrix(true).clone().invert();
+    for (const mesh of peerPieces) {
+      const relative=mesh.computeWorldMatrix(true).multiply(inverse);
+      const copy=mesh.clone("Remote "+mesh.name,chassis,true);
+      copy.rotationQuaternion=new Quaternion();
+      relative.decompose(copy.scaling,copy.rotationQuaternion,copy.position);
+      copy.isVisible=true;
+      copy.isPickable=false;
+      if (mesh.material===paint) copy.material=peerPaints.get(kind);
+    }
+    return chassis;
+  }
+
   const gateMaterial = new StandardMaterial("Waypoint material", scene);
   gateMaterial.disableLighting = true;
   gateMaterial.emissiveColor = new Color3(.66, .92, .38);
@@ -340,7 +364,7 @@ export async function loadWorld(world, progress) {
   gate.setEnabled(false);
 
   return {
-    root, gate,
+    root, gate, makePeerCar,
     updateVegetation() {
       updateVegetation?.();
       const cam=world.camera.position;
@@ -357,7 +381,7 @@ export async function loadWorld(world, progress) {
     setVehicle,
     place(driver) {
       root.position.set(driver.x, driver.y + .08, driver.z);
-      root.rotation.y = driver.yaw;
+      root.rotation.set(driver.pitch ?? 0, driver.yaw, driver.roll ?? 0);
       for (const wheel of wheels) {
         wheel.rotation.x = driver.spin;
         if (wheel.name.includes("Front")) wheel.rotation.y = driver.steer * .28;

@@ -127,3 +127,21 @@ zones stream on selection or when driving nearby, and exhibit assets load on
 entry. Meshes, textures and animation data from departed detail zones are
 released through a bounded cache. Mobile and low-memory GPUs start with a
 lower render pixel budget.
+
+## Street Drive and shared rooms
+
+Open Street Drive from the main menu or use `?drive=street`. **M** opens the
+destination map, **C** switches cameras, and **H** sounds the horn in a room.
+Touch controls are available from the same screen.
+
+For local multiplayer, run `npm ci` and `npm ci --prefix server`, then run
+`npm run dev` and `npm start --prefix server` in separate terminals. Open the
+local Vite URL in two sessions, select Multiplayer, and join the same room code.
+
+The room server is a single Node process with in-memory rooms for up to 12 drivers.
+It exposes `/health` and accepts WebSockets at `/room/<CODE>`. The supplied
+Render blueprint can deploy the server. Set `public/assets/street-rooms.json`
+to the resulting `wss://` origin for the next Pages deployment, or set
+`VITE_FJALL_ROOM_URL` at build time. Set `ALLOWED_ORIGINS` on the server if
+using a different game origin. Use a single server instance so clients in the
+same room share state.

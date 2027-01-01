@@ -1,3 +1,5 @@
+import { makeMultiplayer } from "./street-multiplayer.js";
+import { makeStreetDrive } from "./street-drive.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { makeCollectionTour } from "./collection.js";
 import { makeGuidedTour } from "./guided-tour.js";
@@ -26,7 +28,9 @@ const target = new Vector3();
 const cameraGoal = new Vector3();
 const aim = new Vector3();
 const input = { forward: false, back: false, left: false, right: false, brake: false };
-let navigation, world, content, minimap, collectionTour, guidedTour, updateCrowds;
+let navigation, world, content, minimap, collectionTour, guidedTour, updateCrowds, street, multiplayer;
+let streetDriving = false;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let mode = "menu";
 let vehicle = "gt";
 let driving = true;
@@ -38,7 +42,7 @@ let previousPrompt = "";
 let visualTime = 0;
 let hudTime = 0;
 const simulationStep=1/60;
-const vehicleFields=["x","y","z","yaw","speed","steer","spin"];
+const vehicleFields=["x","y","z","yaw","speed","steer","spin","pitch","roll"];
 const previousVehicle={},renderVehicle={};
 const previousPlayer=new Vector3(),renderPlayer=new Vector3();
 let previousWalkYaw=0,renderWalkYaw=0;
@@ -65,6 +69,12 @@ function setMode(next) {
 }
 
 function hideDriving() {
+  if (streetDriving) {
+    streetDriving = false;
+    street.stop();
+    multiplayer.stop();
+    delete document.body.dataset.streetDrive;
+  }
   for (const name of ["view", "reset", "pause", "hud", "game-controls", "mission"]) ui[name].hidden = true;
   paused = false;
   keys.clear();
@@ -136,10 +146,19 @@ function begin(active) {
   content.setVehicle(vehicle);
   ui["vehicle-name"].textContent = vehicles[vehicle].label;
   quest.reset(active);
+  if (streetDriving) {
+    street.stop();
+    multiplayer.stop();
+  }
+  streetDriving = !active;
+  if (streetDriving) {
+    document.body.dataset.streetDrive = "";
+    street.start();
+  } else delete document.body.dataset.streetDrive;
   recovery = [spawn, minimap.route[0][1]];
   setMode("play");
   paused = false;
-  world.camera.fov = .89;
+  world.camera.fov = streetDriving ? .95 : .89;
   content.root.setEnabled(true);
   ui["collection-link"].hidden = false;
   ui.tour.hidden = true;
@@ -170,14 +189,14 @@ function recover() {
 function setCockpit(active) {
   cockpit = active;
   content.setCockpit(driving && cockpit && mode === "play");
-  ui.view.firstChild.nodeValue = cockpit ? "Chase view " : "Cockpit ";
+  ui.view.firstChild.nodeValue = cockpit ? "Chase view " : streetDriving ? "Driver view " : "Cockpit ";
   ui.view.setAttribute("aria-pressed", String(cockpit));
   ui.view.hidden = !driving || paused || mode !== "play";
   if (mode === "play") {resetMotion();updateCamera(1,true);}
 }
 
 function modal(title, description, action) {
-  ui["launch-kicker"].textContent = quest.active ? "The Solar Run" : "Free drive";
+  ui["launch-kicker"].textContent = quest.active ? "The Solar Run" : "Street Drive";
   ui["launch-title"].textContent = title;
   ui["launch-copy"].textContent = description;
   ui.start.textContent = action;
@@ -199,7 +218,7 @@ function pause() {
   keys.clear();
   driveStick.reset();
   ui.pause.setAttribute("aria-label", paused ? "Resume game" : "Pause game");
-  if (paused) modal("Paused", "The mission clock is stopped.", "Resume");
+  if (paused) modal("Paused", streetDriving ? "Your drive is paused." : "The mission clock is stopped.", "Resume");
   else {
     ui.launch.hidden = true;
     ui["game-controls"].hidden = false;
@@ -225,6 +244,10 @@ function end() {
 
 function interact() {
   if (mode !== "play" || paused) return;
+  if (streetDriving && !ui["street-arrive"].hidden) {
+    ui["street-arrive"].click();
+    return;
+  }
   const x = driving ? driver.x : player.x;
   const z = driving ? driver.z : player.z;
   const waypoint = quest.current;
@@ -278,10 +301,10 @@ function updateCamera(dt, snap = false) {
     if (cockpit) {
       cameraGoal.set(car.x + Math.cos(yaw) * -.37, car.y + 1.29, car.z - Math.sin(yaw) * -.37);
       target.copyFrom(cameraGoal).addInPlace(facing.scale(70));
-      target.y -= 3.5;
+      target.y -= streetDriving ? 2.4 + (reduceMotion.matches ? 0 : car.pitch * 21) : 3.5;
     } else {
-      const distance = 6.5 + Math.max(0, car.speed) * .055;
-      cameraGoal.set(car.x - facing.x * distance, car.y + 3.25, car.z - facing.z * distance);
+      const distance = (streetDriving ? 5.5 : 6.5) + Math.max(0, car.speed) * .055;
+      cameraGoal.set(car.x - facing.x * distance, car.y + (streetDriving ? 2.61 : 3.25), car.z - facing.z * distance);
       const slope = navigation.walkHeight(cameraGoal.x, cameraGoal.z);
       if (slope !== null) cameraGoal.y = Math.max(cameraGoal.y, slope + 1.7);
       target.set(car.x + facing.x * 5.8, car.y + 1.0, car.z + facing.z * 5.8);
@@ -324,7 +347,8 @@ function updateHud() {
   ui.readout.hidden = !driving;
   ui.speed.textContent = String(Math.round(Math.abs(driver.speed) * 3.6)).padStart(2, "0");
   ui.drift.querySelector("strong").textContent = String(Math.floor(driftScore));
-  minimap.draw(x, z, driving ? driver.yaw : walkYaw, quest);
+  if (streetDriving) street.frame(x,z,driving ? driver.yaw : walkYaw,driving ? driver.speed : 0);
+  minimap.draw(x, z, driving ? driver.yaw : walkYaw, quest, streetDriving ? street.view : undefined);
   const canInteract = waypoint?.interact && distance < 7 && Math.abs(driver.speed) < 2;
   const nearCar = !driving && Math.hypot(player.x - driver.x, player.z - driver.z) < 3.1;
   setPrompt(canInteract ? "E / USE · " + waypoint.title : nearCar ? "E / USE · Enter vehicle" : "");
@@ -336,7 +360,7 @@ function simulate(dt) {
   input.left = keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : Math.max(0, -driveStick.x);
   input.right = keys.has("KeyD") || keys.has("ArrowRight") ? 1 : Math.max(0, driveStick.x);
   input.brake = keys.has("Space");
-  if (driving) driftScore += driver.step(dt, input, navigation, vehicles[vehicle]);
+  if (driving) driftScore += driver.step(dt, input, navigation, vehicles[vehicle], streetDriving);
   else walk(dt);
   quest.update(dt, driving ? driver.x : player.x, driving ? driver.z : player.z, driving);
   if (quest.status === "failed") end();
@@ -364,7 +388,7 @@ function frame() {
   visualTime+=dt;
   content.updateWater(visualTime);
   world.updateLight(dt);
-  if(mode==="play"&&!paused){
+  if(mode==="play"&&!paused&&!street.openMap&&!multiplayer.isOpen){
     accumulator+=dt;
     while(accumulator>=simulationStep&&mode==="play"){
       captureMotion();
@@ -389,6 +413,7 @@ function frame() {
     collectionTour.renderTour(dt,Math.min(elapsed,.30));
   }
 
+  if (mode==="play" && streetDriving) multiplayer.frame(dt,driver,vehicle);
   world.updateZoneStreaming(dt,mode==="play"&&!paused);
   if(!inMotion&&now-lastMenuRender<32)return;
   lastMenuRender=now;
@@ -438,6 +463,8 @@ function connectControls() {
   });
   ui.start.addEventListener("click", () => paused ? pause() : begin(true));
   ui.roam.addEventListener("click", () => begin(false));
+  ui["street-nav"].addEventListener("click", () => { if (!paused) street.open(); });
+  ui["street-online"].addEventListener("click", () => { if (!paused) multiplayer.open(); });
   ui.view.addEventListener("click", () => setCockpit(!cockpit));
   ui.reset.addEventListener("click", recover);
   ui.pause.addEventListener("click", pause);
@@ -447,7 +474,11 @@ function connectControls() {
       showMenu();
       return;
     }
-    if (mode !== "play") return;
+    if (mode !== "play" || street.openMap || multiplayer.isOpen) return;
+    if (event.code === "KeyM" && streetDriving && !paused && !event.repeat) {
+      street.open();
+      return;
+    }
     if (blockedKeys.has(event.code) && !paused && !event.target.closest("button")) event.preventDefault();
     if (event.repeat) return;
     if (event.code === "Escape") { pause(); return; }
@@ -456,6 +487,7 @@ function connectControls() {
     if (event.code === "KeyE") interact();
     if (event.code === "KeyC" && driving) setCockpit(!cockpit);
     if (event.code === "KeyR") recover();
+    if (event.code === "KeyH" && streetDriving) multiplayer.horn();
   });
   window.addEventListener("keyup", (event) => keys.delete(event.code));
   window.addEventListener("blur", () => keys.clear());
@@ -492,6 +524,23 @@ try {
   [content] = result;
   navigation = new CityNavigation(result[1]);
   minimap = new Minimap(ui.map, result[2], result[3]);
+  const clearDriveInput=()=>{
+    keys.clear();
+    driveStick.reset();
+    accumulator=0;
+    resetMotion();
+  };
+  street = makeStreetDrive(ui,world,result[2],navigation,clearDriveInput,showTour);
+  multiplayer = makeMultiplayer(ui,world,content,clearDriveInput,street,players=>{
+    if (!driving || Math.hypot(driver.x-spawn[0],driver.z+spawn[1])>2) return;
+    const exitRoad=minimap.route[0];
+    const freeSlot=exitRoad.slice(0,10).findIndex(([x,north])=>
+      players.every(peer=>Math.hypot(peer.x-x,peer.z+north)>5.2));
+    if (freeSlot>0) {
+      placeAt(exitRoad[freeSlot],exitRoad[freeSlot+1]);
+      updateHud();
+    }
+  });
   content.setVehicle(vehicle);
   driver.place(spawn[0], -spawn[1], -2.65, navigation);
   content.place(driver);
@@ -533,6 +582,10 @@ try {
       showTour("lab");
       collectionTour.openMaterial(labLink);
     } else if (labLink === "visit") showTour("lab");
+    else if (params.get("drive") === "street") {
+      begin(false);
+      if (params.has("room")) multiplayer.open(params.get("room"));
+    }
     else if(opening.shouldAutoplay())playIntro(true);
     else showMenu();
   }

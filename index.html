@@ -291,7 +291,7 @@
         <button id="materials-link" type="button" disabled>Visit Materials Lab</button>
         <button id="jobs-open" type="button" disabled>Play building jobs</button>
         <button id="start" type="button" hidden>Start The Solar Run</button>
-        <button id="roam" type="button" hidden>Free drive</button>
+        <button id="roam" type="button" hidden>Street Drive</button>
       </div>
       <button id="replay-intro" class="text-button" type="button" hidden>Replay opening</button>
       <p id="load" class="load" role="status">Loading Fjäll City…</p>
@@ -305,6 +305,58 @@
       </div>
       <button id="objective-toggle" type="button" aria-label="Mission details" aria-expanded="false" aria-controls="mission-details">Details</button>
     </section>
+    <section id="street-summary" class="panel street-summary" aria-label="Street Drive route" hidden>
+      <div>
+        <p class="kicker">Street Drive</p>
+        <p id="street-progress"></p>
+      </div>
+      <button id="street-nav" type="button" aria-haspopup="dialog" aria-controls="street-map-dialog" hidden>Map <kbd>M</kbd></button>
+      <button id="street-online" type="button" aria-haspopup="dialog" aria-controls="street-room">Multiplayer</button>
+      <button id="street-clear" type="button" aria-label="Clear route" hidden>Clear</button>
+      <button id="street-arrive" class="primary" type="button" hidden>Visit destination</button>
+    </section>
+    <dialog id="street-map-dialog" class="panel street-map-dialog" aria-labelledby="street-map-title">
+      <header>
+        <h2 id="street-map-title">Where to?</h2>
+        <button id="street-close" type="button" autofocus>Back to drive</button>
+      </header>
+      <p id="street-message" role="status"></p>
+      <div class="street-directory">
+        <div class="street-atlas">
+          <canvas id="street-map" width="560" height="462" aria-label="Map of Fjäll City with your location and route"></canvas>
+        </div>
+        <div class="street-places" id="street-places" aria-label="Destinations"></div>
+      </div>
+    </dialog>
+    <div id="street-peer-labels" class="street-peer-labels" aria-hidden="true"></div>
+    <aside id="street-interactions" class="panel street-interactions" aria-label="Room interactions" hidden>
+      <span id="street-player-count"></span>
+      <div>
+        <button id="street-horn" type="button" title="Honk (H)">Horn</button>
+        <button id="street-wave" type="button">Wave</button>
+        <button id="street-convoy" type="button" hidden>Share route</button>
+      </div>
+      <p id="street-event" role="status"></p>
+      <button id="street-follow" type="button" hidden>Follow route</button>
+    </aside>
+    <dialog id="street-room" class="panel street-room" aria-labelledby="street-room-title">
+      <form id="street-room-form">
+        <header>
+          <h2 id="street-room-title">Drive together</h2>
+          <button id="street-room-close" type="button">Back</button>
+        </header>
+        <label>Nickname <input id="street-name" maxlength="20" autocomplete="off" placeholder="Guest driver"></label>
+        <label>Room code <input id="street-code" maxlength="12" pattern="[A-Za-z0-9]{3,12}" value="COAST" autocomplete="off" required></label>
+        <p id="street-room-status" role="status"></p>
+        <div class="street-room-actions">
+          <button class="primary" id="street-join" type="submit">Join room</button>
+          <button id="street-new-room" type="button">New room code</button>
+          <button id="street-invite" type="button" hidden>Copy invite</button>
+          <button id="street-leave" type="button" hidden>Leave room</button>
+        </div>
+        <input id="street-invite-link" aria-label="Room invite link" readonly hidden>
+      </form>
+    </dialog>
     <section id="hud" hidden aria-label="Driving instruments">
       <div class="map-panel">
         <canvas id="map" width="360" height="288" aria-label="Minimap of the city and current waypoint"></canvas>
