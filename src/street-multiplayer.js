@@ -1,3 +1,4 @@
+import { addVehicleDent } from "./vehicle-dents.js";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { assetRoot } from "./render-materials.js";
 import { streetPlaces } from "./street-route.js";
@@ -61,7 +62,14 @@ export function makeMultiplayer(ui, world, content, stopInput, street, cityAudio
       if (state.id===self) continue;
       present.add(state.id);
       const driver=peers.get(state.id);
-      if (driver) driver.state=state;
+      if (driver) {
+        if (driver.dents && (state.vehicle!==driver.state.vehicle ||
+            Math.hypot(state.x-driver.state.x,state.z-driver.state.z)>13)) {
+          driver.dents.clear();
+          driver.car?.vehicleBody?.apply(driver.dents);
+        }
+        driver.state=state;
+      }
       else peers.set(state.id,{state});
     }
     for (const id of peers.keys()) if (!present.has(id)) forget(id);
@@ -238,13 +246,18 @@ export function makeMultiplayer(ui, world, content, stopInput, street, cityAudio
       for (const peer of peers.values()) {
         const rendered=peer.car;
         const state=peer.state;
-        if (!rendered?.isEnabled()) {
-          car.collide(state,navigation);
-          continue;
-        }
-        const { x,y,z }=rendered.position;
-        if (Math.abs(car.x-x)>4.6 || Math.abs(car.z-z)>4.6) continue;
-        car.collide({x,y:y-.08,z,yaw:rendered.rotation.y,speed:state.speed},navigation);
+        const position=rendered?.isEnabled() ? rendered.position : state;
+        if (Math.abs(car.x-position.x)>4.6 || Math.abs(car.z-position.z)>4.6) continue;
+        const pose=rendered?.isEnabled()
+          ? {x:position.x,y:position.y-.08,z:position.z,yaw:rendered.rotation.y,speed:state.speed} : state;
+        car.collide(pose,navigation,(hit,force)=>{
+          const now=performance.now();
+          if (force<=4.2 || now-(peer.lastDent??-Infinity)<500) return;
+          peer.lastDent=now;
+          peer.dents??=new Map();
+          addVehicleDent(peer.dents,hit,force);
+          rendered?.vehicleBody?.apply(peer.dents);
+        });
       }
     },
     clearAt(x,z) {
@@ -284,6 +297,7 @@ export function makeMultiplayer(ui, world, content, stopInput, street, cityAudio
         if (!driver.car || driver.kind!==state.vehicle) {
           driver.car?.dispose();
           driver.car=content.makePeerCar(state.vehicle);
+          if (driver.dents?.size) driver.car.vehicleBody?.apply(driver.dents);
           driver.car.position.set(state.x,state.y+.08,state.z);
           driver.car.rotation.y=state.yaw;
           driver.kind=state.vehicle;

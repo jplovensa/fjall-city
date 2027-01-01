@@ -702,18 +702,18 @@ try {
   world.trees=placeCityTrees(result[5]);
   navigation = new CityNavigation(result[1],result[4],world.trees);
   minimap = new Minimap(ui.map, result[2], result[3]);
-  traffic = makeStreetTraffic(navigation,content,result[3],(car,line)=>{
+  traffic = makeStreetTraffic(navigation,content,result[3],(car,line,honk=true)=>{
     if (tow) return;
     const dx=car.x-driver.x,dz=car.z-driver.z;
     const distance=Math.hypot(dx,dz);
     if (distance>=40) return;
     const pan=(dx*Math.cos(driver.yaw)-dz*Math.sin(driver.yaw))/Math.max(1,distance);
-    cityAudio.cue("driver-honk",{volume:.80*(1-distance/48),pan});
+    if (honk) cityAudio.cue("driver-honk",{volume:.80*(1-distance/48),pan});
     const notice=ui["traffic-reaction"];
     notice.textContent=line;
     notice.hidden=false;
     trafficFeedbackUntil=performance.now()+2200;
-  });
+  },stop=>world.createRoadsideDriver(stop));
   const clearDriveInput=()=>{
     keys.clear();
     driveStick.reset();

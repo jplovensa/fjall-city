@@ -7,7 +7,7 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { assetRoot } from "./render-materials.js";
 import { crowdSites, placeCrowdActor } from "./crowd-sites.js";
-import { createCrowdMotion } from "./crowd-motion.js";
+import { createCrowdMotion, createRoadsideMotion } from "./crowd-motion.js";
 
 const wardrobe = {
   maya: { height: 1.67, clothing: /full-length top/i,
@@ -49,6 +49,7 @@ export function buildCrowds(world, city, loadZone) {
   const localForward = Vector3.Forward(scene.useRightHandedSystem);
   const cameraAt = new Vector3();
   const models = new Map(), finishes = new Map();
+  let roadsideLease=0;
   const contactMaterial = lowDetail ? makeContactMaterial(scene) : null;
   const sites = crowdSites.map(site => ({ ...site, pending: false }));
   const population = [];
@@ -94,7 +95,7 @@ export function buildCrowds(world, city, loadZone) {
     return finishes.get(key);
   }
 
-  function instantiate(actor) {
+  function instantiate(actor, roadside = false) {
     const { model, container, id, point, heights, phase } = actor;
     const outfit = wardrobe[model];
     const root = new TransformNode(id, scene);
@@ -121,8 +122,14 @@ export function buildCrowds(world, city, loadZone) {
       contact.isPickable = false;
     }
     Object.assign(actor, { root, copy, contact, offset, clock: 0, nextGreeting: 0 });
-    actor.motion = createCrowdMotion(actor, copy.animationGroups);
-    actor.motion.pose(0, false);
+    if (roadside) {
+      actor.pose=createRoadsideMotion(actor,copy.animationGroups);
+      root.setEnabled(false);
+      contact?.setEnabled(false);
+    } else {
+      actor.motion = createCrowdMotion(actor, copy.animationGroups);
+      actor.motion.pose(0, false);
+    }
   }
 
   async function loadSite(site) {
@@ -168,19 +175,51 @@ export function buildCrowds(world, city, loadZone) {
     }
     site.actors=undefined;
     site.pending=false;
-    for(const model of possibleModels){
-      if(sites.some(other=>other.pending&&other.cast.some(actor=>actor.model===model)))continue;
-      const pending=models.get(model);
-      models.delete(model);
-      pending?.then(container=>{
-        const prefixes=new Set(container.materials.map(mat=>String(mat.uniqueId)));
-        for(const [key,material] of finishes){
-          if(prefixes.has(key.split(":")[0])){material.dispose(false,false);finishes.delete(key);}
-        }
-        container.dispose();
-      }).catch(()=>{});
-    }
+    for(const model of possibleModels) disposeUnusedModel(model);
   }
+
+  function disposeUnusedModel(model) {
+    if (model==="sam" && roadsideLease) return;
+    if (sites.some(site=>site.pending && site.cast.some(actor=>actor.model===model))) return;
+    const pending=models.get(model);
+    models.delete(model);
+    pending?.then(container=>{
+      const prefixes=new Set(container.materials.map(mat=>String(mat.uniqueId)));
+      for(const [key,material] of finishes){
+        if(prefixes.has(key.split(":")[0])){material.dispose(false,false);finishes.delete(key);}
+      }
+      container.dispose();
+    }).catch(()=>{});
+  }
+
+  world.createRoadsideDriver=async(stop)=>{
+    roadsideLease++;
+    try {
+      const container=await modelFor("sam");
+      const actor={model:"sam",container,id:"Traffic driver on foot",phase:.48,look:2,
+        point:[stop.x,stop.y,stop.z],heights:[stop.y],yaw:stop.yaw};
+      instantiate(actor,true);
+      return {
+        pose(state){
+          actor.pose(state);
+          actor.contact?.setEnabled(state.visible);
+          actor.contact?.position.set(state.x,state.y+.016,state.z);
+        },
+        dispose(){
+          for(const mesh of actor.root.getChildMeshes()) shadows?.removeShadowCaster(mesh);
+          actor.copy.dispose();
+          actor.root.dispose();
+          actor.contact?.dispose();
+          roadsideLease--;
+          disposeUnusedModel("sam");
+        },
+      };
+    } catch(error) {
+      roadsideLease--;
+      disposeUnusedModel("sam");
+      throw error;
+    }
+  };
 
   world.crowdContact = () => {
     camera.getDirectionToRef(localForward,cameraAt);

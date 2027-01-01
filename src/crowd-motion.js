@@ -249,3 +249,74 @@ export function createCrowdMotion(actor, groups) {
   }
   return { pose, canGreet: Boolean(greet) };
 }
+
+// Pose the existing MakeHuman rig for the short car-exit sequence.
+export function createRoadsideMotion(actor,groups) {
+  const {root,offset}=actor;
+  const idle=idleSampler(groups);
+  const joint=name=>idle.joints.get(name);
+  idle.apply(.12);
+  const pelvis=joint("pelvis"),torso=joint("spine_03"),head=joint("head");
+  const legs=["l","r"].map(side=>{
+    const upper=joint("thigh_"+side),lower=joint("calf_"+side),foot=joint("foot_"+side);
+    if (!upper || !lower || !foot) return null;
+    return {upper,lower,foot,rest:foot.position.clone(),
+      endpoint:Vector3.TransformCoordinates(position(foot),lower.computeWorldMatrix(true).clone().invert())};
+  });
+  const arms=["l","r"].map(side=>({
+    upper:joint("upperarm_"+side),lower:joint("lowerarm_"+side),hand:joint("hand_"+side),
+  }));
+
+  return state=>{
+    idle.apply((.12+state.clock*.13)%1);
+    root.setEnabled(state.visible);
+    if (!state.visible) return;
+    root.position.set(state.x,state.y+offset,state.z);
+    root.rotation.y=state.yaw;
+    const forward=new Vector3(Math.sin(state.yaw),0,Math.cos(state.yaw));
+    const right=new Vector3(forward.z,0,-forward.x);
+    if (pelvis) {
+      const shift=right.scale(.021*Math.sin(state.gait)*state.effort)
+        .add(up.scale(-state.crouch-.023*state.effort+.014*Math.cos(state.gait*2)*state.effort));
+      pelvis.position.addInPlace(Vector3.TransformNormal(shift,pelvis.parent.computeWorldMatrix(true).clone().invert()));
+    }
+    if (torso) {
+      rotateWorld(torso,Quaternion.RotationAxis(right,state.crouch*.42+.06*state.gesture));
+      rotateWorld(torso,Quaternion.RotationAxis(up,.11*Math.sin(state.gait)*state.effort-.13*state.gesture));
+    }
+
+    for (const [i,leg] of legs.entries()) {
+      if (!leg) continue;
+      leg.foot.position.copyFrom(leg.rest);
+      const phase=state.gait+i*Math.PI;
+      const stride=.235*Math.cos(phase)*state.effort*(state.reverses?-1:1);
+      const lift=.068*Math.max(0,Math.sin(phase))*state.effort;
+      const target=position(leg.foot).add(forward.scale(stride+state.crouch*.55))
+        .add(up.scale(lift+state.crouch*.18));
+      const tip=node=>Vector3.TransformCoordinates(leg.endpoint,node.computeWorldMatrix(true));
+      const reached=solveLimb(leg.upper,leg.lower,tip,target,forward.add(right.scale(i?.08:-.08)));
+      leg.foot.position.copyFrom(Vector3.TransformCoordinates(reached,leg.foot.parent.computeWorldMatrix(true).clone().invert()));
+    }
+
+    for (const [i,arm] of arms.entries()) {
+      if (!arm.upper || !arm.lower || !arm.hand) continue;
+      const side=i?1:-1;
+      const gesture=state.gesture*(i?1:.66);
+      const brace=state.crouch*.46;
+      rotateWorld(arm.upper,Quaternion.RotationAxis(right,.25*Math.cos(state.gait+i*Math.PI)*state.effort));
+      if (gesture+brace<.015) continue;
+      const shoulder=position(arm.upper),rest=position(arm.hand);
+      const lift=.08+.045*Math.sin(state.clock*8+i*.8)*gesture;
+      const open=shoulder.add(right.scale(side*.40)).add(forward.scale(.27)).add(up.scale(-.28+lift));
+      const braceTarget=shoulder.add(right.scale(side*.28)).add(forward.scale(.27)).add(up.scale(-.38));
+      const target=Vector3.Lerp(rest,gesture>brace?open:braceTarget,Math.min(1,gesture+brace));
+      solveLimb(arm.upper,arm.lower,()=>position(arm.hand),target,right.scale(side*.58).subtract(up));
+    }
+
+    if (head) {
+      const turn=clamp(state.head,-.8,.8)*.37;
+      rotateWorld(head,Quaternion.RotationAxis(up,turn+.14*Math.sin(state.clock*12)*state.gesture));
+      rotateWorld(head,Quaternion.RotationAxis(right,.12*state.crouch+.073*Math.sin(state.clock*9)*state.gesture));
+    }
+  };
+}

@@ -1,5 +1,4 @@
-import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
-import { dentPoint } from "./vehicle-dents.js";
+import { makeVehicleBody } from "./vehicle-body.js";
 import { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
@@ -333,51 +332,24 @@ export async function loadWorld(world, progress) {
     if (!world.lowDetail) shadows.addShadowCaster(mesh);
   }
   const peerPieces = car.meshes.filter(mesh => mesh.getTotalVertices() && (
-    /^(Sculpted body|Roof|Glasshouse|Front light|Tail light|Tyre(?:\.|$)|Wheel barrel)/.test(mesh.name)));
+    /^(Sculpted body|Roof|Glasshouse|Front light|Tail light|Front intake|Rear diffuser|Tyre(?:\.|$)|Wheel barrel)/.test(mesh.name)));
   const peerPaints = new Map();
   const carInverse=root.computeWorldMatrix(true).clone().invert();
   const templates=peerPieces.map(mesh=>({
     mesh, pose:mesh.computeWorldMatrix(true).multiply(carInverse),
   }));
 
+  const isTrim=name=>/^(Front intake|Rear diffuser|Front light|Tail light)/.test(name);
   const body=nodes.find(node=>node.name==="Sculpted body");
-  const trim=nodes.filter(node=>/^(Front intake|Rear diffuser|Front light|Tail light)/.test(node.name))
-    .map(node=>({node,x:node.position.x,y:node.position.y,z:node.position.z}));
-  const result=[0,0,0];
-  let pristineBody, dentGeometry, dented=false;
+  const playerShell=makeVehicleBody(body,nodes.filter(node=>isTrim(node.name)));
+  let pristineBody;
 
   function applyDents(dents) {
-    if (!body || (!dents.size && !dented)) return;
-    if (!dentGeometry) {
+    if (dents.size && !pristineBody && body) {
       pristineBody=body.clone("Undamaged body for other cars",body.parent,true);
       pristineBody.isVisible=false;
-      body.makeGeometryUnique();
-      const source=Float32Array.from(body.getVerticesData("position"));
-      const normals=Float32Array.from(body.getVerticesData("normal"));
-      const indices=body.getIndices();
-      const recomputed=new Float32Array(normals.length);
-      VertexData.ComputeNormals(source,indices,recomputed,{useRightHandedSystem:true});
-      const flip=normals.reduce((dot,n,i)=>dot+n*recomputed[i],0)<0;
-      body.setVerticesData("position",source.slice(),true);
-      body.setVerticesData("normal",normals.slice(),true);
-      dentGeometry={source,normals,indices,recomputed,flip,positions:source.slice()};
     }
-    const {source,normals,indices,recomputed,flip,positions}=dentGeometry;
-    for (let i=0;i<source.length;i+=3) {
-      dentPoint(dents,source[i],source[i+1],source[i+2],result);
-      positions.set(result,i);
-    }
-    body.updateVerticesData("position",positions);
-    if (dents.size) {
-      VertexData.ComputeNormals(positions,indices,recomputed,{useRightHandedSystem:true});
-      if (flip) for(let i=0;i<recomputed.length;i++) recomputed[i]*=-1;
-      body.updateVerticesData("normal",recomputed);
-    } else body.updateVerticesData("normal",normals);
-    for (const {node,x,y,z} of trim) {
-      dentPoint(dents,x,y,z,result);
-      node.position.set(...result);
-    }
-    dented=Boolean(dents.size);
+    playerShell.apply(dents);
   }
 
   function makePeerCar(kind) {
@@ -387,6 +359,8 @@ export async function loadWorld(world, progress) {
       remotePaint.albedoColor.set(...vehicles[kind].colour);
       peerPaints.set(kind,remotePaint);
     }
+    let peerBody;
+    const trim=[];
     for (const {mesh,pose} of templates) {
       const source=mesh===body && pristineBody ? pristineBody : mesh;
       const copy=source.clone("Remote "+mesh.name,chassis,true);
@@ -395,7 +369,10 @@ export async function loadWorld(world, progress) {
       copy.isVisible=true;
       copy.isPickable=false;
       if (mesh.material===paint) copy.material=peerPaints.get(kind);
+      if (mesh===body) peerBody=copy;
+      if (isTrim(mesh.name)) trim.push(copy);
     }
+    chassis.vehicleBody=makeVehicleBody(peerBody,trim);
     return chassis;
   }
 

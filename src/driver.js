@@ -151,13 +151,13 @@ export class Driver {
     this.roll=clamp(arm*force*.012,-.14,.14);
   }
 
-  collide(other,navigation) {
+  collide(other,navigation,onContact) {
     if (Math.abs(this.y-other.y)>1.23) return 0;
     const dx=this.x-other.x,dz=this.z-other.z;
     if (dx*dx+dz*dz>19) return 0;
     const sin=Math.sin(this.yaw),cos=Math.cos(this.yaw);
     const peerSin=Math.sin(other.yaw),peerCos=Math.cos(other.yaw);
-    let square=carContactWidth**2,contactX,contactZ,axle;
+    let square=carContactWidth**2,contactX,contactZ,axle,otherAxle;
     for (const a of carSamples) {
       for (const b of carSamples) {
         const x=dx+sin*a-peerSin*b,z=dz+cos*a-peerCos*b;
@@ -167,6 +167,7 @@ export class Driver {
           contactX=x;
           contactZ=z;
           axle=a;
+          otherAxle=b;
         }
       }
     }
@@ -196,6 +197,7 @@ export class Driver {
       const impulse=approach*.66;
       this.jolt(approach,nx,nz,axle,this.speed,primary);
       this.setVelocity(vx+nx*impulse,vz+nz*impulse);
+      onContact?.({localX:peerCos*nx-peerSin*nz,localZ:peerSin*nx+peerCos*nz,axle:otherAxle},approach);
     }
     return Math.max(0,approach);
   }
