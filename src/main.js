@@ -36,6 +36,7 @@ const input = { forward: false, back: false, left: false, right: false, brake: f
 let navigation, world, content, minimap, collectionTour, guidedTour, updateCrowds, street, multiplayer, traffic;
 let streetDriving = false;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const compactDriveView = matchMedia("(max-width: 670px)");
 let mode = "menu";
 let vehicle = "gt";
 let driving = true;
@@ -422,6 +423,7 @@ function updateCamera(dt, snap = false) {
   const walker=snap?player:renderPlayer;
   const yaw=driving?car.yaw:snap?walkYaw:renderWalkYaw;
   facing.set(Math.sin(yaw), 0, Math.cos(yaw));
+  let incidentFraming=0;
   if (driving) {
     if (cockpit) {
       cameraGoal.set(car.x + Math.cos(yaw) * -.37, car.y + 1.29, car.z - Math.sin(yaw) * -.37);
@@ -433,6 +435,17 @@ function updateCamera(dt, snap = false) {
       const slope = navigation.walkHeight(cameraGoal.x, cameraGoal.z);
       if (slope !== null) cameraGoal.y = Math.max(cameraGoal.y, slope + 1.7);
       target.set(car.x + facing.x * 5.8, car.y + 1.0, car.z + facing.z * 5.8);
+      const witness=streetDriving && compactDriveView.matches && traffic?.focus;
+      if (witness && Math.abs(car.speed)<2.2) {
+        const dx=witness.x-car.x,dz=witness.z-car.z;
+        if (dx*facing.x+dz*facing.z>0 && dx*dx+dz*dz<165) {
+          const weight=.40*(1-Math.abs(car.speed)/2.2);
+          target.x+=(witness.x-target.x)*weight;
+          target.z+=(witness.z-target.z)*weight;
+          target.y+=(witness.y+1.07-target.y)*weight;
+          incidentFraming=weight*.26;
+        }
+      }
     }
   } else {
     cameraGoal.copyFrom(walker);
@@ -443,7 +456,7 @@ function updateCamera(dt, snap = false) {
     cameraGoal.y += Math.sin(visualTime * 49) * impactShake;
   }
   const fov = streetDriving && driving ? (cockpit ? .88 : wideDrive ? .93 : .92)
-    + (reduceMotion.matches ? 0 : Math.min(.08, Math.abs(car.speed) * .004)) : .89;
+    + incidentFraming + (reduceMotion.matches ? 0 : Math.min(.08, Math.abs(car.speed) * .004)) : .89;
   camera.fov += (fov - camera.fov) * (snap ? 1 : 1 - Math.exp(-dt * 4));
   const factor = snap || !driving || cockpit ? 1 : 1 - Math.exp(-dt * 11);
   Vector3.LerpToRef(camera.position, cameraGoal, factor, camera.position);

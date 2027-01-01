@@ -742,7 +742,7 @@ body:has(#ferry-helm:not([hidden])) .ferry-panel { bottom: max(78px, calc(env(sa
 #tow-stage { margin: 5px 0; font-size: 13px; }
 #tow-progress { height: 5px; width: 100%; accent-color: var(--acid); }
 @media (pointer: coarse), (max-width: 670px) {
-  #traffic-reaction { bottom: calc(var(--touch-bottom) + 84px); }
+  #traffic-reaction { bottom: calc(var(--touch-bottom) + 136px); }
   #tow-status { bottom: calc(var(--touch-bottom) + 98px); }
 }
 @media (max-width: 430px) {

@@ -110,6 +110,7 @@ export function makeStreetTraffic(navigation, content, route, onReaction=()=>{},
     }
     car.mesh?.vehicleBody?.moveDoor(stop.side,pose.door);
     actor.pose(pose);
+    phase.focus=pose.visible ? pose : undefined;
     if (!phase.spoke && phase.pose>=reactionTime) {
       phase.spoke=true;
       onReaction(car,"Look what you did to my car!",false);
@@ -181,6 +182,7 @@ export function makeStreetTraffic(navigation, content, route, onReaction=()=>{},
 
   return {
     clear,clearAt,frame,
+    get focus() { return incident?.focus; },
     reactToHorn(player) {
       for (const car of cars) {
         if (!car.ready || car===incident?.car || Math.abs(car.y-player.y)>1.3) continue;
