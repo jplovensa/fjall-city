@@ -16,7 +16,7 @@ const ident = value => /^[A-Z0-9]{3,12}$/.test(value);
 const wrap = angle => Math.atan2(Math.sin(angle),Math.cos(angle));
 const rounded = value => Math.round(value*100)/100;
 
-export function makeMultiplayer(ui, world, content, stopInput, street, stageArrival) {
+export function makeMultiplayer(ui, world, content, stopInput, street, cityAudio, stageArrival) {
   const peers = new Map();
   const dialog=ui["street-room"];
   const form=ui["street-room-form"];
@@ -24,7 +24,7 @@ export function makeMultiplayer(ui, world, content, stopInput, street, stageArri
   const status=ui["street-room-status"];
   const layer=ui["street-peer-labels"];
   const identity=Matrix.Identity(), screen=new Vector3(), position=new Vector3();
-  let socket, self, room, audio, lastPose, last=0, interactionTime=0, retry=0, timeout=0, attempt=0, follow, reconnect=false;
+  let socket, self, room, lastPose, localVehicle, last=0, interactionTime=0, retry=0, timeout=0, attempt=0, follow, reconnect=false;
 
   function connected() { return socket?.readyState===WebSocket.OPEN && Boolean(self); }
 
@@ -68,30 +68,22 @@ export function makeMultiplayer(ui, world, content, stopInput, street, stageArri
     playerCount();
   }
 
-  function horn(volume=.08) {
-    if (audio?.state!=="running") return;
-    const when=audio.currentTime;
-    const level=audio.createGain();
-    level.gain.setValueAtTime(.0001,when);
-    level.gain.exponentialRampToValueAtTime(volume,when+.028);
-    level.gain.exponentialRampToValueAtTime(.0001,when+.31);
-    level.connect(audio.destination);
-    for (const frequency of [402,472]) {
-      const sound=audio.createOscillator();
-      sound.type="triangle";
-      sound.frequency.value=frequency;
-      sound.connect(level);
-      sound.start(when);
-      sound.stop(when+.32);
-    }
-    setTimeout(()=>level.disconnect(),400);
-  }
-
   function promptInteraction(message) {
     const peer=peers.get(message.id);
     const distance=peer?.near ?? Infinity;
     if (message.action==="horn" && distance>58) return;
-    if (message.action==="horn") horn(.05*Math.max(.14,1-distance/65));
+    if (message.action==="horn") {
+      const camera = world.camera;
+      const right = camera.getDirection(Vector3.Right());
+      const state = peer.state;
+      const dx = state.x - camera.position.x, dz = state.z - camera.position.z;
+      const pan = (dx * right.x + dz * right.z) / Math.max(1, distance);
+      cityAudio.cue(state.vehicle, { volume: .7 * (1 - distance / 64), pan });
+    }
+    if (peer) {
+      peer.reaction = message.action === "horn" ? "Honk" : message.action === "wave" ? "Wave" : "Convoy";
+      peer.reactionUntil = performance.now() + 1800;
+    }
     if (message.action==="convoy") {
       const place=streetPlaces.find(place=>place.id===message.destination);
       if (!place) return;
@@ -185,7 +177,7 @@ export function makeMultiplayer(ui, world, content, stopInput, street, stageArri
     dialog.showModal();
   }
 
-  function action(action) {
+  function action(action, localSound=true) {
     if (!connected()) return;
     const now=performance.now();
     if (now-interactionTime<1750 && interactionTime) return;
@@ -193,7 +185,7 @@ export function makeMultiplayer(ui, world, content, stopInput, street, stageArri
     if (action==="convoy" && !destination) return;
     interactionTime=now;
     socket.send(JSON.stringify({type:"interaction",action,destination}));
-    if (action==="horn") horn();
+    if (action==="horn" && localSound) cityAudio.cue(localVehicle ?? "gt");
     ui["street-event"].textContent=action==="horn"?"You honked.":action==="wave"?"You waved.":"Route shared with the room.";
   }
 
@@ -202,8 +194,7 @@ export function makeMultiplayer(ui, world, content, stopInput, street, stageArri
     if (socket || reconnect || ui["street-join"].disabled) return;
     const roomCode=code.value.trim().toUpperCase();
     if (!ident(roomCode)) return;
-    if (!audio && window.AudioContext) audio=new AudioContext();
-    audio?.resume().catch(()=>{});
+    cityAudio.unlock();
     ui["street-join"].disabled=true;
     const current=attempt;
     const origin=await roomEndpoint();
@@ -242,10 +233,14 @@ export function makeMultiplayer(ui, world, content, stopInput, street, stageArri
       stop();
       if (dialog.open) dialog.close();
     },
-    horn() { action("horn"); },
+    horn() { action("horn", false); },
+    collide(car, navigation) {
+      for (const peer of peers.values()) car.collide(peer.state, navigation);
+    },
     get isOpen() { return dialog.open; },
     frame(dt, car, vehicle) {
       if (!connected()) return;
+      localVehicle=vehicle;
       const now=performance.now();
       if (now-last>=105 && socket.bufferedAmount<4096) {
         last=now;
@@ -292,6 +287,8 @@ export function makeMultiplayer(ui, world, content, stopInput, street, stageArri
         position.set(driver.car.position.x,driver.car.position.y+1.78,driver.car.position.z);
         Vector3.ProjectToRef(position,identity,world.scene.getTransformMatrix(),viewport,screen);
         driver.label.hidden=driver.near>66 || screen.z<=0 || screen.z>=1 || screen.x<0 || screen.x>width || screen.y<0 || screen.y>height;
+        const reaction = now < driver.reactionUntil ? driver.reaction : "";
+        if ((driver.label.dataset.reaction ?? "") !== reaction) driver.label.dataset.reaction = reaction;
         if (!driver.label.hidden) driver.label.style.transform=
           "translate("+screen.x/width*layer.clientWidth+"px,"+screen.y/height*layer.clientHeight+"px) translate(-50%,-100%)";
       }

@@ -139,7 +139,7 @@ export function makeCollectionTour(ui, world, actions) {
   let view = 0;
   const camera = world.camera;
   const dockIndex=coastalViews.length-1;
-  const ferry=makeFerryTour(ui,world,where=>{
+  const ferry=makeFerryTour(ui,world,actions.cityAudio,where=>{
     show(where===0?"harbor":"coastal-estate",where===0?1:dockIndex,false,true);
     if (!actions.onFerryExit?.(where)) ui["ferry-link"].focus({preventScroll:true});
   });

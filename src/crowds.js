@@ -195,6 +195,25 @@ export function buildCrowds(world, city, loadZone) {
     return best;
   };
 
+  world.crowdWave = ({ x, y, z, yaw }) => {
+    if (reducedMotion.matches || elapsed < nextGreeting) return false;
+    for (const { actor } of visible) {
+      if (!actor.motion.canGreet || actor.wasTalking || actor.greeting || elapsed < actor.nextGreeting) continue;
+      const dx = actor.root.position.x - x, dz = actor.root.position.z - z;
+      const distance = Math.hypot(dx, dz);
+      if (distance < 3 || distance > 17 || Math.abs(actor.root.position.y - y) > 1.8
+          || (Math.sin(yaw) * dx + Math.cos(yaw) * dz) < distance * .35) continue;
+      const angle = Math.atan2(-dx, -dz) - actor.root.rotation.y;
+      const look = Math.atan2(Math.sin(angle), Math.cos(angle));
+      if (Math.abs(look) > 1.65) continue;
+      actor.greeting = { start: actor.clock + .2, look };
+      actor.nextGreeting = elapsed + 16;
+      nextGreeting = elapsed + 3;
+      return true;
+    }
+    return false;
+  };
+
   const viewDistance = lowDetail ? 58 : 82;
   return function updateCrowds(dt, onFoot) {
     elapsed += dt;

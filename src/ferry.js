@@ -89,7 +89,7 @@ export function buildFerry({scene,shadows}) {
   return {ship:ship.root,wake:wake.root,foam};
 }
 
-export function makeFerryTour(ui,world,onExit) {
+export function makeFerryTour(ui,world,cityAudio,onExit) {
   const points=Curve3.CreateCatmullRomSpline(ferryRoute.map(v=>Vector3.FromArray(v)),40).getPoints();
   const distances=[0];
   for(let i=1;i<points.length;i++) distances.push(distances[i-1]+Vector3.Distance(points[i-1],points[i]));
@@ -100,7 +100,7 @@ export function makeFerryTour(ui,world,onExit) {
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const held=new Set();
   let sailing=false,origin=0,travel=0,speed=0,throttle=1,offset=0,steering=0,clock=0;
-  let piloting=false,deckView=false,lastLabel="";
+  let piloting=false,view=0,lastLabel="",lastReadout="",nextHorn=0;
   const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
   const easeTo=(from,to,dt,rate)=>from+(to-from)*(1-Math.exp(-dt*rate));
   const endpoint=where=>where===0?0:length;
@@ -138,7 +138,10 @@ export function makeFerryTour(ui,world,onExit) {
     ship.rotation.z=lowMotion?0:.011*Math.sin(clock*1.64)+steering*.026;
     ship.position.y=lowMotion?0:.038*Math.sin(clock*1.92)*clamp(speed/5,0,1);
     foam.alpha=.38*clamp(speed/11,0,1);
-    if(deckView || lowMotion) {
+    if(view === 2 && !lowMotion) {
+      eye.set(pose.x+forward.x*4.18,3.24+ship.position.y,pose.z+forward.z*4.18);
+      aim.set(pose.x+forward.x*41-forward.z*steering*3,4.4,pose.z+forward.z*41+forward.x*steering*3);
+    } else if(view === 1 || lowMotion) {
       eye.set(pose.x+forward.x*6.1,3.89,pose.z+forward.z*6.1);
       aim.set(pose.x+forward.x*32,5.1,pose.z+forward.z*32);
     } else {
@@ -154,13 +157,18 @@ export function makeFerryTour(ui,world,onExit) {
     const factor=!dt||lowMotion?1:1-Math.exp(-dt*4.1);
     Vector3.LerpToRef(world.camera.position,eye,factor,world.camera.position);
     Vector3.LerpToRef(look,aim,factor,look);
-    world.camera.fov=easeTo(world.camera.fov,deckView?.81:.83,dt||1,5);
+    world.camera.fov=easeTo(world.camera.fov,view===2?.89:view===1?.81:.83,dt||1,5);
     world.camera.setTarget(look);
     world.recenterLight(pose.x,pose.y,pose.z);
     ui["ferry-progress"].value=t;
-    ui["ferry-throttle"].textContent=Math.round(throttle*100)+"% throttle";
-    label(t>.921?"Docking assist":piloting ? (throttle===0?"Engines idle":"At the helm")
-      :t<.13?"Leaving the pier":t>.67?"Coastal Ribbon Estate ahead":"Crossing the coast");
+    const readout = Math.round(speed * 1.94) + " kn" + (piloting ? " · " + Math.round(throttle * 100) + "% power" : "");
+    if (readout !== lastReadout) {
+      ui["ferry-throttle"].textContent = readout;
+      lastReadout = readout;
+    }
+    cityAudio.frame("ferry", speed, piloting ? throttle : .68);
+    label(t>.921 ? "Docking assist" : piloting ? (throttle===0 ? "Engines idle" : "At the helm")
+      : t<.13 ? "Leaving the pier" : t>.67 ? ends[1-origin].title+" ahead" : "Crossing the coast");
   }
 
   function stop(){
@@ -169,6 +177,8 @@ export function makeFerryTour(ui,world,onExit) {
     if(wake)wake.setEnabled(false);
     if(ship){ship.rotation.z=0;ship.position.y=0;}
     ui["ferry-panel"].hidden=true;
+    ui["ferry-helm"].hidden=true;
+    cityAudio.frame();
   }
   function close() {
     if(sailing)place(endpoint(origin),origin===0?1:-1);
@@ -185,21 +195,41 @@ export function makeFerryTour(ui,world,onExit) {
   }
   function pilot(active){
     piloting=active;
-    if(!piloting){throttle=1;held.clear();}
+    if(!piloting) throttle=1;
+    held.clear();
+    if (active && !reduced.matches) view=2;
+    updateCameraLabel();
+    ui["ferry-pilot"].setAttribute("aria-pressed", String(active));
     ui["ferry-pilot"].textContent=active?"Resume guided crossing":"Take the helm";
     ui["ferry-helm"].hidden=!active;
   }
   function adjust(action){
-    if(action==="ahead")throttle=clamp(throttle+.25,0,1);
-    else if(action==="slow")throttle=clamp(throttle-.25,0,1);
+    if(action==="ahead")throttle=clamp(throttle+.12,0,1);
+    else if(action==="slow")throttle=clamp(throttle-.12,0,1);
   }
   ui["ferry-arrive"].addEventListener("click",()=>finish(true));
   ui["ferry-cancel"].addEventListener("click",()=>finish(false));
   ui["ferry-pilot"].addEventListener("click",()=>pilot(!piloting));
-  ui["ferry-camera"].addEventListener("click",()=>{
-    deckView=!deckView;
-    ui["ferry-camera"].textContent=deckView?"Wide view":"Bow view";
-  });
+  function updateCameraLabel() {
+    ui["ferry-camera"].textContent = ["Bow view", "Wheelhouse", "Wide view"][view];
+  }
+
+  function nextCamera() {
+    if (reduced.matches) return;
+    view = (view + 1) % 3;
+    updateCameraLabel();
+  }
+
+  function horn() {
+    if (!sailing || clock < nextHorn) return;
+    nextHorn = clock + 1.7;
+    cityAudio.unlock();
+    cityAudio.cue("ferry");
+    if (!reduced.matches) ui["ferry-horn"].animate?.([{ opacity: .55 }, { opacity: 1 }], { duration: 330 });
+  }
+
+  ui["ferry-camera"].addEventListener("click",nextCamera);
+  ui["ferry-horn"].addEventListener("click",horn);
   for(const action of ["ahead","slow","port","starboard"]){
     const button=ui["ferry-"+action];
     button.addEventListener("pointerdown",event=>{
@@ -212,8 +242,11 @@ export function makeFerryTour(ui,world,onExit) {
   }
   const code={KeyW:"ahead",ArrowUp:"ahead",KeyS:"slow",ArrowDown:"slow",KeyA:"port",ArrowLeft:"port",KeyD:"starboard",ArrowRight:"starboard"};
   window.addEventListener("keydown",event=>{
+    if (!sailing) return;
+    if (!event.repeat && event.code === "KeyC") nextCamera();
+    if (!event.repeat && event.code === "KeyH") horn();
     const action=code[event.code];
-    if(!action||!sailing||!piloting)return;
+    if(!action||!piloting)return;
     event.preventDefault();
     if(!event.repeat)adjust(action);
     held.add(action);
@@ -229,14 +262,17 @@ export function makeFerryTour(ui,world,onExit) {
       origin=from;
       travel=0; speed=0; offset=0; steering=0; clock=0; lastLabel="";
       throttle=1;
-      deckView=reduced.matches;
+      view=reduced.matches?1:0;
+      nextHorn=0;
+      lastReadout="";
       sailing=true;
       pilot(false);
       wake.setEnabled(true);
       ui["ferry-destination"].textContent="Sailing to "+ends[1-origin].title;
       ui["ferry-panel"].hidden=false;
       ui["ferry-camera"].hidden=reduced.matches;
-      ui["ferry-camera"].textContent=deckView?"Wide view":"Bow view";
+      updateCameraLabel();
+      cityAudio.unlock();
       ui["ferry-pilot"].focus({preventScroll:true});
       render();
     },
@@ -246,6 +282,10 @@ export function makeFerryTour(ui,world,onExit) {
       for(let i=0;i<slices;i++){
         const remaining=length-travel;
         const docking=remaining<13;
+        if (piloting && !docking) {
+          const adjustment = Number(held.has("ahead")) - Number(held.has("slow"));
+          throttle = clamp(throttle + adjustment * step * .62, 0, 1);
+        }
         const drive=piloting&&!docking?throttle:1;
         const cap=Math.min(13.8,Math.sqrt(6.2*remaining)+.28);
         speed=easeTo(speed,cap*drive,step,speed<cap*drive?1.55:2.85);

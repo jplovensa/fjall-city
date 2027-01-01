@@ -16,6 +16,7 @@
       <span>FJÄLL CITY</span>
     </button>
     <div class="actions">
+      <button id="city-sound" type="button" aria-label="Toggle city sound" aria-pressed="true" hidden>Sound on</button>
       <button id="ferry-link" disabled type="button">Ferry</button>
       <button id="focus-view" hidden type="button" aria-pressed="false">Focus view</button>
       <button id="jobs-link" hidden type="button">Jobs</button>
@@ -100,23 +101,26 @@
         <h2 id="ferry-destination"></h2>
         <progress id="ferry-progress" max="1" aria-label="Crossing progress"></progress>
         <p id="ferry-status"></p>
-        <div id="ferry-helm" hidden>
-          <p id="ferry-throttle"></p>
-          <div class="helm-buttons">
-            <button id="ferry-slow" type="button">Slow</button>
-            <button id="ferry-ahead" type="button">Ahead</button>
-            <button id="ferry-port" type="button">Port</button>
-            <button id="ferry-starboard" type="button">Starboard</button>
-          </div>
-          <p class="helm-hint">W/S for throttle · A/D to steer · Docking assist at the pier</p>
-        </div>
+        <p id="ferry-throttle" aria-label="Ferry speed and engine power"></p>
         <div class="demo-transport">
-          <button id="ferry-camera" type="button">Bow view</button>
-          <button id="ferry-pilot" class="primary" type="button">Take the helm</button>
+          <button id="ferry-camera" type="button" title="Change camera (C)">Bow view</button>
+          <button id="ferry-horn" type="button" title="Sound ferry horn (H)">Horn</button>
+          <button id="ferry-pilot" class="primary" type="button" aria-pressed="false">Take the helm</button>
           <button id="ferry-arrive" type="button">Skip to arrival</button>
           <button id="ferry-cancel" type="button">Back to departure</button>
         </div>
       </section>
+      <div id="ferry-helm" hidden aria-label="Ferry helm">
+        <div class="helm-buttons helm-rudder">
+          <button id="ferry-port" aria-label="Turn port" type="button">← Port</button>
+          <button id="ferry-starboard" aria-label="Turn starboard" type="button">Starboard →</button>
+        </div>
+        <p class="helm-hint">W/S throttle · A/D rudder · C camera · H horn</p>
+        <div class="helm-buttons helm-throttle">
+          <button id="ferry-slow" type="button">Slow</button>
+          <button id="ferry-ahead" type="button">Ahead</button>
+        </div>
+      </div>
       <section id="pod-assembly" class="panel factory-demo" aria-labelledby="pod-assembly-title" hidden>
         <div class="demo-header">
           <p class="kicker">V-Grade assembly</p>
@@ -311,6 +315,7 @@
         <p id="street-progress"></p>
       </div>
       <button id="street-nav" type="button" aria-haspopup="dialog" aria-controls="street-map-dialog" hidden>Map <kbd>M</kbd></button>
+      <button id="street-local-horn" type="button" title="Honk (H)">Horn</button>
       <button id="street-online" type="button" aria-haspopup="dialog" aria-controls="street-room">Multiplayer</button>
       <button id="street-clear" type="button" aria-label="Clear route" hidden>Clear</button>
       <button id="street-arrive" class="primary" type="button" hidden>Visit destination</button>
@@ -328,6 +333,7 @@
         <div class="street-places" id="street-places" aria-label="Destinations"></div>
       </div>
     </dialog>
+    <p id="street-feedback" class="panel" role="status" hidden></p>
     <div id="street-peer-labels" class="street-peer-labels" aria-hidden="true"></div>
     <aside id="street-interactions" class="panel street-interactions" aria-label="Room interactions" hidden>
       <span id="street-player-count"></span>
@@ -376,6 +382,10 @@
           <span id="stick-hint" class="stick-hint">Drive · Steer</span>
         </div>
         <div class="pedals">
+          <div class="street-pedals">
+            <button type="button" data-key="KeyS" aria-label="Brake or reverse">Brake</button>
+            <button type="button" data-key="KeyW" aria-label="Accelerate">Gas</button>
+          </div>
           <button type="button" data-action="interact" aria-label="Interact or enter or exit">USE</button>
           <button type="button" data-key="Space" aria-label="Handbrake">HB</button>
         </div>

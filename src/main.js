@@ -1,3 +1,4 @@
+import { makeCityAudio } from "./city-audio.js";
 import { makeMultiplayer } from "./street-multiplayer.js";
 import { makeStreetDrive } from "./street-drive.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -19,6 +20,7 @@ const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map((el) =>
 document.documentElement.style.setProperty("--poster", `url("${assets}solar-courtyard.jpg")`);
 const keys = new Set();
 const driveStick = makeJoystick(ui["drive-stick"]);
+const cityAudio = makeCityAudio(ui["city-sound"]);
 const blockedKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"]);
 const quest = new SolarRun();
 const driver = new Driver();
@@ -35,6 +37,7 @@ let mode = "menu";
 let vehicle = "gt";
 let driving = true;
 let cockpit = false;
+let wideDrive = false, impactShake = 0, nextImpact = 0, nextHorn = 0, feedbackUntil = 0;
 let walkYaw = 0;
 let driftScore = 0;
 let displayedStep = null;
@@ -66,6 +69,8 @@ function setMode(next) {
   document.body.dataset.view = mode;
   ui["jobs-link"].hidden = mode !== "tour" && mode !== "play";
   ui["ferry-link"].hidden = mode === "intro";
+  ui["city-sound"].hidden = mode !== "play" && mode !== "tour";
+  if (mode !== "play") ui["street-feedback"].hidden = true;
 }
 
 function hideDriving() {
@@ -165,6 +170,8 @@ function begin(active) {
   ui.intro.hidden = true;
   ui.pause.setAttribute("aria-label", "Pause game");
   driftScore = 0;
+  wideDrive = false;
+  impactShake = 0;
   displayedStep = null;
   placeAt(...recovery);
   setCockpit(false);
@@ -189,10 +196,39 @@ function recover() {
 function setCockpit(active) {
   cockpit = active;
   content.setCockpit(driving && cockpit && mode === "play");
-  ui.view.firstChild.nodeValue = cockpit ? "Chase view " : streetDriving ? "Driver view " : "Cockpit ";
+  ui.view.firstChild.nodeValue = cockpit ? "Close chase " : wideDrive ? "Driver view " : streetDriving ? "Wide chase " : "Cockpit ";
   ui.view.setAttribute("aria-pressed", String(cockpit));
   ui.view.hidden = !driving || paused || mode !== "play";
   if (mode === "play") {resetMotion();updateCamera(1,true);}
+}
+
+function nextCamera() {
+  if (!streetDriving || cockpit) {
+    wideDrive = false;
+    setCockpit(!cockpit);
+  } else if (wideDrive) {
+    wideDrive = false;
+    setCockpit(true);
+  } else {
+    wideDrive = true;
+    setCockpit(false);
+  }
+}
+
+function streetFeedback(message) {
+  ui["street-feedback"].textContent = message;
+  ui["street-feedback"].hidden = false;
+  feedbackUntil = performance.now() + 1800;
+}
+
+function streetHorn() {
+  const now = performance.now();
+  if (now < nextHorn || mode !== "play" || !driving || !streetDriving || paused) return;
+  nextHorn = now + 600;
+  cityAudio.unlock();
+  cityAudio.cue(vehicle);
+  multiplayer.horn();
+  if (world.crowdWave?.(driver)) streetFeedback("A visitor waved back");
 }
 
 function modal(title, description, action) {
@@ -277,8 +313,8 @@ function interact() {
 function updateTouchMode() {
   driveStick.reset();
   ui["game-controls"].dataset.control = driving ? "drive" : "walk";
-  ui["drive-stick"].setAttribute("aria-label", driving ? "Drive joystick" : "Walk and turn joystick");
-  ui["stick-hint"].textContent = driving ? "Drive · Steer" : "Walk · Turn";
+  ui["drive-stick"].setAttribute("aria-label", driving ? (streetDriving ? "Steering joystick" : "Drive joystick") : "Walk and turn joystick");
+  ui["stick-hint"].textContent = driving ? (streetDriving ? "Steer" : "Drive · Steer") : "Walk · Turn";
 }
 
 function walk(dt) {
@@ -303,8 +339,8 @@ function updateCamera(dt, snap = false) {
       target.copyFrom(cameraGoal).addInPlace(facing.scale(70));
       target.y -= streetDriving ? 2.4 + (reduceMotion.matches ? 0 : car.pitch * 21) : 3.5;
     } else {
-      const distance = (streetDriving ? 5.5 : 6.5) + Math.max(0, car.speed) * .055;
-      cameraGoal.set(car.x - facing.x * distance, car.y + (streetDriving ? 2.61 : 3.25), car.z - facing.z * distance);
+      const distance = (streetDriving ? (wideDrive ? 9.7 : 5.3) : 6.5) + Math.max(0, car.speed) * .073;
+      cameraGoal.set(car.x - facing.x * distance, car.y + (streetDriving ? (wideDrive ? 4.25 : 2.56) : 3.25), car.z - facing.z * distance);
       const slope = navigation.walkHeight(cameraGoal.x, cameraGoal.z);
       if (slope !== null) cameraGoal.y = Math.max(cameraGoal.y, slope + 1.7);
       target.set(car.x + facing.x * 5.8, car.y + 1.0, car.z + facing.z * 5.8);
@@ -314,6 +350,12 @@ function updateCamera(dt, snap = false) {
     target.copyFrom(walker).addInPlace(facing.scale(50));
     target.y -= 3;
   }
+  if (streetDriving && driving && !reduceMotion.matches && impactShake > .002) {
+    cameraGoal.y += Math.sin(visualTime * 49) * impactShake;
+  }
+  const fov = streetDriving && driving ? (cockpit ? .88 : wideDrive ? .93 : .92)
+    + (reduceMotion.matches ? 0 : Math.min(.08, Math.abs(car.speed) * .004)) : .89;
+  camera.fov += (fov - camera.fov) * (snap ? 1 : 1 - Math.exp(-dt * 4));
   const factor = snap || !driving || cockpit ? 1 : 1 - Math.exp(-dt * 11);
   Vector3.LerpToRef(camera.position, cameraGoal, factor, camera.position);
   Vector3.LerpToRef(aim, target, factor, aim);
@@ -355,13 +397,25 @@ function updateHud() {
 }
 
 function simulate(dt) {
-  input.forward = keys.has("KeyW") || keys.has("ArrowUp") ? 1 : Math.max(0, -driveStick.y);
-  input.back = keys.has("KeyS") || keys.has("ArrowDown") ? 1 : Math.max(0, driveStick.y);
+  const stickThrottle = streetDriving && driving ? 0 : driveStick.y;
+  input.forward = keys.has("KeyW") || keys.has("ArrowUp") ? 1 : Math.max(0, -stickThrottle);
+  input.back = keys.has("KeyS") || keys.has("ArrowDown") ? 1 : Math.max(0, stickThrottle);
   input.left = keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : Math.max(0, -driveStick.x);
   input.right = keys.has("KeyD") || keys.has("ArrowRight") ? 1 : Math.max(0, driveStick.x);
   input.brake = keys.has("Space");
-  if (driving) driftScore += driver.step(dt, input, navigation, vehicles[vehicle], streetDriving);
-  else walk(dt);
+  if (driving) {
+    driftScore += driver.step(dt, input, navigation, vehicles[vehicle], streetDriving);
+    if (streetDriving) {
+      multiplayer.collide(driver, navigation);
+      const now = performance.now();
+      if (driver.impact > 2.1 && now >= nextImpact) {
+        nextImpact = now + 620;
+        impactShake = Math.min(.17, driver.impact * .012);
+        cityAudio.cue("bump", { volume: Math.min(1.4, .44 + driver.impact * .075) });
+        if (driver.impact > 4.2) streetFeedback("Impact · Recover with R");
+      }
+    }
+  } else walk(dt);
   quest.update(dt, driving ? driver.x : player.x, driving ? driver.z : player.z, driving);
   if (quest.status === "failed") end();
 }
@@ -386,6 +440,8 @@ function frame() {
   const dt=Math.min(elapsed,.10);
   const inMotion=mode==="tour"||(mode==="play"&&!paused);
   visualTime+=dt;
+  impactShake *= Math.exp(-dt * 8);
+  if (!ui["street-feedback"].hidden && now >= feedbackUntil) ui["street-feedback"].hidden = true;
   content.updateWater(visualTime);
   world.updateLight(dt);
   if(mode==="play"&&!paused&&!street.openMap&&!multiplayer.isOpen){
@@ -414,6 +470,10 @@ function frame() {
   }
 
   if (mode==="play" && streetDriving) multiplayer.frame(dt,driver,vehicle);
+  if (mode === "play" && streetDriving && driving && !paused && !street.openMap && !multiplayer.isOpen) {
+    const slip = Math.abs(Math.atan2(Math.sin(driver.yaw - driver.travelYaw), Math.cos(driver.yaw - driver.travelYaw)));
+    cityAudio.frame(vehicle, driver.speed, input.forward, Math.min(1, slip * Math.abs(driver.speed) * .24));
+  } else if (mode !== "tour" || ui["ferry-panel"].hidden) cityAudio.frame();
   world.updateZoneStreaming(dt,mode==="play"&&!paused);
   if(!inMotion&&now-lastMenuRender<32)return;
   lastMenuRender=now;
@@ -465,11 +525,14 @@ function connectControls() {
   ui.roam.addEventListener("click", () => begin(false));
   ui["street-nav"].addEventListener("click", () => { if (!paused) street.open(); });
   ui["street-online"].addEventListener("click", () => { if (!paused) multiplayer.open(); });
-  ui.view.addEventListener("click", () => setCockpit(!cockpit));
+  ui.view.addEventListener("click", nextCamera);
+  ui["street-local-horn"].addEventListener("click", streetHorn);
   ui.reset.addEventListener("click", recover);
   ui.pause.addEventListener("click", pause);
   document.querySelector('[data-action="interact"]').addEventListener("click", interact);
   window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyN" && !event.repeat && !ui["city-sound"].hidden
+        && !event.target.closest("input, textarea")) cityAudio.toggle();
     if (mode === "intro" && event.code === "Escape") {
       showMenu();
       return;
@@ -485,9 +548,9 @@ function connectControls() {
     if (paused || (event.code === "Space" && event.target.closest("button"))) return;
     keys.add(event.code);
     if (event.code === "KeyE") interact();
-    if (event.code === "KeyC" && driving) setCockpit(!cockpit);
+    if (event.code === "KeyC" && driving) nextCamera();
     if (event.code === "KeyR") recover();
-    if (event.code === "KeyH" && streetDriving) multiplayer.horn();
+    if (event.code === "KeyH") streetHorn();
   });
   window.addEventListener("keyup", (event) => keys.delete(event.code));
   window.addEventListener("blur", () => keys.clear());
@@ -530,8 +593,11 @@ try {
     accumulator=0;
     resetMotion();
   };
-  street = makeStreetDrive(ui,world,result[2],navigation,clearDriveInput,showTour);
-  multiplayer = makeMultiplayer(ui,world,content,clearDriveInput,street,players=>{
+  street = makeStreetDrive(ui,world,result[2],navigation,clearDriveInput,site=>{
+    showTour(site);
+    if (site === "harbor") collectionTour.openFerry();
+  });
+  multiplayer = makeMultiplayer(ui,world,content,clearDriveInput,street,cityAudio,players=>{
     if (!driving || Math.hypot(driver.x-spawn[0],driver.z+spawn[1])>2) return;
     const exitRoad=minimap.route[0];
     const freeSlot=exitRoad.slice(0,10).findIndex(([x,north])=>
@@ -549,6 +615,7 @@ try {
   updateCrowds = buildCrowds(world, navigation, loadZone);
   collectionTour = makeCollectionTour(ui, world, {
     loadZone,
+    cityAudio,
     groundAt: (x, z) => navigation.walkHeight(x, z),
     isVisiting: () => mode === "tour",
     onFerryExit: where => guidedTour?.ferryExit(where),

@@ -36,7 +36,7 @@ export function makeStreetDrive(ui, world, roads, navigation, onStop, visit) {
     }
     path=route;
     target=place;
-    ui["street-arrive"].textContent="Visit "+place.name;
+    ui["street-arrive"].textContent=place.id === "harbor" ? "Go to ferry dock" : "Visit "+place.name;
     rerouteAt=performance.now()+1500;
     if (dialog.open) dialog.close();
     update();

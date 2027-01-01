@@ -131,8 +131,12 @@ lower render pixel budget.
 ## Street Drive and shared rooms
 
 Open Street Drive from the main menu or use `?drive=street`. **M** opens the
-destination map, **C** switches cameras, and **H** sounds the horn in a room.
-Touch controls are available from the same screen.
+destination map, **H** sounds the horn in solo play or a room. **C** cycles close chase,
+wide chase and driver views. On touchscreens, steer on the left and brake or
+accelerate on the right. Room vehicles can make contact and lose speed;
+**R** recovers your car. **N** toggles the original browser-generated vehicle
+sound, which also responds to ferry speed and power. Ferry pilots can use
+**C** to change views and **H** to sound the horn.
 
 For local multiplayer, run `npm ci` and `npm ci --prefix server`, then run
 `npm run dev` and `npm start --prefix server` in separate terminals. Open the

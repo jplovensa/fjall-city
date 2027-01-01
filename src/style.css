@@ -656,3 +656,60 @@ body[data-street-drive] #drift { display:none; }
   .street-interactions { right:12px; top:auto; bottom:calc(var(--touch-bottom) + 96px); max-width:calc(100vw - 24px); padding:7px; }
   .street-interactions button { min-height:42px; }
 }
+
+.street-pedals { display: none; }
+#street-feedback {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  top: max(90px, 15dvh);
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 7px 11px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.street-peer-labels span[data-reaction]:not([data-reaction=""])::after {
+  content: attr(data-reaction);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  color: #192824;
+  background: #e6dbbb;
+  border-radius: 5px;
+  padding: 4px 7px;
+}
+#ferry-horn { min-width: 48px; }
+#ferry-helm {
+  position: fixed;
+  z-index: 4;
+  inset: auto 28px max(18px, env(safe-area-inset-bottom)) 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+#ferry-helm[hidden] { display: none; }
+#ferry-helm button {
+  pointer-events: auto;
+  background: #152623c9;
+  min-height: 44px;
+}
+body:has(#ferry-helm:not([hidden])) .ferry-panel { bottom: max(78px, calc(env(safe-area-inset-bottom) + 65px)); }
+.helm-hint { padding: 5px 8px; border-radius: 5px; background: #132221b8; }
+@media (pointer: coarse), (max-width: 670px) {
+  body[data-street-drive] #game-controls[data-control="drive"] .street-pedals { display: flex; gap: 6px; }
+  body[data-street-drive] .pedals { flex-wrap: wrap; justify-content: flex-end; max-width: 145px; }
+  body[data-street-drive] .pedals button { padding-inline: 10px; }
+  body[data-street-drive] .vehicle-readout { bottom: calc(var(--touch-bottom) + 107px); }
+  body[data-street-drive] .street-interactions { bottom: calc(var(--touch-bottom) + 158px); }
+  #ferry-helm { inset-inline: var(--touch-left) var(--touch-right); }
+  #ferry-helm .helm-hint { display: none; }
+  .ferry-panel { padding: 8px 10px; width: min(330px, calc(100% - 24px)); }
+  .ferry-panel .kicker { display: none; }
+  .ferry-panel h2 { margin: 2px 0; font-size: 18px; }
+  .ferry-panel .demo-transport button { min-height: 38px; padding: 5px 8px; }
+  #street-feedback { top: 111px; }
+}
