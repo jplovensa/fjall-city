@@ -55,7 +55,7 @@ export function makeCityAudio(button) {
     } catch {}
   }
 
-  function frame(kind, speed = 0, load = 0, slip = 0) {
+  function frame(kind, speed = 0, load = 0, slip = 0, rough = false) {
     if (!graph) return;
     const { context, engine, lowPass, motor, harmonic, texture, wash } = graph;
     const now = context.currentTime;
@@ -67,8 +67,8 @@ export function makeCityAudio(button) {
     harmonic.frequency.setTargetAtTime(revs * (ferry ? 2 : 2.02), now, .095);
     lowPass.frequency.setTargetAtTime(ferry ? 210 + moving * 12 : 380 + moving * 19, now, .12);
     engine.gain.setTargetAtTime(kind ? .038 + load * .075 + moving * .0012 : 0, now, .085);
-    texture.frequency.setTargetAtTime(ferry ? 480 : 490 + slip * 1950, now, .12);
-    wash.gain.setTargetAtTime(kind ? (ferry ? moving * .006 : moving * .0018 + slip * .12) : 0, now, .095);
+    texture.frequency.setTargetAtTime(ferry ? 480 : (rough ? 330 : 490) + slip * (rough ? 990 : 1950), now, .12);
+    wash.gain.setTargetAtTime(kind ? (ferry ? moving * .006 : moving * (rough ? .005 : .0018) + slip * .12) : 0, now, .095);
   }
 
   function cue(kind, { volume = 1, pan = 0 } = {}) {

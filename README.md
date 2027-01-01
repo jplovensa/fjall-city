@@ -144,7 +144,11 @@ lower render pixel budget.
 Open Street Drive from the main menu or use `?drive=street`. **M** opens the
 destination map. **H** sounds the horn in solo play or a room. **C** cycles close chase,
 wide chase and driver views. On touchscreens, steer on the left and brake or
-accelerate on the right. Solo traffic and other room drivers can make contact
+accelerate on the right. Street Drive allows driving over grass, plazas and
+other continuous terrain. Cars lose traction off asphalt and rebound from
+solid walls. The Solar Run retains its road surface. Regenerate the compact
+showroom and city collision data with `node tools/bake-driving-walls.mjs`.
+Solo traffic and other room drivers can make contact
 with your car and slow it down. **R** recovers your car. **N** toggles the original browser-generated vehicle
 sound, which also responds to ferry speed and power. Ferry pilots can use
 **C** to change views and **H** to sound the horn.

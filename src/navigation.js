@@ -6,6 +6,9 @@ import { factoryTriangles, factoryObstacles } from "./factory-site.js";
 
 // The binary uses Blender X/Y as the ground plane and Z as elevation.
 const CELL = 12;
+const hullRadius = .87;
+const axleOffsets = [-1.23, 0, 1.23];
+const keyAt = (x,z) => Math.floor(x/CELL) + 65536*Math.floor(z/CELL);
 const walkBlocks = obstacles => Float32Array.from(obstacles.flatMap(
   ([x0,y0,z0,x1,y1,z1]) => [x0,-z1,y0,x1,-z0,y1]));
 
@@ -52,7 +55,7 @@ export class TriangleSurface {
 }
 
 export class CityNavigation {
-  constructor(buffer) {
+  constructor(buffer, drivingWalls) {
     const [drive, walk, blocks] = new Uint32Array(buffer, 0, 3);
     this.roads = new TriangleSurface(new Float32Array(buffer, 12, drive));
     this.footpaths = new TriangleSurface(new Float32Array(buffer, 12 + drive * 4, walk));
@@ -71,6 +74,26 @@ export class CityNavigation {
     this.blocks = new Float32Array(blocks + obstacles.length);
     this.blocks.set(originalBlocks);
     this.blocks.set(obstacles, blocks);
+    this.vehicleCells = new Map();
+    const extras = [this.podBlocks, ...Object.values(this.districts).map(district=>district.blocks)];
+    for (const boxes of [Float32Array.from(obstacles),...extras]) {
+      for (let i=0;i<boxes.length;i+=6) {
+        const [x0,n0,y0,x1,n1,y1]=boxes.subarray(i,i+6);
+        this.indexVehicleObstacle({x0,z0:-n1,x1,z1:-n0,y0,y1});
+      }
+    }
+    if (drivingWalls) {
+      const input=new Int16Array(drivingWalls);
+      for (let i=0;i<input.length;i+=6) {
+        const [ax,az,bx,bz,y0,y1]=Array.from(input.subarray(i,i+6),value=>value*.1);
+        const dx=bx-ax,dz=bz-az,squared=dx*dx+dz*dz;
+        if (!squared) continue;
+        this.indexVehicleObstacle({
+          x0:Math.min(ax,bx),z0:Math.min(az,bz),x1:Math.max(ax,bx),z1:Math.max(az,bz),y0,y1,
+          ax,az,dx,dz,squared,
+        });
+      }
+    }
   }
 
   roadHeight(x, z) {
@@ -99,6 +122,45 @@ export class CityNavigation {
     return road === null ? path : Math.max(path, road);
   }
 
+  vehicleGround(x,z,ceiling) {
+    if (Math.abs(x)>=277 || Math.abs(z)>=257) return null;
+    const street=this.roadHeight(x,z);
+    const road=street!==null && street<=ceiling ? street : null;
+    const ground=this.walkHeight(x,z,ceiling);
+    const floor=ground===null ? road : road===null ? ground : Math.max(road,ground);
+    return floor!==null && floor>.45 ? floor : null;
+  }
+
+  indexVehicleObstacle(obstacle) {
+    const { x0,z0,x1,z1 }=obstacle;
+    for (let col=Math.floor((x0-hullRadius)/CELL);col<=Math.floor((x1+hullRadius)/CELL);col++) {
+      for (let row=Math.floor((z0-hullRadius)/CELL);row<=Math.floor((z1+hullRadius)/CELL);row++) {
+        const key=col+65536*row;
+        if (!this.vehicleCells.has(key)) this.vehicleCells.set(key,[]);
+        this.vehicleCells.get(key).push(obstacle);
+      }
+    }
+  }
+
+  vehicleBlocked(x,y,z,yaw,fromX=x,fromZ=z) {
+    const sin=Math.sin(yaw),cos=Math.cos(yaw);
+    for (const axle of axleOffsets) {
+      const px=x+sin*axle,pz=z+cos*axle;
+      const items=this.vehicleCells.get(keyAt(px,pz));
+      if (!items) continue;
+      for (const wall of items) {
+        if (wall.y1<y+.32 || wall.y0>y+1.39 || px<wall.x0-hullRadius || px>wall.x1+hullRadius
+            || pz<wall.z0-hullRadius || pz>wall.z1+hullRadius) continue;
+        const distance=vehicleWallDistance(wall,px,pz);
+        if (distance>=hullRadius*hullRadius) continue;
+        // A car can back away if it already overlaps a collider, for example after a peer nudges it.
+        const previous=vehicleWallDistance(wall,fromX+sin*axle,fromZ+cos*axle);
+        if (distance<=previous+1e-5) return true;
+      }
+    }
+    return false;
+  }
+
   blocksWalking(x, height, z, radius = .25, blocks = this.blocks) {
     const y = -z;
     const b = blocks;
@@ -109,4 +171,15 @@ export class CityNavigation {
     }
     return false;
   }
+}
+
+function vehicleWallDistance(wall,x,z) {
+  if (!wall.squared) {
+    const dx=x-Math.max(wall.x0,Math.min(wall.x1,x));
+    const dz=z-Math.max(wall.z0,Math.min(wall.z1,z));
+    return dx*dx+dz*dz;
+  }
+  const dx=x-wall.ax,dz=z-wall.az;
+  const progress=Math.max(0,Math.min(1,(dx*wall.dx+dz*wall.dz)/wall.squared));
+  return (dx-wall.dx*progress)**2+(dz-wall.dz*progress)**2;
 }

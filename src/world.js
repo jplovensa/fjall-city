@@ -20,6 +20,9 @@ import "@babylonjs/loaders/glTF";
 import { MeshoptCompression } from "@babylonjs/core/Meshes/Compression/meshoptCompression.js";
 
 import { vehicles } from "./driver.js";
+import { campus } from "./campus-site.js";
+import { materialLab } from "./materials-lab-site.js";
+import { pods } from "./drop-pod-site.js";
 import { makeRenderQuality } from "./render-quality.js";
 import { createWaterMaterials } from "./water-material.js";
 
@@ -258,7 +261,13 @@ export async function loadWorld(world, progress) {
   world.setDetailSite=(id,group)=>cache.pin(siteKey(id,group));
   world.ensureCoast=()=>world.ensureSite("coastal-estate");
   Object.defineProperty(world,"coastReady",{get:()=>cache.ready("coastal-estate")});
-  let streamClock=0, streamKey;
+  const locations=[
+    ["factory",[[121,0,165]]],["veil",[[16,0,67]]],
+    ["campus",[campus.office.origin,campus.studio.origin,campus.workers.origin]],
+    ["lab",[materialLab.origin]],["drop-pods",pods.map(pod=>pod.origin)],
+    ...Object.entries(showroomSites).filter(([key])=>key!=="coastal-estate").map(([key,site])=>[key,site.plots]),
+  ];
+  let streamClock=.65, streamKey;
   world.updateZoneStreaming=(dt,driving)=>{
     cache.sweep(dt);
     if(!driving){
@@ -266,14 +275,10 @@ export async function loadWorld(world, progress) {
       return;
     }
     streamClock+=dt;
-    if(streamClock<1.8)return;
+    if(streamClock<.65)return;
     streamClock=0;
     const {x,z}=world.camera.position;
     let nearest,range=world.lowDetail?57:82;
-    const locations=[
-      ["factory",[[121,0,165]]],["veil",[[16,0,67]]],
-      ...Object.entries(showroomSites).filter(([key])=>key!=="coastal-estate").map(([key,site])=>[key,site.plots]),
-    ];
     for(const [key,plots] of locations)for(const [a,,b] of plots){
       const distance=Math.hypot(x-a,z-b);
       if(distance<range){nearest=key;range=distance;}

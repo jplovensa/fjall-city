@@ -388,7 +388,7 @@ function updateHud() {
   const seconds = Math.ceil(quest.remaining);
   ui.timer.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   ui.distance.textContent = waypoint ? `${waypoint.district} · ${Math.round(distance)} m` : "";
-  ui.district.textContent = waypoint?.district || "Fjäll City";
+  ui.district.textContent = waypoint?.district || (streetDriving && driving && !driver.onRoad ? "Off-road" : "Fjäll City");
   ui.readout.hidden = !driving;
   ui.speed.textContent = String(Math.round(Math.abs(driver.speed) * 3.6)).padStart(2, "0");
   ui.drift.querySelector("strong").textContent = String(Math.floor(driftScore));
@@ -416,7 +416,11 @@ function simulate(dt) {
         nextImpact = now + 620;
         impactShake = Math.min(.17, driver.impact * .012);
         cityAudio.cue("bump", { volume: Math.min(1.4, .44 + driver.impact * .075) });
-        if (driver.impact > 4.2) streetFeedback("Impact · Recover with R");
+        if (driver.impact > 4.2) {
+          const collision=driver.impactKind==="structure" ? "Structure hit"
+            : driver.impactKind==="vehicle" ? "Car contact" : "Terrain edge";
+          streetFeedback(collision + " · Recover to reset");
+        }
       }
     }
   } else walk(dt);
@@ -479,7 +483,7 @@ function frame() {
   }
   if (mode === "play" && streetDriving && driving && !paused && !street.openMap && !multiplayer.isOpen) {
     const slip = Math.abs(Math.atan2(Math.sin(driver.yaw - driver.travelYaw), Math.cos(driver.yaw - driver.travelYaw)));
-    cityAudio.frame(vehicle, driver.speed, input.forward, Math.min(1, slip * Math.abs(driver.speed) * .24));
+    cityAudio.frame(vehicle, driver.speed, input.forward, Math.min(1, slip * Math.abs(driver.speed) * .24), !driver.onRoad);
   } else if (mode !== "tour" || ui["ferry-panel"].hidden) cityAudio.frame();
   world.updateZoneStreaming(dt,mode==="play"&&!paused);
   if(!inMotion&&now-lastMenuRender<32)return;
@@ -590,9 +594,10 @@ try {
     load(assets + "navigation.bin", "arrayBuffer"),
     load(assets + "road-map.json", "json"),
     load(assets + "solar-run-route.json", "json"),
+    load(assets + "driving-walls.bin", "arrayBuffer"),
   ]);
   [content] = result;
-  navigation = new CityNavigation(result[1]);
+  navigation = new CityNavigation(result[1],result[4]);
   minimap = new Minimap(ui.map, result[2], result[3]);
   traffic = makeStreetTraffic(navigation,content,result[3]);
   const clearDriveInput=()=>{
