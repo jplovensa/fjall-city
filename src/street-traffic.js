@@ -15,7 +15,7 @@ export function makeStreetTraffic(navigation, content, route) {
   const cars = [
     { kind: "touring", along: 42, direction: 1, cruise: 7.5 },
     { kind: "gt", along: distance * .62, direction: -1, cruise: 8.4 },
-  ].map(car => ({ ...car, speed: 0, yaw: 0, ready: false }));
+  ].map(car => ({ ...car, speed: 0, yaw: 0, ready: false, hold: 0, deflection: 0, roll: 0 }));
 
   function clear() {
     for (const car of cars) {
@@ -33,7 +33,11 @@ export function makeStreetTraffic(navigation, content, route) {
       const gap = car.ready ? Math.hypot(car.x - player.x, car.z - player.z) : Infinity;
       const sameLevel = !car.ready || Math.abs(car.y - player.y) < 1.4;
       const facingPlayer = (player.x - car.x) * Math.sin(car.yaw) + (player.z - car.z) * Math.cos(car.yaw);
-      const targetSpeed = sameLevel && gap < 7 && facingPlayer > 0 ? car.cruise * .28 : car.cruise;
+      car.hold=Math.max(0,car.hold-dt);
+      car.roll*=Math.exp(-dt*4.3);
+      if (gap>4.6 || !sameLevel) car.deflection*=Math.exp(-dt*1.9);
+      const targetSpeed = car.hold>0 || (gap<4 && sameLevel && facingPlayer>0) ? 0
+        : sameLevel && gap<7 && facingPlayer>0 ? car.cruise*.28 : car.cruise;
       car.speed += (targetSpeed - car.speed) * (1 - Math.exp(-dt * 2));
       car.along += car.speed * car.direction * dt;
       if (car.along < 0 || car.along > distance) {
@@ -43,7 +47,7 @@ export function makeStreetTraffic(navigation, content, route) {
       const leg = legs.findLast(leg => leg.start <= car.along);
       const step = car.along - leg.start;
       const centreX = leg.x + leg.dx * step, centreZ = leg.z + leg.dz * step;
-      const side = 1.8 * car.direction;
+      const side = 1.8*car.direction+car.deflection;
       car.x = centreX + leg.dz * side;
       car.z = centreZ - leg.dx * side;
       let height = navigation.roadHeight(car.x, car.z);
@@ -62,6 +66,7 @@ export function makeStreetTraffic(navigation, content, route) {
         car.mesh.setEnabled(true);
         car.mesh.position.set(car.x, car.y + .08, car.z);
         car.mesh.rotation.y = car.yaw;
+        car.mesh.rotation.z = car.roll;
       } else car.mesh?.setEnabled(false);
     }
   }
@@ -71,7 +76,15 @@ export function makeStreetTraffic(navigation, content, route) {
     frame,
     collide(player) {
       for (const car of cars) {
-        if (car.ready) player.collide(car, navigation);
+        if (!car.ready) continue;
+        const force=player.collide(car,navigation);
+        if (force<2.3) continue;
+        car.hold=.7+Math.min(2,force*.13);
+        car.speed*=.17;
+        const dx=car.x-player.x,dz=car.z-player.z;
+        const direction=Math.sign(Math.cos(car.yaw)*dx-Math.sin(car.yaw)*dz);
+        car.deflection=Math.max(-.65,Math.min(.65,car.deflection+direction*car.direction*force*.032));
+        car.roll=direction*Math.min(.11,force*.014);
       }
     },
   };

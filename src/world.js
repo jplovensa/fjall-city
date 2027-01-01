@@ -1,3 +1,5 @@
+import { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
@@ -174,8 +176,7 @@ export async function loadWorld(world, progress) {
   world.startBackground=(allowed)=>{
     allowBackground=allowed;
     const load=async()=>{
-      await ensureCivic();
-      await ensureLandscape();
+      await Promise.all([ensureCivic(),ensureLandscape()]);
     };
     const run=()=>{
       if(!allowed()){setTimeout(run,350);return;}
@@ -353,6 +354,47 @@ export async function loadWorld(world, progress) {
     return chassis;
   }
 
+  let smoke;
+  const smokeAt=new Vector3();
+  function showCrashSmoke(active, driver, paused) {
+    if (!active) {
+      if (smoke?.isStarted() && !smoke.isStopping()) { smoke.stop(); smoke.reset(); }
+      return;
+    }
+    if (!smoke) {
+      const texture=new DynamicTexture("Soft accident smoke",32,scene,false);
+      const ctx=texture.getContext(), gradient=ctx.createRadialGradient(16,16,1,16,16,15.5);
+      gradient.addColorStop(0,"rgba(255,255,255,.82)");
+      gradient.addColorStop(.52,"rgba(255,255,255,.38)");
+      gradient.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle=gradient;
+      ctx.fillRect(0,0,32,32);
+      texture.hasAlpha=true;
+      texture.update();
+      smoke=new ParticleSystem("Disabled vehicle smoke",world.lowDetail?24:38,scene);
+      smoke.particleTexture=texture;
+      smoke.emitter=smokeAt;
+      smoke.emitRate=world.lowDetail?8:12;
+      smoke.minLifeTime=.65;
+      smoke.maxLifeTime=1.7;
+      smoke.minSize=.22;
+      smoke.maxSize=.67;
+      smoke.minEmitPower=.36;
+      smoke.maxEmitPower=.82;
+      smoke.direction1.set(-.23,.7,-.14);
+      smoke.direction2.set(.28,1.24,.20);
+      smoke.minAngularSpeed=-.68;
+      smoke.maxAngularSpeed=.57;
+      smoke.color1.set(.46,.48,.47,.51);
+      smoke.color2.set(.61,.60,.55,.37);
+      smoke.colorDead.set(.61,.60,.55,0);
+      smoke.blendMode=ParticleSystem.BLENDMODE_STANDARD;
+    }
+    smokeAt.set(driver.x+Math.sin(driver.yaw)*1.37,driver.y+.80,driver.z+Math.cos(driver.yaw)*1.37);
+    if (paused) { if (smoke.isStarted() && !smoke.isStopping()) { smoke.stop(); smoke.reset(); } }
+    else if (!smoke.isStarted() || smoke.isStopping()) smoke.start();
+  }
+
   const gateMaterial = new StandardMaterial("Waypoint material", scene);
   gateMaterial.disableLighting = true;
   gateMaterial.emissiveColor = new Color3(.66, .92, .38);
@@ -369,7 +411,7 @@ export async function loadWorld(world, progress) {
   gate.setEnabled(false);
 
   return {
-    root, gate, makePeerCar,
+    root, gate, makePeerCar, showCrashSmoke,
     updateVegetation() {
       updateVegetation?.();
       const cam=world.camera.position;

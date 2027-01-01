@@ -146,7 +146,9 @@ destination map. **H** sounds the horn in solo play or a room. **C** cycles clos
 wide chase and driver views. On touchscreens, steer on the left and brake or
 accelerate on the right. Street Drive allows driving over grass, plazas and
 other continuous terrain. Cars lose traction off asphalt and rebound from
-solid walls. The Solar Run retains its road surface. Regenerate the compact
+solid walls and tree trunks. Glancing impacts slide along the obstacle and
+strong impacts damage the car. A disabled car produces a small plume of smoke
+until the driver recovers it. The Solar Run retains its road surface. Regenerate the compact
 showroom and city collision data with `node tools/bake-driving-walls.mjs`.
 Solo traffic and other room drivers can make contact
 with your car and slow it down. **R** recovers your car. **N** toggles the original browser-generated vehicle

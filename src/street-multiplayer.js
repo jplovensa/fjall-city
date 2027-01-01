@@ -235,7 +235,17 @@ export function makeMultiplayer(ui, world, content, stopInput, street, cityAudio
     },
     horn() { action("horn", false); },
     collide(car, navigation) {
-      for (const peer of peers.values()) car.collide(peer.state, navigation);
+      for (const peer of peers.values()) {
+        const rendered=peer.car;
+        const state=peer.state;
+        if (!rendered?.isEnabled()) {
+          car.collide(state,navigation);
+          continue;
+        }
+        const { x,y,z }=rendered.position;
+        if (Math.abs(car.x-x)>4.6 || Math.abs(car.z-z)>4.6) continue;
+        car.collide({x,y:y-.08,z,yaw:rendered.rotation.y,speed:state.speed},navigation);
+      }
     },
     get isOpen() { return dialog.open; },
     get connected() { return connected(); },

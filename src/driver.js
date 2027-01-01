@@ -1,5 +1,7 @@
 const wrap = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
+const carSamples = [-1.23,0,1.23];
+const carContactWidth = 1.74;
 export const vehicles = {
   gt: { label: "FJÄLL GT", colour: [.48, .32, .16], acceleration: 10, grip: 7.2, speed: 31 },
   touring: { label: "FJÄLL TOURING", colour: [.10, .17, .18], acceleration: 8.2, grip: 9.1, speed: 26 },
@@ -20,6 +22,8 @@ export class Driver {
     this.impact = 0;
     this.impactKind = "";
     this.onRoad = true;
+    this.lateralX = this.lateralZ = this.yawKick = 0;
+    this.damage = 0;
   }
 
   step(dt, input, navigation, tuning, street = false) {
@@ -27,12 +31,21 @@ export class Driver {
     this.impactKind = "";
     const offRoad=street && !this.onRoad;
     const priorSpeed = this.speed;
+    const priorYaw = this.yaw;
+    const damping = Math.exp(-dt*(offRoad?4.8:3.4));
+    this.lateralX*=damping;
+    this.lateralZ*=damping;
+    this.yawKick*=Math.exp(-dt*5);
+    const drivePower=street ? Math.max(0,1-this.damage*.67) : 1;
     const moving = Math.abs(this.speed);
     const steering = input.left - input.right;
     const reverse = this.speed < -.2;
     this.steer += (steering - this.steer) * Math.min(1, dt * (street ? 12 : 9));
-    if (input.forward) this.speed += (reverse ? 17 : tuning.acceleration * (offRoad ? .54 : street ? .78 : 1)) * input.forward * dt;
-    if (input.back) this.speed -= (this.speed > .3 ? 17 : 3.6) * input.back * dt;
+    if (street && this.disabled) this.speed=Math.abs(this.speed)<.12 ? 0 : this.speed*Math.exp(-2.5*dt);
+    else {
+      if (input.forward) this.speed+=(reverse?17:tuning.acceleration*(offRoad?.54:street?.78:1))*input.forward*drivePower*dt;
+      if (input.back) this.speed-=(this.speed>.3?17:3.6*drivePower)*input.back*dt;
+    }
     if (!input.forward && !input.back) this.speed *= Math.exp(-(offRoad ? 1.65 : street ? .63 : 1.02) * dt);
     if (input.brake) this.speed *= Math.exp(-1.1 * dt);
     if (offRoad && this.speed > 11.4) this.speed = 11.4 + (this.speed-11.4)*Math.exp(-4.1*dt);
@@ -40,42 +53,43 @@ export class Driver {
     if (moving < .1 && !input.forward && !input.back) this.speed = 0;
 
     const turnRate = (input.brake ? 1.6 : 1.20) / (1 + moving / (street ? 16 : 35));
-    this.yaw = wrap(this.yaw + this.steer * Math.min(moving / 2.4, 1) * turnRate * (reverse ? -1 : 1) * dt);
+    this.yaw = wrap(this.yaw + (this.steer * Math.min(moving / 2.4, 1) * turnRate * (reverse ? -1 : 1) + this.yawKick) * dt);
     const grip = input.brake && moving > 4 ? 1.6 : offRoad ? tuning.grip*.59 : tuning.grip;
     this.travelYaw = wrap(this.travelYaw + wrap(this.yaw - this.travelYaw) * Math.min(grip * dt, 1));
-    const x = this.x + Math.sin(this.travelYaw) * this.speed * dt;
-    const z = this.z + Math.cos(this.travelYaw) * this.speed * dt;
-    const h = street ? navigation.vehicleGround(x,z,this.y+.84) : navigation.roadHeight(x,z);
-    const barrier = h!==null && street && navigation.vehicleBlocked(x,h,z,this.yaw,this.x,this.z);
-    if (h === null || Math.abs(h - this.y) > (street ? .73 : .95) + moving * dt * .45 || barrier) {
+    const vx=Math.sin(this.travelYaw)*this.speed+this.lateralX;
+    const vz=Math.cos(this.travelYaw)*this.speed+this.lateralZ;
+    const x=this.x+vx*dt, z=this.z+vz*dt;
+    const h=street ? navigation.vehicleGround(x,z,this.y+.84) : navigation.roadHeight(x,z);
+    const canReach=h!==null && Math.abs(h-this.y)<=(street?.73:.95)+moving*dt*.45;
+    if (!canReach) {
       if (street) {
-        this.impact = Math.abs(this.speed);
-        this.impactKind = barrier ? "structure" : "terrain";
-        if (barrier && this.impact > 2.3) {
-          const sideX = navigation.vehicleGround(x,this.z,this.y+.58);
-          const sideZ = navigation.vehicleGround(this.x,z,this.y+.58);
-          if (sideX!==null && Math.abs(sideX-this.y)<.65
-              && !navigation.vehicleBlocked(x,sideX,this.z,this.yaw,this.x,this.z)
-              && Math.abs(x-this.x) > Math.abs(z-this.z)*.5) {
-            this.x=x;
-            this.y=sideX;
-            this.speed*=.54;
-            return 0;
-          }
-          if (sideZ!==null && Math.abs(sideZ-this.y)<.65
-              && !navigation.vehicleBlocked(this.x,sideZ,z,this.yaw,this.x,this.z)
-              && Math.abs(z-this.z) > Math.abs(x-this.x)*.5) {
-            this.z=z;
-            this.y=sideZ;
-            this.speed*=.54;
-            return 0;
-          }
-          this.speed *= -.24;
-          this.pitch = Math.sign(priorSpeed)*.067;
-          return 0;
-        }
+        this.impact=Math.hypot(vx,vz);
+        this.impactKind="terrain";
+        this.lateralX*=.32;
+        this.lateralZ*=.32;
       }
-      this.speed *= Math.exp(-(street ? 22 : 10) * dt);
+      this.speed*=Math.exp(-(street?22:10)*dt);
+      return 0;
+    }
+    const contact=street && navigation.vehicleContact(x,h,z,this.yaw,this.x,this.z,priorYaw);
+    if (contact) {
+      const { nx,nz,axle,kind }=contact;
+      const incoming=Math.min(0,vx*nx+vz*nz);
+      const slideX=vx-incoming*nx, slideZ=vz-incoming*nz;
+      this.impact=-incoming;
+      this.impactKind=kind;
+      if (navigation.vehicleContact(this.x,this.y,this.z,this.yaw,this.x,this.z,priorYaw)) this.yaw=priorYaw;
+      const tangentX=this.x+slideX*dt*.78,tangentZ=this.z+slideZ*dt*.78;
+      const floor=navigation.vehicleGround(tangentX,tangentZ,this.y+.52);
+      if (floor!==null && Math.abs(floor-this.y)<.62 &&
+          !navigation.vehicleBlocked(tangentX,floor,tangentZ,this.yaw,this.x,this.z)) {
+        this.x=tangentX;
+        this.z=tangentZ;
+        this.y=floor;
+      }
+      const rebound=this.impact>2.1 ? -.23*incoming : 0;
+      this.setVelocity(slideX*.76+nx*rebound,slideZ*.76+nz*rebound);
+      if (this.impact>2.1) this.jolt(this.impact,nx,nz,axle,priorSpeed);
       return 0;
     }
     this.x = x;
@@ -97,40 +111,72 @@ export class Driver {
     const slip = Math.abs(wrap(this.yaw - this.travelYaw));
     return input.brake && moving > 5 && slip > .11 ? slip * moving * dt * 5 : 0;
   }
-  collide(other, navigation) {
-    if (Math.abs(this.y - other.y) > 1.3) return;
-    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
-    const peerSin = Math.sin(other.yaw), peerCos = Math.cos(other.yaw);
-    const dx = this.x - other.x, dz = this.z - other.z;
-    if (dx * dx + dz * dz > 23) return;
-    let contact;
-    for (const a of [-1.03, 1.03]) {
-      for (const b of [-1.03, 1.03]) {
-        const x = dx + sin * a - peerSin * b, z = dz + cos * a - peerCos * b;
-        const distance = Math.hypot(x, z);
-        if (!contact || distance < contact.distance) contact = { x, z, distance };
-      }
-    }
-    const { x, z, distance } = contact;
-    if (distance >= 1.93) return;
-    const nx = distance < .001 ? cos : x / distance;
-    const nz = distance < .001 ? -sin : z / distance;
-    const approach = -((sin * this.speed - peerSin * other.speed) * nx
-      + (cos * this.speed - peerCos * other.speed) * nz);
-    const correction = (1.93 - distance) * .54 + .012;
-    const nextX = this.x + nx * correction, nextZ = this.z + nz * correction;
-    const height = navigation.vehicleGround(nextX,nextZ,this.y+.55);
-    if (height !== null && Math.abs(height - this.y) < .55
-        && !navigation.vehicleBlocked(nextX,height,nextZ,this.yaw,this.x,this.z)) {
-      this.x = nextX;
-      this.z = nextZ;
-      this.y = height;
-    }
-    if (approach > .8) {
-      if (approach > this.impact) this.impactKind = "vehicle";
-      this.impact = Math.max(this.impact, approach);
-      this.speed *= .24;
-    }
+  get disabled() { return this.damage>=1; }
+
+  takeDamage() {
+    if (this.impactKind==="terrain" || this.impact<=4.2) return;
+    this.damage=this.impact>=14.5 ? 1 : clamp(this.damage+(this.impact-4.1)*.062,0,1);
   }
 
+  setVelocity(vx,vz) {
+    const sin=Math.sin(this.travelYaw),cos=Math.cos(this.travelYaw);
+    this.speed=clamp(vx*sin+vz*cos,-9,21);
+    this.lateralX=clamp(vx-this.speed*sin,-9,9);
+    this.lateralZ=clamp(vz-this.speed*cos,-9,9);
+  }
+
+  jolt(force,nx,nz,offset,priorSpeed) {
+    const arm=offset*(Math.cos(this.yaw)*nx-Math.sin(this.yaw)*nz);
+    this.yawKick=clamp(this.yawKick+force*arm*.11,-1.9,1.9);
+    this.pitch=Math.sign(priorSpeed)*Math.min(.11,force*.011);
+    this.roll=clamp(arm*force*.012,-.14,.14);
+  }
+
+  collide(other,navigation) {
+    if (Math.abs(this.y-other.y)>1.23) return 0;
+    const dx=this.x-other.x,dz=this.z-other.z;
+    if (dx*dx+dz*dz>19) return 0;
+    const sin=Math.sin(this.yaw),cos=Math.cos(this.yaw);
+    const peerSin=Math.sin(other.yaw),peerCos=Math.cos(other.yaw);
+    let square=carContactWidth**2,contactX,contactZ,axle;
+    for (const a of carSamples) {
+      for (const b of carSamples) {
+        const x=dx+sin*a-peerSin*b,z=dz+cos*a-peerCos*b;
+        const separation=x*x+z*z;
+        if (separation<square) {
+          square=separation;
+          contactX=x;
+          contactZ=z;
+          axle=a;
+        }
+      }
+    }
+    if (axle===undefined) return 0;
+    const distance=Math.sqrt(square);
+    const centre=Math.hypot(dx,dz);
+    const nx=distance>.03 ? contactX/distance : centre>.03 ? dx/centre : cos;
+    const nz=distance>.03 ? contactZ/distance : centre>.03 ? dz/centre : -sin;
+    const vx=Math.sin(this.travelYaw)*this.speed+this.lateralX;
+    const vz=Math.cos(this.travelYaw)*this.speed+this.lateralZ;
+    const approach=-((vx-peerSin*other.speed)*nx+(vz-peerCos*other.speed)*nz);
+    const correction=(carContactWidth-distance)*.52+.007;
+    const nextX=this.x+nx*correction,nextZ=this.z+nz*correction;
+    const height=navigation.vehicleGround(nextX,nextZ,this.y+.55);
+    if (height!==null && Math.abs(height-this.y)<.55 &&
+        !navigation.vehicleBlocked(nextX,height,nextZ,this.yaw,this.x,this.z)) {
+      this.x=nextX;
+      this.z=nextZ;
+      this.y=height;
+    }
+    if (approach>.8) {
+      if (approach>this.impact) {
+        this.impact=approach;
+        this.impactKind="vehicle";
+      }
+      const impulse=approach*.66;
+      this.jolt(approach,nx,nz,axle,this.speed);
+      this.setVelocity(vx+nx*impulse,vz+nz*impulse);
+    }
+    return Math.max(0,approach);
+  }
 }

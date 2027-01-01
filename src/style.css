@@ -713,3 +713,5 @@ body:has(#ferry-helm:not([hidden])) .ferry-panel { bottom: max(78px, calc(env(sa
   .ferry-panel .demo-transport button { min-height: 38px; padding: 5px 8px; }
   #street-feedback { top: 111px; }
 }
+
+#vehicle-damage { color: #ffdab7; font-size: 12px; font-weight: 720; }

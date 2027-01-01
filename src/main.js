@@ -1,3 +1,4 @@
+import { placeCityTrees } from "./tree-placements.js";
 import { makeCityAudio } from "./city-audio.js";
 import { makeMultiplayer } from "./street-multiplayer.js";
 import { makeStreetTraffic } from "./street-traffic.js";
@@ -192,6 +193,9 @@ function begin(active) {
 function recover() {
   if (mode !== "play" || paused) return;
   placeAt(...recovery);
+  nextImpact=0;
+  impactShake=0;
+  ui["street-feedback"].hidden=true;
   setCockpit(cockpit);
   updateHud();
 }
@@ -392,6 +396,12 @@ function updateHud() {
   ui.readout.hidden = !driving;
   ui.speed.textContent = String(Math.round(Math.abs(driver.speed) * 3.6)).padStart(2, "0");
   ui.drift.querySelector("strong").textContent = String(Math.floor(driftScore));
+  const damage=ui["vehicle-damage"];
+  damage.hidden=!streetDriving || driver.damage===0;
+  if (!damage.hidden) {
+    const label=driver.disabled ? "Disabled · Recover" : Math.round(driver.damage*100)+"% damage";
+    if (damage.textContent!==label) damage.textContent=label;
+  }
   if (streetDriving) street.frame(x,z,driving ? driver.yaw : walkYaw,driving ? driver.speed : 0);
   minimap.draw(x, z, driving ? driver.yaw : walkYaw, quest, streetDriving ? street.view : undefined);
   const canInteract = waypoint?.interact && distance < 7 && Math.abs(driver.speed) < 2;
@@ -414,12 +424,15 @@ function simulate(dt) {
       const now = performance.now();
       if (driver.impact > 2.1 && now >= nextImpact) {
         nextImpact = now + 620;
-        impactShake = Math.min(.17, driver.impact * .012);
-        cityAudio.cue("bump", { volume: Math.min(1.4, .44 + driver.impact * .075) });
+        driver.takeDamage();
+        impactShake = Math.min(.24, driver.impact*.015);
+        const kind=driver.impactKind;
+        cityAudio.cue(kind==="tree" ? "trunk" : driver.impact>8 && kind!=="terrain" ? "crash" : "bump",
+          { volume:Math.min(1.55,.48+driver.impact*.071) });
         if (driver.impact > 4.2) {
-          const collision=driver.impactKind==="structure" ? "Structure hit"
-            : driver.impactKind==="vehicle" ? "Car contact" : "Terrain edge";
-          streetFeedback(collision + " · Recover to reset");
+          const collision=kind==="tree" ? "Tree impact" : kind==="structure" ? "Structure hit"
+            : kind==="vehicle" ? "Car contact" : "Terrain edge";
+          streetFeedback(collision + (driver.disabled ? " · Vehicle disabled" : " · Recover to reset"));
         }
       }
     }
@@ -483,8 +496,9 @@ function frame() {
   }
   if (mode === "play" && streetDriving && driving && !paused && !street.openMap && !multiplayer.isOpen) {
     const slip = Math.abs(Math.atan2(Math.sin(driver.yaw - driver.travelYaw), Math.cos(driver.yaw - driver.travelYaw)));
-    cityAudio.frame(vehicle, driver.speed, input.forward, Math.min(1, slip * Math.abs(driver.speed) * .24), !driver.onRoad);
+    cityAudio.frame(vehicle, driver.speed, driver.disabled ? 0 : input.forward*(1-driver.damage), Math.min(1, slip * Math.abs(driver.speed) * .24), !driver.onRoad);
   } else if (mode !== "tour" || ui["ferry-panel"].hidden) cityAudio.frame();
+  content.showCrashSmoke(mode==="play" && streetDriving && driver.disabled,driver,paused);
   world.updateZoneStreaming(dt,mode==="play"&&!paused);
   if(!inMotion&&now-lastMenuRender<32)return;
   lastMenuRender=now;
@@ -595,9 +609,11 @@ try {
     load(assets + "road-map.json", "json"),
     load(assets + "solar-run-route.json", "json"),
     load(assets + "driving-walls.bin", "arrayBuffer"),
+    load(assets + "planting.json", "json"),
   ]);
   [content] = result;
-  navigation = new CityNavigation(result[1],result[4]);
+  world.trees=placeCityTrees(result[5]);
+  navigation = new CityNavigation(result[1],result[4],world.trees);
   minimap = new Minimap(ui.map, result[2], result[3]);
   traffic = makeStreetTraffic(navigation,content,result[3]);
   const clearDriveInput=()=>{

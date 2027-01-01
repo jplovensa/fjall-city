@@ -75,12 +75,14 @@ export function makeCityAudio(button) {
     if (muted || graph?.context.state !== "running") return;
     const { context, master } = graph;
     const now = context.currentTime;
-    const ferry = kind === "ferry", bump = kind === "bump", touring = kind === "touring";
+    const ferry = kind === "ferry", touring = kind === "touring";
+    const bump = kind === "bump" || kind === "trunk" || kind === "crash";
     const mix = context.createStereoPanner();
     mix.pan.value = Math.max(-1, Math.min(1, pan));
     mix.connect(master);
-    const length = ferry ? .87 : bump ? .13 : .23;
-    const tones = ferry ? [127, 173, 255] : bump ? [78, 113] : touring ? [353, 437] : [435, 526];
+    const length = ferry ? .87 : kind === "crash" ? .32 : bump ? .14 : .23;
+    const impactTones = kind === "crash" ? [72,193,437] : kind === "trunk" ? [97,249] : [78,113];
+    const tones = ferry ? [127,173,255] : bump ? impactTones : touring ? [353,437] : [435,526];
     for (const [index, frequency] of tones.entries()) {
       const oscillator = context.createOscillator();
       const gain = context.createGain();

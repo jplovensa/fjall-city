@@ -1,5 +1,3 @@
-import { onDropPodSite } from "./drop-pod-site.js";
-import { blocksPlanting } from "./collection-clearance.js";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader.js";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
@@ -7,32 +5,9 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import "@babylonjs/core/Meshes/thinInstanceMesh.js";
-import { onFactorySite } from "./factory-site.js";
 import { applyMaps, assetRoot, makePbr } from "./render-materials.js";
 
 const CELL = 55;
-// The original sanctuary used a single faceted canopy mesh. Keep the
-// entrance, pool terrace and near pavilion camera clear when replanting.
-const sanctuaryTrees = [
-  [-181,10.50,98,5.2,0], [-177,10.81,91,6.2,0], [-172,10.40,76,6.7,0],
-  [-172,10.57,61,6.1,0], [-166,10.44,56,5.4,0], [-163,10.47,86,5.6,0],
-  [-164,10.45,95,5.3,0], [-170,10.48,101,5.6,0], [-153,10.50,63,5.9,0],
-  [-146,10.50,62,5.8,0], [-142,10.54,58,5.0,0], [-135,10.68,57,6.2,0],
-  [-136,11.02,65,5.0,0], [-128,10.63,71,6.1,0], [-128,10.50,77,5.7,0],
-  [-127,10.72,85,5.2,0], [-119,10.49,93,5.8,0], [-133,10.40,104,5.3,0],
-  [-150,10.74,102,5.4,0], [-121,10.50,67,5.9,0],
-];
-
-const dropPodPalms = [
-  [-103,7.69,137,6.8,1], [-102,7.12,152,5.3,1], [-95,7.29,134,6.9,1],
-  [-87,6.79,139,5.2,1], [-87,6.97,149,5.8,1], [-78,6.56,134,6.6,1],
-  [-73,6.64,147,5.9,1], [-65,7.16,134,5.1,1], [-59,7.51,136,6.2,1],
-  [-56,7.56,149,6.8,1], [-50,8.07,136,5.8,1], [-40,8.18,134,6.3,1],
-  [-36,8.17,146,5.2,1], [-31,8.18,135,5.8,1], [-22,8.18,133,6.7,1],
-  [-16,8.18,143,6.3,1], [-19,7.04,155,5.3,1], [-91,7.22,160,6.9,1],
-  [-72,6.99,161,5.7,1], [-51,7.51,160,6.1,1], [-35,7.87,163,6,1],
-];
-
 function rng(seed) {
   let value = seed;
   return () => {
@@ -155,14 +130,14 @@ function palm(scene, material, bark) {
   return { near: [leaves.finish(), stem.finish()], far: [distant.finish(), simple.finish()] };
 }
 
-export async function buildVegetation({ scene, shadows, camera, lowDetail }, cityMeshes, backgroundAllowed) {
+export async function buildVegetation({ scene, shadows, camera, lowDetail, trees }, cityMeshes, backgroundAllowed) {
   const getData = async (name) => {
     const response = await fetch(assetRoot + name);
     if (!response.ok) throw new Error("Missing landscape data: " + name);
     return response.json();
   };
-  const [planting, patches, result, baked] = await Promise.all([
-    getData("planting.json"), getData("scan-crown.json"),
+  const [patches, result, baked] = await Promise.all([
+    getData("scan-crown.json"),
     SceneLoader.ImportMeshAsync("", assetRoot, "scan-trunk.glb", scene),
     SceneLoader.ImportMeshAsync("", assetRoot, "coastal-trees.glb", scene).catch(() => null),
   ]);
@@ -207,19 +182,13 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
     }
   }
   const palms = palm(scene, frond, bark || scanned.material);
-  const random = rng(771);
   const grid = new Map();
-  for (const [x, y, z, height, kind] of [...planting.filter(([x,,z])=>!onDropPodSite(x,z)), ...sanctuaryTrees, ...dropPodPalms]) {
-    if (onFactorySite(x, z) || blocksPlanting(x, z)) continue;
+  for (const {x,y,z,kind,scale,width,depth,yaw,lean} of trees) {
     const col = Math.floor(x / CELL), row = Math.floor(z / CELL);
     const key = [col, row, kind].join(",");
     if (!grid.has(key)) grid.set(key, { x: (col + .5) * CELL, z: (row + .5) * CELL, kind, matrices: [] });
-    const scaling = kind ? height / 3.54 : (height + 1.54) / 3.39;
-    const width = scaling * (kind ? .83 : .69) * (.82 + random() * .43);
-    const yaw = random() * Math.PI * 2;
-    const lean = (random() - .5) * (kind ? .07 : .11);
-    const transform = Matrix.Compose(new Vector3(width, scaling, width * (.88+random()*.24)),
-      Quaternion.RotationYawPitchRoll(yaw, lean, lean * -.63), new Vector3(x, y - .056, z));
+    const transform = Matrix.Compose(new Vector3(width, scale, depth),
+      Quaternion.RotationYawPitchRoll(yaw, lean, lean * -.63), new Vector3(x,y,z));
     grid.get(key).matrices.push(...transform.asArray());
   }
   const chunkList=[...grid.values()];

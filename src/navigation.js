@@ -55,7 +55,7 @@ export class TriangleSurface {
 }
 
 export class CityNavigation {
-  constructor(buffer, drivingWalls) {
+  constructor(buffer, drivingWalls, trees = []) {
     const [drive, walk, blocks] = new Uint32Array(buffer, 0, 3);
     this.roads = new TriangleSurface(new Float32Array(buffer, 12, drive));
     this.footpaths = new TriangleSurface(new Float32Array(buffer, 12 + drive * 4, walk));
@@ -81,6 +81,10 @@ export class CityNavigation {
         const [x0,n0,y0,x1,n1,y1]=boxes.subarray(i,i+6);
         this.indexVehicleObstacle({x0,z0:-n1,x1,z1:-n0,y0,y1});
       }
+    }
+    for (const {x,y,z,trunkRadius:r} of trees) {
+      this.indexVehicleObstacle({x0:x-r,z0:z-r,x1:x+r,z1:z+r,y0:y-.35,y1:y+2.05,
+        ax:x,az:z,r,kind:"tree"});
     }
     if (drivingWalls) {
       const input=new Int16Array(drivingWalls);
@@ -142,8 +146,10 @@ export class CityNavigation {
     }
   }
 
-  vehicleBlocked(x,y,z,yaw,fromX=x,fromZ=z) {
-    const sin=Math.sin(yaw),cos=Math.cos(yaw);
+  vehicleContact(x,y,z,yaw,fromX=x,fromZ=z,fromYaw=yaw) {
+    const sin=Math.sin(yaw), cos=Math.cos(yaw);
+    const oldSin=Math.sin(fromYaw), oldCos=Math.cos(fromYaw);
+    let hit;
     for (const axle of axleOffsets) {
       const px=x+sin*axle,pz=z+cos*axle;
       const items=this.vehicleCells.get(keyAt(px,pz));
@@ -151,14 +157,21 @@ export class CityNavigation {
       for (const wall of items) {
         if (wall.y1<y+.32 || wall.y0>y+1.39 || px<wall.x0-hullRadius || px>wall.x1+hullRadius
             || pz<wall.z0-hullRadius || pz>wall.z1+hullRadius) continue;
-        const distance=vehicleWallDistance(wall,px,pz);
-        if (distance>=hullRadius*hullRadius) continue;
-        // A car can back away if it already overlaps a collider, for example after a peer nudges it.
-        const previous=vehicleWallDistance(wall,fromX+sin*axle,fromZ+cos*axle);
-        if (distance<=previous+1e-5) return true;
+        const depth=shapeContact(wall,px,pz);
+        if (depth>=hullRadius || (hit && depth>=hit.depth)) continue;
+        const previous=shapeContact(wall,fromX+oldSin*axle,fromZ+oldCos*axle);
+        // Permit escape after clipping a corner, or when nudged against a wall by a peer.
+        if (depth>previous+1e-5) continue;
+        const normal=depth<=.00001 ? shapeContact(wall,fromX+oldSin*axle,fromZ+oldCos*axle,true)
+          : shapeContact(wall,px,pz,true);
+        hit={...normal,depth,axle,kind:wall.kind ?? "structure"};
       }
     }
-    return false;
+    return hit;
+  }
+
+  vehicleBlocked(...args) {
+    return Boolean(this.vehicleContact(...args));
   }
 
   blocksWalking(x, height, z, radius = .25, blocks = this.blocks) {
@@ -173,13 +186,29 @@ export class CityNavigation {
   }
 }
 
-function vehicleWallDistance(wall,x,z) {
-  if (!wall.squared) {
-    const dx=x-Math.max(wall.x0,Math.min(wall.x1,x));
-    const dz=z-Math.max(wall.z0,Math.min(wall.z1,z));
-    return dx*dx+dz*dz;
+function shapeContact(wall,x,z,normal=false) {
+  if (wall.r) {
+    const dx=x-wall.ax,dz=z-wall.az,distance=Math.hypot(dx,dz);
+    return normal ? {nx:distance?dx/distance:1,nz:distance?dz/distance:0} : distance-wall.r;
   }
-  const dx=x-wall.ax,dz=z-wall.az;
-  const progress=Math.max(0,Math.min(1,(dx*wall.dx+dz*wall.dz)/wall.squared));
-  return (dx-wall.dx*progress)**2+(dz-wall.dz*progress)**2;
+  if (wall.squared) {
+    const dx=x-wall.ax,dz=z-wall.az;
+    const progress=Math.max(0,Math.min(1,(dx*wall.dx+dz*wall.dz)/wall.squared));
+    const rx=dx-wall.dx*progress,rz=dz-wall.dz*progress;
+    const distance=Math.hypot(rx,rz);
+    if (!normal) return distance;
+    if (distance>1e-6) return {nx:rx/distance,nz:rz/distance};
+    const tangent=Math.sqrt(wall.squared);
+    return {nx:-wall.dz/tangent,nz:wall.dx/tangent};
+  }
+  const dx=x-Math.max(wall.x0,Math.min(wall.x1,x));
+  const dz=z-Math.max(wall.z0,Math.min(wall.z1,z));
+  const distance=Math.hypot(dx,dz);
+  if (distance) return normal ? {nx:dx/distance,nz:dz/distance} : distance;
+  const west=x-wall.x0, east=wall.x1-x, south=z-wall.z0, north=wall.z1-z;
+  const closest=Math.min(west,east,south,north);
+  if (!normal) return -closest;
+  if (closest===west) return {nx:-1,nz:0};
+  if (closest===east) return {nx:1,nz:0};
+  return {nx:0,nz:closest===south?-1:1};
 }
