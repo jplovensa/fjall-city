@@ -3,6 +3,7 @@
 | Use | Source |
 | --- | --- |
 | Scanned coastal trunk, crown reference and photographed leaves | [Island Tree 02, Poly Haven](https://polyhaven.com/a/island_tree_02) |
+| Baked coastal broadleaf branches and crowns | [EZ-Tree 1.1.0 by Daniel Greenheck (MIT)](https://github.com/dgreenheck/ez-tree), with [Brown Bark 02 from Poly Haven (CC0)](https://polyhaven.com/a/bark_brown_02) |
 | Road finish | [Asphalt 02, Poly Haven](https://polyhaven.com/a/asphalt_02) |
 | Timber grain and roughness | [Oak Wood Planks, Poly Haven](https://polyhaven.com/a/oak_wood_planks) |
 | Concrete and paving | [Concrete Wall 008, Poly Haven](https://polyhaven.com/a/concrete_wall_008) |
@@ -22,6 +23,7 @@ The city model and logo are Fjäll Group assets. The EPS factory is a visual con
 The Materials Lab’s RoR and BEMMELS scenes are original illustrative models based on the material, preparation and application descriptions in *Fjäll Group Corporate Profile_v2* (November 2026). The models depict representative samples and interfaces.
 
 - Materials Lab surfacing uses adapted [Rubber 001](https://ambientcg.com/view?id=Rubber001) and [Fabric 030](https://ambientcg.com/view?id=Fabric030) maps from ambientCG (CC0). Fabric maps are used as a visual proxy for the reinforcement weave. Shingle texture uses the existing Poly Haven aggregate maps as a visual proxy.
+- The Maya, Sam and related Innerscene rigs use [MakeHuman/MPFB CC0 graphical assets](https://static.makehumancommunity.org/about/license.html). Fjäll City uses the rigged exports and its own floor-aware gait and greeting animation. The smaller mobile GLBs are derived from the same rigs.
 - The lab cast includes the rigged [Jordan locomotion character](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-jordan-3d-person-animated-911f1584) from Innerscene (CC0), alongside existing crowd rigs. The lab names, roles and dialogue were written for Fjäll City.
 
 The Drop Pod Villas district is an original Babylon.js showroom interpretation of the *Fjall Group Drop Pod Commercial Offering*. Its wood shingle and bamboo cladding maps use the existing CC0 Poly Haven oak grain with authored joints and surface normals.

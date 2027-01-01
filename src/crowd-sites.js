@@ -97,6 +97,14 @@ export const crowdSites = [
     ...pair([-28, 8.5, 114.5], 1.68, ["sam", "harper"], [0, 2]),
     walking("maya", [-22, 8.5, 115], [-15, 8.5, 116], 2),
   ] },
+  { name: "Fjäll Harbor pier", cast: [
+    standing("worker", [-12.9,3.48,-188.6], 1.07, 1),
+    walking("maya", [-8.2,3.48,-190.2], [-8.2,3.48,-182.6], 2),
+  ] },
+  { name: "Ribbon Pier landing", cast: [
+    standing("harper", [142.2,3.36,-298.4], 1.80, 2),
+    walking("sam", [141.6,3.36,-295.8], [146.2,3.36,-295.8], 1),
+  ] },
   { name: "East neighbourhood", cast: [
     ...pair([62, 6.45, 24], 1.7, ["maya", "sam"], [2, 1]),
     ...pair([88, 6.58, 35], 1.57, ["harper", "hiker"]),

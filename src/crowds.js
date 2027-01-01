@@ -57,10 +57,13 @@ export function buildCrowds(world, city, loadZone) {
 
   function modelFor(name) {
     if (!models.has(name)) {
-      const file = name === "hiker" ? "hall-guest.glb" : `crowd-${name}.glb`;
-      const promise = LoadAssetContainerAsync(assetRoot + file, scene, {
+      const load = file => LoadAssetContainerAsync(assetRoot + file, scene, {
         pluginOptions: { gltf: { animationStartMode: 0 } },
-      }).catch(error => {
+      });
+      const file = name === "hiker" ? "hall-guest.glb" : `crowd-${name}.glb`;
+      const requested = lowDetail && !import.meta.env.DEV && name !== "hiker"
+        ? load(`crowd-${name}-mobile.glb`).catch(() => load(file)) : load(file);
+      const promise = requested.catch(error => {
         models.delete(name);
         throw error;
       });
@@ -207,6 +210,7 @@ export function buildCrowds(world, city, loadZone) {
       const look = Math.atan2(Math.sin(angle), Math.cos(angle));
       if (Math.abs(look) > 1.65) continue;
       actor.greeting = { start: actor.clock + .2, look };
+      actor.attention = look;
       actor.nextGreeting = elapsed + 16;
       nextGreeting = elapsed + 3;
       return true;
@@ -281,6 +285,14 @@ export function buildCrowds(world, city, loadZone) {
           nextGreeting = elapsed + 5.6;
         }
       }
+      const { x, y, z } = actor.root.position;
+      const dx = camera.position.x - x, dz = camera.position.z - z;
+      const key = Math.atan2(dx,dz) - actor.root.rotation.y;
+      const angle = Math.atan2(Math.sin(key),Math.cos(key));
+      const canSee = onFoot && Math.abs(camera.position.y-y-1.65) < .95
+        && dx*dx+dz*dz < 70 && Math.abs(angle) < 1.25;
+      const attention = actor.greeting ? actor.greeting.look : canSee && !actor.wasTalking ? angle : 0;
+      actor.attention = (actor.attention ?? 0) + (attention-(actor.attention ?? 0)) * (1-Math.exp(-4*dt));
       actor.motion.pose(actor.clock, true, actor.greeting);
     }
   };

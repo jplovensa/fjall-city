@@ -4,7 +4,7 @@
   "description": "A coastal driving game set in Fjäll City's original architectural model.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/optimize-assets.mjs",
+    "build": "vite build && node tools/pack-mobile-crowd.mjs && node scripts/optimize-assets.mjs",
     "preview": "vite preview",
     "optimize:assets": "node scripts/optimize-assets.mjs"
   },

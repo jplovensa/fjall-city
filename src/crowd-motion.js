@@ -87,7 +87,7 @@ function routeFor(actor) {
   const speed = .97 + phase * .34;
   const ramp = .44 + phase * .16;
   const duration = length / speed + ramp;
-  const pause = 2.25 + phase * 1.45;
+  const pause = 2.05 + phase * 2.30;
   const half = duration + pause;
   const steps = Math.max(4, Math.round(length / (.51 + phase * .13)));
   const floor = distance => {
@@ -169,7 +169,18 @@ export function createCrowdMotion(actor, groups) {
     return { thigh, calf, foot, rest: foot.position.clone(), endpoint, arm: idle.joints.get("upperarm_" + side),
       forearm: idle.joints.get("lowerarm_" + side), hand: idle.joints.get("hand_" + side) };
   }).filter(Boolean) : [];
-  const greet = route ? null : makeGreeting(idle.joints, root, phase);
+  const greet = makeGreeting(idle.joints, root, phase);
+  const head = idle.joints.get("head");
+  const neck = idle.joints.get("neck");
+
+  function react(seconds, greeting) {
+    const look = actor.attention ?? 0;
+    if (head && Math.abs(look) > .003) {
+      rotateWorld(head, Quaternion.RotationAxis(up, look * .64));
+      if (neck) rotateWorld(neck, Quaternion.RotationAxis(up, look * .21));
+    }
+    if (greeting) greet?.(seconds - greeting.start, greeting.look);
+  }
 
   function pose(seconds, animated, greeting) {
     idle.apply(phaseAt(seconds));
@@ -178,8 +189,10 @@ export function createCrowdMotion(actor, groups) {
     root.position.set(motion?.x ?? point[0], floor + offset, motion?.z ?? point[2]);
     contact?.position.set(root.position.x, floor + .016, root.position.z);
     root.rotation.y = motion ? motion.heading + Math.PI * ease(motion.turn) : actor.yaw + (actor.talkTurn ?? 0);
-    if (greeting) greet?.(seconds - greeting.start, greeting.look);
-    if (!motion || !animated || !legs.length || (!motion.effort && !(motion.turn > 0 && motion.turn < 1))) return;
+    if (!motion || !animated || !legs.length || (!motion.effort && !(motion.turn > 0 && motion.turn < 1))) {
+      react(seconds, greeting);
+      return;
+    }
 
     const { along, progress, effort, steps, turn, heading, reverse } = motion;
     const rotating = turn > 0 && turn < 1;
@@ -232,6 +245,7 @@ export function createCrowdMotion(actor, groups) {
       if (leg.forearm) rotateWorld(leg.forearm, Quaternion.RotationAxis(side, -.075 * effort + swing * .07));
       if (leg.hand) rotateWorld(leg.hand, Quaternion.RotationAxis(side, swing * -.075));
     }
+    react(seconds,greeting);
   }
   return { pose, canGreet: Boolean(greet) };
 }

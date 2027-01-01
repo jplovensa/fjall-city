@@ -8,7 +8,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import "@babylonjs/core/Meshes/thinInstanceMesh.js";
 import { onFactorySite } from "./factory-site.js";
-import { assetRoot, makePbr } from "./render-materials.js";
+import { applyMaps, assetRoot, makePbr } from "./render-materials.js";
 
 const CELL = 55;
 // The original sanctuary used a single faceted canopy mesh. Keep the
@@ -161,9 +161,10 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
     if (!response.ok) throw new Error("Missing landscape data: " + name);
     return response.json();
   };
-  const [planting, patches, result] = await Promise.all([
+  const [planting, patches, result, baked] = await Promise.all([
     getData("planting.json"), getData("scan-crown.json"),
     SceneLoader.ImportMeshAsync("", assetRoot, "scan-trunk.glb", scene),
+    SceneLoader.ImportMeshAsync("", assetRoot, "coastal-trees.glb", scene).catch(() => null),
   ]);
   const scanned = result.meshes.find((mesh) => mesh.getTotalVertices());
   scanned.bakeTransformIntoVertices(scanned.computeWorldMatrix(true));
@@ -180,7 +181,32 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
   const leafy = leafMaterial(scene, "Photographed broadleaf canopy", "foliage");
   const frond = leafMaterial(scene, "Photographed palm fronds", "palm-frond");
   const tree = broadleaf(scene, leafy, scanned.material, patches);
-  const palms = palm(scene, frond, scanned.material);
+  const bark = baked && applyMaps(makePbr(scene, "Coastal bark", [.86,.79,.68], .9), "coastal-bark", {
+    maps: lowDetail ? "d" : "dn", normal:.41,
+  });
+  const presets = new Map();
+  if (baked) {
+    const byName = new Map();
+    for (const mesh of baked.meshes) {
+      if (!mesh.getTotalVertices()) continue;
+      mesh.bakeTransformIntoVertices(mesh.computeWorldMatrix(true));
+      mesh.setParent(null);
+      mesh.position.setAll(0);
+      mesh.scaling.setAll(1);
+      mesh.rotationQuaternion = Quaternion.Identity();
+      mesh.isPickable = false;
+      mesh.setEnabled(false);
+      mesh.material = mesh.name.endsWith("-branches") ? bark : leafy;
+      byName.set(mesh.name, mesh);
+    }
+    for (const id of ["canopy","windswept"]) {
+      const branch = byName.get(id + "-branches");
+      const leaves = byName.get(id + "-leaves");
+      const distant = byName.get(id + "-distant");
+      if (branch && leaves && distant) presets.set(id,{near:[leaves,branch],far:[distant,tree.far[1]]});
+    }
+  }
+  const palms = palm(scene, frond, bark || scanned.material);
   const random = rng(771);
   const grid = new Map();
   for (const [x, y, z, height, kind] of [...planting.filter(([x,,z])=>!onDropPodSite(x,z)), ...sanctuaryTrees, ...dropPodPalms]) {
@@ -190,8 +216,10 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
     if (!grid.has(key)) grid.set(key, { x: (col + .5) * CELL, z: (row + .5) * CELL, kind, matrices: [] });
     const scaling = kind ? height / 3.54 : (height + 1.54) / 3.39;
     const width = scaling * (kind ? .83 : .69) * (.82 + random() * .43);
-    const transform = Matrix.Compose(new Vector3(width, scaling, width),
-      Quaternion.RotationAxis(Vector3.Up(), random() * Math.PI * 2), new Vector3(x, y - .056, z));
+    const yaw = random() * Math.PI * 2;
+    const lean = (random() - .5) * (kind ? .07 : .11);
+    const transform = Matrix.Compose(new Vector3(width, scaling, width * (.88+random()*.24)),
+      Quaternion.RotationYawPitchRoll(yaw, lean, lean * -.63), new Vector3(x, y - .056, z));
     grid.get(key).matrices.push(...transform.asArray());
   }
   const chunkList=[...grid.values()];
@@ -217,8 +245,11 @@ export async function buildVegetation({ scene, shadows, camera, lowDetail }, cit
       mesh.setEnabled(false);
       return mesh;
     });
-    chunk.near = create(chunk.kind ? palms.near : [tree.near, scanned], "near");
-    chunk.far = create(chunk.kind ? palms.far : tree.far, "far");
+    const region = Math.abs(Math.round(chunk.x / CELL - .5) * 13 + Math.round(chunk.z / CELL - .5) * 7) % 5;
+    const preset = (lowDetail || region !== 0) && presets.get(region < 3 ? "canopy" : "windswept");
+    const detail = chunk.kind ? palms : preset || {near:[tree.near,scanned],far:tree.far};
+    chunk.near = create(detail.near, "near");
+    chunk.far = create(detail.far, "far");
     chunk.detail = "";
   }
 

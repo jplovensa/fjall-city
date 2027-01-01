@@ -100,8 +100,19 @@ node tools/pack_campus_furniture.mjs public/assets/veil-of-light.glb /path/to/ta
 
 ## Showroom assets
 
-The original planting positions are extracted from the city source with `tools/extract_planting.py`. The browser uses an optimised scanned tree trunk with textured 3D leaf clusters and palm fronds. Nearby and distant vegetation variants share geometry and switch by region as the camera moves. `tools/prepare_tree.mjs` packs the scanned data. `tools/prepare_surface_maps.py` prepares the browser materials and the photographed leaf atlases. Source and licence links are in [ASSET_CREDITS.md](ASSET_CREDITS.md).
+The original planting positions come from `tools/extract_planting.py`. Broadleaf
+trees combine two baked EZ-Tree shapes with photographed Poly Haven foliage.
+Selected desktop groves also retain the scanned coastal trunk. Palms, distant
+crowns and regional thin instances share geometry and material templates.
+To rebake, install `@dgreenheck/ez-tree@1.1.0` and `three` in a separate npm
+directory and pass that directory to `node tools/bake-ez-trees.mjs`.
+`tools/prepare_tree.mjs` and `tools/prepare_surface_maps.py` prepare the scan and
+photographic atlases. Source and licence links are in [ASSET_CREDITS.md](ASSET_CREDITS.md).
 
+The MakeHuman-based visitor rigs use sampled walkway heights, planted steps
+and proximity-driven head turns and greetings. Both ferry piers have visitors.
+Phones load smaller meshes and textures on demand. `npm run build` generates
+these variants in `dist/assets` from the existing rigged crowd assets.
 
 Walkthrough floors and walls are prepared from the furnished geometry and the Solara villas’ authored collision data. Navigation loads when a visitor first requests a walkthrough. The EPS factory uses the slabs and obstacles in `src/factory-site.js`. `tools/prepare_coastal_light.mjs` derives a reflection panorama from the licensed coastal sky. Desktop rendering uses cascaded shadows and a reduced-resolution ambient occlusion pass where supported. Mobile and software renderers use a single shadow map.
 
