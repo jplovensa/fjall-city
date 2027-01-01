@@ -24,7 +24,7 @@ export function makeMultiplayer(ui, world, content, stopInput, street, stageArri
   const status=ui["street-room-status"];
   const layer=ui["street-peer-labels"];
   const identity=Matrix.Identity(), screen=new Vector3(), position=new Vector3();
-  let socket, self, room, audio, last=0, interactionTime=0, retry=0, timeout=0, attempt=0, follow, reconnect=false;
+  let socket, self, room, audio, lastPose, last=0, interactionTime=0, retry=0, timeout=0, attempt=0, follow, reconnect=false;
 
   function connected() { return socket?.readyState===WebSocket.OPEN && Boolean(self); }
 
@@ -152,6 +152,7 @@ export function makeMultiplayer(ui, world, content, stopInput, street, stageArri
       if (message.type==="welcome") {
         clearTimeout(timeout);
         self=message.id;
+        lastPose=undefined;
         stageArrival(message.players);
         receivePlayers(message.players);
         renderStatus("Connected to "+room+".");
@@ -249,8 +250,12 @@ export function makeMultiplayer(ui, world, content, stopInput, street, stageArri
       if (now-last>=105 && socket.bufferedAmount<4096) {
         last=now;
         const {x,y,z,yaw,speed,steer}=car;
-        socket.send(JSON.stringify({type:"pose",vehicle,x:rounded(x),y:rounded(y),z:rounded(z),
-          yaw:rounded(yaw),speed:rounded(speed),steer:rounded(steer)}));
+        const pose=JSON.stringify({type:"pose",vehicle,x:rounded(x),y:rounded(y),z:rounded(z),
+          yaw:rounded(yaw),speed:rounded(speed),steer:rounded(steer)});
+        if (pose!==lastPose) {
+          socket.send(pose);
+          lastPose=pose;
+        }
       }
       ui["street-convoy"].hidden=!street.destination;
       const width=world.engine.getRenderWidth(),height=world.engine.getRenderHeight();

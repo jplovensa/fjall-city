@@ -1,14 +1,13 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
+import { actions, destinations, driverName, validPose } from "./room-protocol.js";
 
 const port = Number(process.env.PORT || 8787);
 const origins = new Set((process.env.ALLOWED_ORIGINS ||
   "https://jplovensa.github.io,http://localhost:5173,http://127.0.0.1:5173").split(",").map(s=>s.trim()));
 const rooms = new Map();
 const wss = new WebSocketServer({noServer:true,maxPayload:768,perMessageDeflate:false});
-const actions = new Set(["horn","wave","convoy"]);
-const destinations = new Set(["hall","factory","harbor","solara","forest","veil"]);
 
 const http = createServer((request,response) => {
   response.writeHead(request.url==="/health" ? 200 : 404,{"Content-Type":"text/plain; charset=utf-8"});
@@ -42,16 +41,6 @@ function snapshot(room) {
   return [...room.values()].filter(driver=>driver.name && driver.pose).map(({id,name,pose})=>({id,name,...pose}));
 }
 
-function validPose(msg) {
-  return (msg.vehicle==="gt" || msg.vehicle==="touring")
-    && Number.isFinite(msg.x) && Math.abs(msg.x)<280
-    && Number.isFinite(msg.z) && Math.abs(msg.z)<260
-    && Number.isFinite(msg.y) && msg.y>-5 && msg.y<50
-    && Number.isFinite(msg.yaw) && Math.abs(msg.yaw)<3.2
-    && Number.isFinite(msg.speed) && Math.abs(msg.speed)<35
-    && Number.isFinite(msg.steer) && Math.abs(msg.steer)<=1.01;
-}
-
 wss.on("connection",(ws,name)=>{
   const room=rooms.get(name) ?? new Map();
   rooms.set(name,room);
@@ -74,8 +63,7 @@ wss.on("connection",(ws,name)=>{
     const now=Date.now();
     if (!driver.name) {
       if (msg.type!=="join") return;
-      const nickname=typeof msg.name==="string" ? msg.name.trim().replace(/[^\p{L}\p{N} _-]/gu,"").slice(0,20) : "";
-      driver.name=nickname || "Driver "+driver.id.slice(0,4).toUpperCase();
+      driver.name=driverName(msg.name,driver.id);
       clearTimeout(timeout);
       send(ws,JSON.stringify({type:"welcome",id:driver.id,room:name,players:snapshot(room)}));
       return;

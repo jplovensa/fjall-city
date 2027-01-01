@@ -138,10 +138,12 @@ For local multiplayer, run `npm ci` and `npm ci --prefix server`, then run
 `npm run dev` and `npm start --prefix server` in separate terminals. Open the
 local Vite URL in two sessions, select Multiplayer, and join the same room code.
 
-The room server is a single Node process with in-memory rooms for up to 12 drivers.
-It exposes `/health` and accepts WebSockets at `/room/<CODE>`. The supplied
-Render blueprint can deploy the server. Set `public/assets/street-rooms.json`
-to the resulting `wss://` origin for the next Pages deployment, or set
-`VITE_FJALL_ROOM_URL` at build time. Set `ALLOWED_ORIGINS` on the server if
-using a different game origin. Use a single server instance so clients in the
-same room share state.
+Production rooms use Cloudflare Workers with one hibernating Durable Object per
+room, up to 12 drivers. The Worker exposes `/health` and accepts WebSockets at
+`/room/<CODE>`. The city stays on GitHub Pages. From a Workers Free account,
+deploy with `npx wrangler@4.177.0 deploy --config server/wrangler.jsonc`.
+Set `public/assets/street-rooms.json` to the deployed `wss://` origin for the
+next Pages build. For local testing of the Cloudflare runtime, use
+`npx wrangler@4.177.0 dev --config server/wrangler.jsonc`; the Vite client
+uses port 8787 by default. Configure `ALLOWED_ORIGINS` in the Wrangler file
+if the game is served from a different origin.
