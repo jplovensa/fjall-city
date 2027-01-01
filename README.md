@@ -131,10 +131,10 @@ lower render pixel budget.
 ## Street Drive and shared rooms
 
 Open Street Drive from the main menu or use `?drive=street`. **M** opens the
-destination map, **H** sounds the horn in solo play or a room. **C** cycles close chase,
+destination map. **H** sounds the horn in solo play or a room. **C** cycles close chase,
 wide chase and driver views. On touchscreens, steer on the left and brake or
-accelerate on the right. Room vehicles can make contact and lose speed;
-**R** recovers your car. **N** toggles the original browser-generated vehicle
+accelerate on the right. Solo traffic and other room drivers can make contact
+with your car and slow it down. **R** recovers your car. **N** toggles the original browser-generated vehicle
 sound, which also responds to ferry speed and power. Ferry pilots can use
 **C** to change views and **H** to sound the horn.
 

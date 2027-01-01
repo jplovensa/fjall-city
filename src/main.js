@@ -1,5 +1,6 @@
 import { makeCityAudio } from "./city-audio.js";
 import { makeMultiplayer } from "./street-multiplayer.js";
+import { makeStreetTraffic } from "./street-traffic.js";
 import { makeStreetDrive } from "./street-drive.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { makeCollectionTour } from "./collection.js";
@@ -30,7 +31,7 @@ const target = new Vector3();
 const cameraGoal = new Vector3();
 const aim = new Vector3();
 const input = { forward: false, back: false, left: false, right: false, brake: false };
-let navigation, world, content, minimap, collectionTour, guidedTour, updateCrowds, street, multiplayer;
+let navigation, world, content, minimap, collectionTour, guidedTour, updateCrowds, street, multiplayer, traffic;
 let streetDriving = false;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let mode = "menu";
@@ -78,6 +79,7 @@ function hideDriving() {
     streetDriving = false;
     street.stop();
     multiplayer.stop();
+    traffic.clear();
     delete document.body.dataset.streetDrive;
   }
   for (const name of ["view", "reset", "pause", "hud", "game-controls", "mission"]) ui[name].hidden = true;
@@ -154,6 +156,7 @@ function begin(active) {
   if (streetDriving) {
     street.stop();
     multiplayer.stop();
+    traffic.clear();
   }
   streetDriving = !active;
   if (streetDriving) {
@@ -406,7 +409,8 @@ function simulate(dt) {
   if (driving) {
     driftScore += driver.step(dt, input, navigation, vehicles[vehicle], streetDriving);
     if (streetDriving) {
-      multiplayer.collide(driver, navigation);
+      if (multiplayer.connected) multiplayer.collide(driver, navigation);
+      else traffic.collide(driver);
       const now = performance.now();
       if (driver.impact > 2.1 && now >= nextImpact) {
         nextImpact = now + 620;
@@ -469,7 +473,10 @@ function frame() {
     collectionTour.renderTour(dt,Math.min(elapsed,.30));
   }
 
-  if (mode==="play" && streetDriving) multiplayer.frame(dt,driver,vehicle);
+  if (mode==="play" && streetDriving) {
+    if (!paused && !street.openMap && !multiplayer.isOpen) traffic.frame(dt,driver,!multiplayer.connected);
+    multiplayer.frame(dt,driver,vehicle);
+  }
   if (mode === "play" && streetDriving && driving && !paused && !street.openMap && !multiplayer.isOpen) {
     const slip = Math.abs(Math.atan2(Math.sin(driver.yaw - driver.travelYaw), Math.cos(driver.yaw - driver.travelYaw)));
     cityAudio.frame(vehicle, driver.speed, input.forward, Math.min(1, slip * Math.abs(driver.speed) * .24));
@@ -587,6 +594,7 @@ try {
   [content] = result;
   navigation = new CityNavigation(result[1]);
   minimap = new Minimap(ui.map, result[2], result[3]);
+  traffic = makeStreetTraffic(navigation,content,result[3]);
   const clearDriveInput=()=>{
     keys.clear();
     driveStick.reset();

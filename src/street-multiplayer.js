@@ -238,6 +238,7 @@ export function makeMultiplayer(ui, world, content, stopInput, street, cityAudio
       for (const peer of peers.values()) car.collide(peer.state, navigation);
     },
     get isOpen() { return dialog.open; },
+    get connected() { return connected(); },
     frame(dt, car, vehicle) {
       if (!connected()) return;
       localVehicle=vehicle;
