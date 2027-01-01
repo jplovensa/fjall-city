@@ -1,3 +1,4 @@
+import { estateInteriorLayout } from "./ribbon-estate-plans.js";
 import { architecturalModel } from "./architecture-kit.js";
 import { ceramicSurface, wcBowl, wcSeat } from "./drop-pod-bath-mesh.js";
 import {
@@ -29,9 +30,8 @@ function roundedSlab(m,mat,place,w,d,r,lo,hi,steps){
   mesh.setVerticesData("uv",ring.concat(ring).flatMap(([x,z])=>[x*.75,z*.75]));
 }
 
-function buildInterior(model,materials,lowDetail,villa){
-  const {x,y,z,style}=villa;
-  const plan=hillVillaPlans[style];
+function buildInterior(model,materials,lowDetail,layout){
+  const [x,y,z]=layout.origin;
   const {paint,tile,timber,floor,stone,porcelain,steel,dark,glass,mirror,brass,light}=materials;
   const place=(frame,u,h,v)=>{
     const [a,b]=hillLocal(frame,u,v);
@@ -59,9 +59,9 @@ function buildInterior(model,materials,lowDetail,villa){
     pane(frameMat,frameAt(0,0),[[a,h,b],[c,h,b],[c,h,d],[a,h,d]]);
   };
 
-  area([-6.095,-5.585,5.935,5.565],floor,.011);
-  area(plan.bath.bounds,tile,.017);
-  const {walls,doors}=hillPartitions(plan);
+  if(layout.floor)area(layout.floor,floor,.011);
+  if(layout.bathFloor)area(layout.bathFloor,tile,.017);
+  const {walls,doors}=layout.partitions;
   const partition=(mat,axis,at,from,to,bottom,top,thickness)=>{
     const center=(from+to)/2, length=to-from, h=(bottom+top)/2;
     const frame=axis==="x"?frameAt(at,center):frameAt(center,at);
@@ -82,9 +82,9 @@ function buildInterior(model,materials,lowDetail,villa){
   }
   // Keep the private ceilings below the curved outer roof and leave the
   // original profile visible over the living room and terrace.
-  for(const bounds of [plan.bed.bounds,plan.bath.bounds])area(bounds,paint,hillRoomHeight-.02);
+  for(const bounds of layout.ceilings)area(bounds,paint,hillRoomHeight-.02);
 
-  for(const work of plan.kitchen){
+  for(const work of layout.kitchen){
     const {width,depth,units}=work;
     if(work.island){
       roundedSlab(model,timber,(...p)=>place(work,...p),width-.09,depth-.08,.15,.06,.90,lowDetail?3:5);
@@ -136,27 +136,32 @@ function buildInterior(model,materials,lowDetail,villa){
     }
   }
 
-  const bedroom=hillRoomFrame(plan.bed);
-  box(timber,bedroom,0,1.00,.149,2.43,1.85,.153);
-  box(light,bedroom,0,1.921,.214,2.34,.019,.047);
-  for(const side of [-1,1]){
-    box(timber,bedroom,side*1.29,.34,.68,.47,.52,.50);
-    box(brass,bedroom,side*1.29,.494,.947,.23,.023,.035);
-    disk(dark,bedroom,side*1.29,.646,.68,.083,.083,.027);
-    disk(brass,bedroom,side*1.29,.785,.68,.014,.014,.25);
-    disk(light,bedroom,side*1.29,.943,.68,.13,.13,.151);
-  }
-  const closet=hillWardrobe(plan,bedroom);
-  const [wardX,wardZ]=hillLocal(bedroom,closet.u,closet.v);
-  const wardrobe=frameAt(wardX,wardZ,bedroom.angle+closet.yaw);
-  box(timber,wardrobe,0,1.16,0,closet.width,2.32,closet.depth-.036);
-  for(const side of [-1,1]){
-    const u=side*closet.width/4;
-    box(paint,wardrobe,u,1.196,closet.depth/2-.012,closet.width/2-.017,2.20,.022);
-    box(brass,wardrobe,u-side*.275,1.13,closet.depth/2+.005,.019,.34,.026);
+  if(layout.bedroom){
+    const {frame:bedroom,closet}=layout.bedroom;
+    box(timber,bedroom,0,1.00,.149,2.43,1.85,.153);
+    box(light,bedroom,0,1.921,.214,2.34,.019,.047);
+    for(const side of [-1,1]){
+      box(timber,bedroom,side*1.29,.34,.68,.47,.52,.50);
+      box(brass,bedroom,side*1.29,.494,.947,.23,.023,.035);
+      disk(dark,bedroom,side*1.29,.646,.68,.083,.083,.027);
+      disk(brass,bedroom,side*1.29,.785,.68,.014,.014,.25);
+      disk(light,bedroom,side*1.29,.943,.68,.13,.13,.151);
+    }
+    const [wardX,wardZ]=hillLocal(bedroom,closet.u,closet.v);
+    const wardrobe=frameAt(wardX,wardZ,bedroom.angle+closet.yaw);
+    box(timber,wardrobe,0,1.16,0,closet.width,2.32,closet.depth-.036);
+    for(const side of [-1,1]){
+      const u=side*closet.width/4;
+      box(paint,wardrobe,u,1.196,closet.depth/2-.012,closet.width/2-.017,2.20,.022);
+      box(brass,wardrobe,u-side*.275,1.13,closet.depth/2+.005,.019,.34,.026);
+    }
   }
 
-  const {frame,tray,screen,toilet,vanity}=hillBathFixtures(plan);
+  const {frame,tray,screen,toilet,vanity}=layout.bathroom;
+  if(!layout.bathFloor){
+    const a=-frame.width/2+.075,b=frame.width/2-.075,d=frame.length-.075;
+    pane(tile,frame,[[a,.026,.075],[b,.026,.075],[b,.026,d],[a,.026,d]]);
+  }
   for(const a of [-frame.width/2+.085,frame.width/2-.085])
     box(tile,frame,a,1.16,frame.length/2,.023,2.21,frame.length-.18);
   box(tile,frame,0,1.16,.088,frame.width-.15,2.21,.023);
@@ -191,7 +196,7 @@ function buildInterior(model,materials,lowDetail,villa){
   box(light,cabinet,0,2.182,-.231,.93,.027,.056);
 }
 
-export function buildHillInteriors(world,hills){
+export function buildCoastInteriors(world,hills,estatePlans){
   const {scene,shadows,lowDetail}=world;
   const p=(name,colour,rough,metal=0)=>makePbr(scene,"Hillside "+name,colour,rough,metal);
   const materials={
@@ -215,6 +220,18 @@ export function buildHillInteriors(world,hills){
   materials.paint.backFaceCulling=false;
   const batches=[architecturalModel(scene,shadows,"Hillside ridge interiors"),
     architecturalModel(scene,shadows,"Hillside lagoon interiors")];
-  for(const villa of hills)buildInterior(batches[villa.x<-65?0:1],materials,lowDetail,villa);
+  for(const {x,y,z,style} of hills){
+    const plan=hillVillaPlans[style],bedroom=hillRoomFrame(plan.bed);
+    buildInterior(batches[x<-65?0:1],materials,lowDetail,{
+      origin:[x,y,z],floor:[-6.095,-5.585,5.935,5.565],bathFloor:plan.bath.bounds,
+      partitions:hillPartitions(plan),ceilings:[plan.bed.bounds,plan.bath.bounds],kitchen:plan.kitchen,
+      bedroom:{frame:bedroom,closet:hillWardrobe(plan,bedroom)},bathroom:hillBathFixtures(plan),
+    });
+  }
   for(const model of batches)model.finish();
+  for(const plan of estatePlans){
+    const model=architecturalModel(scene,shadows,plan.title+" fit-out");
+    buildInterior(model,materials,lowDetail,estateInteriorLayout(plan));
+    model.finish();
+  }
 }

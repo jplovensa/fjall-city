@@ -2,6 +2,7 @@ import { cityHarborBounds, islandPierBounds } from "./harbor-sites.js";
 import { cliffGardenContains, ribbonRailTriangles } from "./ribbon-walk.js";
 import { bridgeBounds, civicBounds } from "./district-sites.js";
 import { coastalBounds, coastalOrigin } from "./coastal-estate-site.js";
+import { isReplacedEstateFitting } from "./ribbon-estate-plans.js";
 import { podBounds } from "./drop-pod-site.js";
 import zones from "./walk-zones.json" with { type: "json" };
 import { showroomSites } from "./showroom-sites.js";
@@ -63,10 +64,11 @@ function overlapsCircle(vertices, x, north, radius) {
 }
 
 class WalkWalls {
-  constructor(triangles) {
+  constructor(triangles, skip) {
     this.cells = new Map();
     for (let i = 0; i < triangles.length; i += 9) {
       const vertices = [0, 3, 6].map((offset) => triangles.subarray(i + offset, i + offset + 3));
+      if(skip?.(vertices))continue;
       const lo = [0, 1, 2].map((axis) => Math.min(...vertices.map((p) => p[axis])));
       const hi = [0, 1, 2].map((axis) => Math.max(...vertices.map((p) => p[axis])));
       const item = { lo, hi, vertices };
@@ -119,7 +121,11 @@ export class WalkZone {
       const [floorCount, wallCount] = new Uint32Array(buffer, 0, 2);
       const data = Float32Array.from(new Int16Array(buffer, 8), (value) => value / 100);
       this.floors = new TriangleSurface(data.subarray(0, floorCount), 3);
-      this.walls = new WalkWalls(data.subarray(floorCount, floorCount + wallCount));
+      const [east,elevation,south]=this.origin;
+      const skip=this.pier ? ([a,b,c])=>isReplacedEstateFitting([
+        east+(a[0]+b[0]+c[0])/3,elevation+(a[2]+b[2]+c[2])/3,south-(a[1]+b[1]+c[1])/3,
+      ],undefined,elevation+Math.max(a[2],b[2],c[2])) : undefined;
+      this.walls = new WalkWalls(data.subarray(floorCount, floorCount + wallCount),skip);
     }
   }
 

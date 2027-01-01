@@ -34,7 +34,8 @@ import { showroomSites } from "./showroom-sites.js";
 import { makeZoneCache, ownSceneAssets, stageModels } from "./scene-assets.js";
 import { applyMaps, assetRoot, refineCityMaterials } from "./render-materials.js";
 import { hills } from "./harbor-sites.js";
-import { estateFurniture, offsetFurniture } from "./ribbon-furniture-layout.js";
+import { offsetFurniture } from "./ribbon-furniture-layout.js";
+import { estateRoomFurniture, ribbonEstatePlans } from "./ribbon-estate-plans.js";
 import { hillVillaFurniture, hillVillaPlans } from "./hill-villa-plans.js";
 
 export const assets = assetRoot;
@@ -217,7 +218,7 @@ export async function loadWorld(world, progress) {
         if(coast){
           lighting.finishCoastalEstate(meshes,shadows);
           hillside.buildCoastalHills(world,gardenCut.originalHeight,containers.at(-2),gardenCut.retaining);
-          villaRooms.buildHillInteriors(world,hills);
+          villaRooms.buildCoastInteriors(world,hills,ribbonEstatePlans);
           const furnishings=[[],[]];
           for(const {x,y,z,style} of hills){
             const items=hillVillaFurniture(hillVillaPlans[style]);
@@ -226,7 +227,9 @@ export async function loadWorld(world, progress) {
           interiors.placeRibbonFurniture(world,containers.at(-1),[
             {name:"Ribbon ridge villas",items:furnishings[0]},
             {name:"Ribbon lagoon villas",items:furnishings[1]},
-            {name:"Coastal Ribbon Estate",items:estateFurniture},
+            ...ribbonEstatePlans.map(plan=>({
+              name:plan.title,items:offsetFurniture(estateRoomFurniture(plan),[0,plan.level,0]),
+            })),
           ]);
           world.coastalTerrain=gardenCut.originalHeight;
           coastPlants=meshes.filter(mesh=>/^Scrub/.test(mesh.material?.name??""));

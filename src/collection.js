@@ -2,6 +2,7 @@ import { harborViews, hills, hillViews } from "./harbor-sites.js";
 import { makeFerryTour } from "./ferry.js";
 import { bridgeViews, civicViews } from "./district-sites.js";
 import { coastalPoint, coastalViews } from "./coastal-estate-site.js";
+import { ribbonEstatePlans } from "./ribbon-estate-plans.js";
 import { makePodAssemblyTour } from "./drop-pod-assembly-tour.js";
 import { pods, podPoint, podRooms, podFinishes, podFront } from "./drop-pod-site.js";
 import { makeLabConversations } from "./lab-conversations.js";
@@ -43,7 +44,7 @@ export const collection = [
   },
   {
     id: "coastal-estate", title: "Coastal Ribbon Estate", category: "Fjäll Group bespoke estate",
-    description: "Four furnished residences follow a coastal headland, linking ribbon façades and solar roofs with terraced arrival roads.",
+    description: "Choose a residence to walk through its living room, kitchen, bedroom and bathroom behind the curved ribbon façades.",
     views: districtShots(coastalViews),
   },
   {
@@ -179,6 +180,7 @@ export function makeCollectionTour(ui, world, actions) {
   const villa = ui["villa-select"];
   const villaOptions={
     solara:[...villa.options].map(({text,value})=>[text,value]),
+    "coastal-estate":[["Estate grounds and pier","waterfront"],...ribbonEstatePlans.map(({title,id})=>[title,id])],
     "coastal-hills":[["Promenade and viewpoints","island"],...hills.map(({title,style})=>[title,style])],
   };
   villa.addEventListener("change", () => {
@@ -238,8 +240,7 @@ export function makeCollectionTour(ui, world, actions) {
     ui["focus-view"].hidden = isJob || !["harbor","coastal-estate","coastal-hills","drop-pods","bridge","factory"].includes(id);
     if(id!==selection.id) focus(false);
     ui.tour.dataset.closeup=String(Boolean(entry.interior)||(id==="drop-pods"&&entry.label!=="Veranda")||(id==="bridge"&&index===2));
-    world.setSheltered(Boolean(entry.interior)||(id==="drop-pods"&&entry.label!=="Veranda") || id==="factory"&&index!==0
-      || id==="coastal-estate"&&index>=4&&index<8);
+    world.setSheltered(Boolean(entry.interior)||(id==="drop-pods"&&entry.label!=="Veranda") || id==="factory"&&index!==0);
     ui["factory-actions"].hidden = id !== "factory";
     ui["lab-actions"].hidden = id !== "lab";
     ui["place-job"].hidden = ["lab","drop-pods","bridge","coastal-estate","harbor","coastal-hills"].includes(id);
@@ -256,7 +257,7 @@ export function makeCollectionTour(ui, world, actions) {
     if(!villa.hidden){
       if(villa.dataset.site!==id){
         villa.replaceChildren(...villaOptions[id].map(([label,value])=>new Option(label,value)));
-        villa.setAttribute("aria-label",id==="solara"?"Solara Tide villa type":"Choose a hillside villa");
+        villa.setAttribute("aria-label",id==="solara"?"Solara Tide villa type":id==="coastal-estate"?"Choose an estate residence":"Choose a hillside villa");
         villa.dataset.site=id;
       }
       villa.value=selectedGroup;
@@ -290,7 +291,7 @@ export function makeCollectionTour(ui, world, actions) {
     for (const button of choices.children) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.view) === view));
     }
-    const inspection=selected.inspection || (id==="veil"&&index>0) || (id==="coastal-estate"&&index>=4&&index<=7);
+    const inspection=selected.inspection || (id==="veil"&&index>0);
     const request=++coastRequest;
     world.setDetailSite(id,selectedGroup);
     const ready=world.siteReady(id,selectedGroup);

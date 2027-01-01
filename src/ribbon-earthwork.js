@@ -1,6 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { coastalGroundPattern, surveyCoastalGround } from "./coastal-ground.js";
 import { hills } from "./harbor-sites.js";
+import { estateFittingMaterial, isReplacedEstateFitting } from "./ribbon-estate-plans.js";
 import { cliffGardenContains, cliffGardenPlanes, ribbonWalk, ribbonOverlooks } from "./ribbon-walk.js";
 
 // The uphill side of the Cliff Suites was buried in the imported ground
@@ -39,8 +40,6 @@ function maskedScrub([x,y,z]){
 const villaPlantingClearance=([x,y,z])=>hills.some(villa=>
   x>villa.x-7.75&&x<villa.x+10.9&&Math.abs(z-villa.z)<7.95&&Math.abs(y-villa.y)<7.4);
 
-const removeOldBed=([x,y,z])=>x>-38.75&&x<-36.47&&z>-453.54&&z<-450.37&&y>14.77&&y<16.08;
-
 export function shapeEstateGround(meshes){
   const retaining=[], originalHeight=surveyCoastalGround(meshes);
   const point=new Vector3();
@@ -49,8 +48,8 @@ export function shapeEstateGround(meshes){
     const ground=coastalGroundPattern.test(material);
     const scrub=/^Scrub/.test(material);
     const palm=/^Palm/.test(material);
-    const bed=/^(Natural teak|Linen|Sage textile|Cane)$/.test(material);
-    if(!ground&&!scrub&&!palm&&!bed)continue;
+    const fitting=estateFittingMaterial(material);
+    if(!ground&&!scrub&&!palm&&!fitting)continue;
     const positions=mesh.getVerticesData("position"),normals=mesh.getVerticesData("normal"),indices=mesh.getIndices();
     if(!positions||!indices)continue;
     const matrix=mesh.computeWorldMatrix(true);
@@ -66,7 +65,7 @@ export function shapeEstateGround(meshes){
         const middle=verts[0].map((v,k)=>(v+verts[1][k]+verts[2][k])/3);
         if(scrub||palm){
           if(villaPlantingClearance(middle)||(scrub&&maskedScrub(middle)))continue;
-        }else if(removeOldBed(middle))continue;
+        }else if(isReplacedEstateFitting(middle,material,Math.max(verts[0][1],verts[1][1],verts[2][1])))continue;
         out.push(indices[i],indices[i+1],indices[i+2]);
       }
       if(out.length!==indices.length)mesh.setIndices(out);
