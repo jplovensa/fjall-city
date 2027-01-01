@@ -247,7 +247,7 @@ export function createCrowdMotion(actor, groups) {
     }
     react(seconds,greeting);
   }
-  return { pose, canGreet: Boolean(greet) };
+  return { pose, canGreet: Boolean(greet), location:seconds=>route?.at(seconds,true) };
 }
 
 // Pose the existing MakeHuman rig for the short car-exit sequence.

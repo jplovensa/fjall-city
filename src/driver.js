@@ -81,6 +81,11 @@ export class Driver {
       this.speed*=Math.exp(-(street?22:10)*dt);
       return 0;
     }
+    if (street && navigation.pedestrianContact?.(x,h,z,this.yaw,this.x,this.z,priorYaw)) {
+      this.speed=this.lateralX=this.lateralZ=this.yawKick=0;
+      this.yaw=priorYaw;
+      return 0;
+    }
     const contact=street && navigation.vehicleContact(x,h,z,this.yaw,this.x,this.z,priorYaw);
     if (contact) {
       const { nx,nz,axle,kind }=contact;
@@ -183,7 +188,8 @@ export class Driver {
     const nextX=this.x+nx*correction,nextZ=this.z+nz*correction;
     const height=navigation.vehicleGround(nextX,nextZ,this.y+.55);
     if (height!==null && Math.abs(height-this.y)<.55 &&
-        !navigation.vehicleBlocked(nextX,height,nextZ,this.yaw,this.x,this.z)) {
+        !navigation.vehicleBlocked(nextX,height,nextZ,this.yaw,this.x,this.z) &&
+        !navigation.pedestrianContact?.(nextX,height,nextZ,this.yaw,this.x,this.z)) {
       this.x=nextX;
       this.z=nextZ;
       this.y=height;

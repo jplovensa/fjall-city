@@ -49,7 +49,7 @@ export function buildCrowds(world, city, loadZone) {
   const localForward = Vector3.Forward(scene.useRightHandedSystem);
   const cameraAt = new Vector3();
   const models = new Map(), finishes = new Map();
-  let roadsideLease=0;
+  let roadsideLease=0, roadsideActor;
   const contactMaterial = lowDetail ? makeContactMaterial(scene) : null;
   const sites = crowdSites.map(site => ({ ...site, pending: false }));
   const population = [];
@@ -199,6 +199,7 @@ export function buildCrowds(world, city, loadZone) {
       const actor={model:"sam",container,id:"Traffic driver on foot",phase:.48,look:2,
         point:[stop.x,stop.y,stop.z],heights:[stop.y],yaw:stop.yaw};
       instantiate(actor,true);
+      roadsideActor=actor;
       return {
         pose(state){
           actor.pose(state);
@@ -206,6 +207,7 @@ export function buildCrowds(world, city, loadZone) {
           actor.contact?.position.set(state.x,state.y+.016,state.z);
         },
         dispose(){
+          if (roadsideActor===actor) roadsideActor=undefined;
           for(const mesh of actor.root.getChildMeshes()) shadows?.removeShadowCaster(mesh);
           actor.copy.dispose();
           actor.root.dispose();
@@ -219,6 +221,13 @@ export function buildCrowds(world, city, loadZone) {
       disposeUnusedModel("sam");
       throw error;
     }
+  };
+
+  world.streetPeople=visit=>{
+    for (const {actor} of visible) {
+      if (actor.root.isEnabled()) visit(actor.root.position,actor.offset);
+    }
+    if (roadsideActor?.root.isEnabled()) visit(roadsideActor.root.position,roadsideActor.offset);
   };
 
   world.crowdContact = () => {
@@ -297,7 +306,8 @@ export function buildCrowds(world, city, loadZone) {
     for (const [i, { actor, range }] of visible.entries()) {
       const close = range < (lowDetail ? 25 : 40) ** 2 && i < (lowDetail ? 6 : 12);
       if (!close) continue;
-      actor.clock += dt;
+      const next=actor.motion.location(actor.clock+dt);
+      if (!next || !world.streetVehicleObstruction?.(next,actor.root.position,actor.offset)) actor.clock+=dt;
       if (actor.host) {
         const dx=camera.position.x-actor.root.position.x, dz=camera.position.z-actor.root.position.z;
         const angle=Math.atan2(dx,dz)-actor.yaw;

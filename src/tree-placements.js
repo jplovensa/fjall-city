@@ -32,7 +32,7 @@ function rng(seed) {
   };
 }
 
-export function placeCityTrees(planting) {
+export function placeCityTrees(planting,navigation) {
   const random = rng(771);
   const trees = [];
   for (const [x,y,z,height,kind] of [...planting.filter(([x,,z])=>!onDropPodSite(x,z)), ...sanctuaryTrees, ...dropPodPalms]) {
@@ -43,6 +43,26 @@ export function placeCityTrees(planting) {
     const lean = (random()-.5)*(kind?.07:.11);
     const depth = width*(.88+random()*.24);
     const trunkRadius = Math.max(.14, (kind?.13:.18)*Math.max(width,depth));
+    if (navigation) {
+      // Move the few surveyed trunks on asphalt to the verge, using the same
+      // position for the rendered tree and its collision cylinder.
+      const road=navigation.roadHeight(x,z);
+      if (road!==null && Math.abs(road-y)<.85) {
+        let verge;
+        for(let d=1.5;d<=7.5 && !verge;d+=.65) {
+          for(let i=0;i<16;i++) {
+            const angle=yaw+i*Math.PI/8,a=x+Math.cos(angle)*d,b=z+Math.sin(angle)*d;
+            const ground=navigation.walkHeight(a,b,y+.75);
+            const clear=ground!==null && Math.abs(ground-y)<1.25 && !onFactorySite(a,b) &&
+              !blocksPlanting(a,b) && !navigation.vehicleBlocked(a,ground,b,yaw) &&
+              [[0,0],[.63,0],[-.63,0],[0,.63],[0,-.63]].every(([u,v])=>navigation.roadHeight(a+u,b+v)===null);
+            if (clear) { verge={x:a,y:ground-.056,z:b}; break; }
+          }
+        }
+        if (verge) trees.push({...verge,kind,scale,width,depth,yaw,lean,trunkRadius});
+        continue;
+      }
+    }
     trees.push({x,y:y-.056,z,kind,scale,width,depth,yaw,lean,trunkRadius});
   }
   return trees;

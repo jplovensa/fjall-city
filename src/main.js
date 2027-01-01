@@ -1,3 +1,4 @@
+import { makeTrafficNetwork } from "./traffic-network.js";
 import { makeTowTruck } from "./roadside-tow.js";
 import { placeCityTrees } from "./tree-placements.js";
 import { makeCityAudio } from "./city-audio.js";
@@ -712,10 +713,12 @@ try {
     load(assets + "planting.json", "json"),
   ]);
   [content] = result;
-  world.trees=placeCityTrees(result[5]);
-  navigation = new CityNavigation(result[1],result[4],world.trees);
+  navigation = new CityNavigation(result[1],result[4]);
+  world.trees=placeCityTrees(result[5],navigation);
+  navigation.addVehicleTrees(world.trees);
   minimap = new Minimap(ui.map, result[2], result[3]);
-  traffic = makeStreetTraffic(navigation,content,result[3],(car,line,honk=true)=>{
+  const streetNetwork=makeTrafficNetwork(result[2]);
+  traffic = makeStreetTraffic(navigation,content,streetNetwork,(car,line,honk=true)=>{
     if (tow) return;
     const dx=car.x-driver.x,dz=car.z-driver.z;
     const distance=Math.hypot(dx,dz);
@@ -726,7 +729,7 @@ try {
     notice.textContent=line;
     notice.hidden=false;
     trafficFeedbackUntil=performance.now()+2200;
-  },stop=>world.createRoadsideDriver(stop));
+  },stop=>world.createRoadsideDriver(stop),world.lowDetail?5:9);
   const clearDriveInput=()=>{
     keys.clear();
     driveStick.reset();
@@ -736,7 +739,7 @@ try {
   street = makeStreetDrive(ui,world,result[2],navigation,clearDriveInput,site=>{
     showTour(site);
     if (site === "harbor") collectionTour.openFerry();
-  });
+  },streetNetwork.junctions);
   multiplayer = makeMultiplayer(ui,world,content,clearDriveInput,street,cityAudio,players=>{
     if (!driving || Math.hypot(driver.x-spawn[0],driver.z+spawn[1])>2) return;
     const exitRoad=minimap.route[0];
@@ -753,6 +756,21 @@ try {
   quest.reset(false);
   const loadZone = makeWalkLoader(navigation, assets);
   updateCrowds = buildCrowds(world, navigation, loadZone);
+  world.streetVehicleObstruction=(next,position,offset)=>{
+    if (mode!=="play" || !streetDriving || Math.abs(driver.y-position.y+offset)>1.25) return false;
+    const sin=Math.sin(driver.yaw),cos=Math.cos(driver.yaw);
+    const distance=(x,z)=>{
+      const dx=x-driver.x,dz=z-driver.z;
+      const along=Math.max(-1.35,Math.min(1.35,dx*sin+dz*cos));
+      return (dx-sin*along)**2+(dz-cos*along)**2;
+    };
+    const target=distance(next.x,next.z);
+    return target<1.52 && target<=distance(position.x,position.z)+1e-5;
+  };
+  navigation.streetPeople=visit=>{
+    world.streetPeople(visit);
+    if (mode==="play" && !driving) visit(player,1.68);
+  };
   collectionTour = makeCollectionTour(ui, world, {
     loadZone,
     cityAudio,

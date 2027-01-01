@@ -1,5 +1,6 @@
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import { readRoadSections, laneAt } from "./traffic-network.js";
 import { makePbr } from "./render-materials.js";
 
 const distance = (a, b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -22,15 +23,8 @@ function strip(data, a, b, width, navigation) {
   data.indices.push(start,start+1,start+2,start,start+2,start+3);
 }
 
-export function addStreetPaint(scene, roads, navigation) {
-  const corridors = Object.values(roads).map(points => {
-    const sections = [{ centre:centre(points[0], points[5]), edges:[points[0],points[5]] }];
-    for (let i=0; i+5<points.length; i+=6) {
-      const a=points[i+1], b=points[i+2];
-      sections.push({centre:centre(a,b),edges:[a,b]});
-    }
-    return sections;
-  });
+export function addStreetPaint(scene, roads, navigation, junctions=[]) {
+  const corridors = Object.values(roads).map(readRoadSections);
   const data = new VertexData();
   data.positions = [];
   data.indices = [];
@@ -55,6 +49,12 @@ export function addStreetPaint(scene, roads, navigation) {
       }
       travelled+=length;
     }
+  }
+  for (const junction of junctions) for (const stop of junction.approaches) {
+    const lane=laneAt(stop.road,stop.line,stop.direction);
+    const half=stop.road.narrow ? lane.width*.40 : lane.width*.213;
+    strip(data,[lane.x-lane.dz*half,-lane.z-lane.dx*half],
+      [lane.x+lane.dz*half,-lane.z+lane.dx*half],.28,navigation);
   }
   data.normals=[];
   VertexData.ComputeNormals(data.positions,data.indices,data.normals);

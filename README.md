@@ -152,7 +152,10 @@ Press **R** or use **Tow & repair** to summon help after a damaging crash.
 Both vehicles visibly dent at the contact point. After a hard crash, a traffic
 driver who finds a clear shoulder pulls over and steps out before returning to
 the car. The character uses an existing crowd rig loaded only for the scene.
-The Solar Run retains its road surface.
+Solo traffic follows left-hand lanes, queues at marked junctions and honks
+when the player keeps its lane blocked. Phones display up to five nearby
+traffic cars. Cars yield to pedestrians and use the rendered showroom walls
+for vehicle collision. The Solar Run retains its road surface.
 Regenerate the compact showroom and city collision data with
 `node tools/bake-driving-walls.mjs`. Both solo traffic and room drivers can
 make contact with your car. **N** toggles browser-generated vehicle and ferry sound. Ferry pilots can use

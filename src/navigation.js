@@ -1,6 +1,6 @@
 import { cityPiers, hillDecks, cityPierBlocks, hillBlocks, islandPiers, islandPierBlocks } from "./harbor-sites.js";
 import { pods, podTriangles, podWalls } from "./drop-pod-site.js";
-import { campusObstacles, campusTriangles } from "./campus-site.js";
+import { campus, campusObstacles, campusTriangles } from "./campus-site.js";
 import { bridgeDecks, bridgeBlocks, civicDecks, civicBlocks, surface } from "./district-sites.js";
 import { factoryTriangles, factoryObstacles } from "./factory-site.js";
 
@@ -75,17 +75,20 @@ export class CityNavigation {
     this.blocks.set(originalBlocks);
     this.blocks.set(obstacles, blocks);
     this.vehicleCells = new Map();
+    // The glazed pedestrian entries are wider than a car but are not driveways.
+    const vehicleEntries=[["office",1],["studio",1],["lab",1],["lab",-1]].map(([id,side])=>{
+      const [x,y,z]=campus[id].origin, [width,depth]=campus[id].size;
+      const front=z+side*depth*.5;
+      return [x-width*.5,y-.24,front-.15,x+width*.5,y+2.7,front+.15];
+    });
     const extras = [this.podBlocks, ...Object.values(this.districts).map(district=>district.blocks)];
-    for (const boxes of [Float32Array.from(obstacles),...extras]) {
+    for (const boxes of [Float32Array.from(obstacles),walkBlocks(vehicleEntries),...extras]) {
       for (let i=0;i<boxes.length;i+=6) {
         const [x0,n0,y0,x1,n1,y1]=boxes.subarray(i,i+6);
         this.indexVehicleObstacle({x0,z0:-n1,x1,z1:-n0,y0,y1});
       }
     }
-    for (const {x,y,z,trunkRadius:r} of trees) {
-      this.indexVehicleObstacle({x0:x-r,z0:z-r,x1:x+r,z1:z+r,y0:y-.35,y1:y+2.05,
-        ax:x,az:z,r,kind:"tree"});
-    }
+    this.addVehicleTrees(trees);
     if (drivingWalls) {
       const input=new Int16Array(drivingWalls);
       for (let i=0;i<input.length;i+=6) {
@@ -97,6 +100,13 @@ export class CityNavigation {
           ax,az,dx,dz,squared,
         });
       }
+    }
+  }
+
+  addVehicleTrees(trees) {
+    for (const {x,y,z,trunkRadius:r} of trees) {
+      this.indexVehicleObstacle({x0:x-r,z0:z-r,x1:x+r,z1:z+r,y0:y-.35,y1:y+2.05,
+        ax:x,az:z,r,kind:"tree"});
     }
   }
 
@@ -168,6 +178,26 @@ export class CityNavigation {
       }
     }
     return hit;
+  }
+
+  pedestrianContact(x,y,z,yaw,fromX=x,fromZ=z,fromYaw=yaw,extra=0) {
+    if (!this.streetPeople) return false;
+    const sin=Math.sin(yaw),cos=Math.cos(yaw);
+    const oldSin=Math.sin(fromYaw),oldCos=Math.cos(fromYaw);
+    const radius=hullRadius+.31+extra;
+    let blocked=false;
+    this.streetPeople(({x:px,y:py,z:pz},offset)=>{
+      if (blocked || Math.abs(py-offset-y)>1.14 || Math.abs(px-x)>4.2+extra ||
+          Math.abs(pz-z)>4.2+extra) return;
+      const distance=(cx,cz,fx,fz)=>{
+        const dx=px-cx,dz=pz-cz;
+        const at=Math.max(-1.23,Math.min(1.23,dx*fx+dz*fz));
+        return (dx-at*fx)**2+(dz-at*fz)**2;
+      };
+      const now=distance(x,z,sin,cos);
+      blocked=now<radius*radius && now<=distance(fromX,fromZ,oldSin,oldCos)+1e-5;
+    });
+    return blocked;
   }
 
   vehicleBlocked(...args) {

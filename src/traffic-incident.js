@@ -14,7 +14,7 @@ function at(stop,localX,localZ) {
 export function planTrafficStop(navigation,car,player,sample) {
   for (const distance of [5.5,3.4,1.8,.5]) {
     for (const offset of [1.24,1.78,.48]) {
-      const lane=sample(car.along+distance*car.direction,offset*car.direction);
+      const lane=sample(car.along+distance*car.direction,-offset*car.direction);
       const stop={...lane,y:navigation.vehicleGround(lane.x,lane.z,car.y+.74)};
       if (stop.y===null || Math.hypot(stop.x-player.x,stop.z-player.z)<3.4) continue;
       let prev=car;
@@ -30,7 +30,7 @@ export function planTrafficStop(navigation,car,player,sample) {
         prev={x,y,z,yaw};
       }
       if (!clear) continue;
-      for (const side of [1,-1]) {
+      for (const side of [-1,1]) {
         const exit=at(stop,side*1.51,-.47), stand=at(stop,side*1.93,-1.58);
         const doorCorner=at(stop,side*1.66,-.05);
         let safe=true;

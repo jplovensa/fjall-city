@@ -10,7 +10,7 @@ const closestPoint = (p,a,b) => {
   return [a[0]+t*dx,a[1]+t*dn];
 };
 
-export function makeStreetDrive(ui, world, roads, navigation, onStop, visit) {
+export function makeStreetDrive(ui, world, roads, navigation, onStop, visit, junctions) {
   const dialog=ui["street-map-dialog"];
   const makeRoute=makeStreetRouter(navigation);
   const buttons=new Map();
@@ -96,7 +96,7 @@ export function makeStreetDrive(ui, world, roads, navigation, onStop, visit) {
     view,
     start() {
       clear();
-      paint ??= addStreetPaint(world.scene, roads, navigation);
+      paint ??= addStreetPaint(world.scene, roads, navigation,junctions);
       paint.setEnabled(true);
       placeChevrons ??= makeRouteChevrons(world.scene,navigation);
       ui["street-nav"].hidden=false;

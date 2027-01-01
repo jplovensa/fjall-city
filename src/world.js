@@ -352,15 +352,26 @@ export async function loadWorld(world, progress) {
     playerShell.apply(dents);
   }
 
-  function makePeerCar(kind) {
+  const trafficLooks={
+    estate:{colour:[.20,.34,.31],height:1.14,length:1.09},
+    coupe:{colour:[.59,.16,.095],height:.82,length:.94},
+    compact:{colour:[.74,.73,.59],height:1.15,length:.79},
+    saloon:{colour:[.22,.34,.53],height:.96,length:.99},
+    shuttle:{colour:[.72,.60,.32],height:1.37,length:1.15},
+  };
+
+  let brakePaint;
+  function makePeerCar(kind,appearance) {
     const chassis = new TransformNode("Remote vehicle", scene);
-    if (!peerPaints.has(kind) && paint instanceof PBRMaterial) {
-      const remotePaint=paint.clone("Remote "+kind+" paint");
-      remotePaint.albedoColor.set(...vehicles[kind].colour);
-      peerPaints.set(kind,remotePaint);
+    const look=trafficLooks[appearance];
+    const finish=look ? kind+":"+appearance : kind;
+    if (!peerPaints.has(finish) && paint instanceof PBRMaterial) {
+      const remotePaint=paint.clone("Remote "+finish+" paint");
+      remotePaint.albedoColor.set(...(look?.colour??vehicles[kind].colour));
+      peerPaints.set(finish,remotePaint);
     }
     let peerBody;
-    const trim=[];
+    const trim=[], tail=[];
     for (const {mesh,pose} of templates) {
       const source=mesh===body && pristineBody ? pristineBody : mesh;
       const copy=source.clone("Remote "+mesh.name,chassis,true);
@@ -368,9 +379,30 @@ export async function loadWorld(world, progress) {
       pose.decompose(copy.scaling,copy.rotationQuaternion,copy.position);
       copy.isVisible=true;
       copy.isPickable=false;
-      if (mesh.material===paint) copy.material=peerPaints.get(kind);
+      if (mesh.material===paint) copy.material=peerPaints.get(finish);
+      if (look && /^(Roof|Glasshouse)$/.test(mesh.name)) {
+        copy.scaling.y*=look.height;
+        copy.position.y+=.86*(1-look.height);
+        copy.scaling.z*=look.length;
+      }
       if (mesh===body) peerBody=copy;
       if (isTrim(mesh.name)) trim.push(copy);
+      if (look && /^Tail light/.test(mesh.name) && mesh.material instanceof PBRMaterial) {
+        if (!brakePaint) {
+          brakePaint=mesh.material.clone("Traffic brake lamps");
+          brakePaint.emissiveColor.set(1,.064,.025);
+          brakePaint.emissiveIntensity=2.25;
+        }
+        tail.push([copy,mesh.material]);
+      }
+    }
+    if (tail.length) {
+      let previous;
+      chassis.setTrafficBrake=active=>{
+        if (active===previous) return;
+        previous=active;
+        for (const [lamp,normal] of tail) lamp.material=active ? brakePaint : normal;
+      };
     }
     chassis.vehicleBody=makeVehicleBody(peerBody,trim);
     return chassis;
